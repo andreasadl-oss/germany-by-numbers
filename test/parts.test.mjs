@@ -2,17 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, fixture, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
+import { buildSite, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
 
 // Bar charts whose bars are the parts of one whole: a reader can check the
 // title against the chart without doing arithmetic.
-
-/** A number as a reader of that language writes it ("334.065", "19,5 %", "19.5%"). */
-function readNumber(text, lang) {
-  let s = text.replace(/[\s%]/g, "");
-  s = lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  return Number(s);
-}
 
 /** The value label drawn at the end of each bar, top to bottom. */
 async function barValueLabels(page) {
@@ -40,12 +33,6 @@ async function barEnds(page, lang) {
   const [va, vb] = [readNumber(a.text, lang), readNumber(b.text, lang)];
   return bars.map((x) => va + ((x - a.x) / (b.x - a.x)) * (vb - va));
 }
-
-const pages = (fn) => {
-  for (const [name, width] of Object.entries(WIDTHS)) {
-    for (const lang of LANGS) fn({ name, width, lang });
-  }
-};
 
 let browser;
 let site;
