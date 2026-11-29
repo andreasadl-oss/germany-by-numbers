@@ -117,12 +117,14 @@ describe("notes on the real site", () => {
     assert.match(note.text.en, /down by about 1\.25 million/);
   });
 
-  // The 2022 note explains a bar that the census correction pulls far below Destatis'
-  // 1.46 million. If a refresh brings a revised 2022 value, the note is wrong: stop here.
+  // The 2022 note says the census correction pulls the bar down from Destatis' 1,462,089
+  // by "about 1.25 million". If a refresh revises 2022 so that no longer rounds right,
+  // the note is wrong: stop here.
   test("net migration's 2022 value still carries the census correction its note explains", () => {
     const row = dataRows("net-migration").find((r) => r.year === 2022 && r.series === "CNMIGRAT");
     assert.ok(row, "the data has a 2022 value");
-    assert.ok(row.value < 1_000_000, `2022 is ${row.value}; if the source has revised it, update or remove the 2022 note`);
+    const gap = 1_462_089 - row.value;
+    assert.ok(gap >= 1_245_000 && gap < 1_255_000, `2022 is ${row.value}, ${gap} below Destatis; if the source has revised it, update or remove the 2022 note`);
   });
 
   test("government revenue and spending has an event note at 1995 (the Treuhand debt takeover)", () => {
