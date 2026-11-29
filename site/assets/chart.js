@@ -360,7 +360,7 @@
       marginRight: Math.max(64, d3.max(rows, (d) => textWidth(valueLabel(d), 11)) + 14),
       marginTop: avg != null ? 26 : 10,
       style: { background: "transparent", color: tk.muted, fontSize: "12px", fontFamily: "inherit" },
-      x: { label: null, axis: "bottom", tickFormat: axisFormat(spec.unit), domain: dots ? [Math.min(minV, avg ?? minV) - (maxV - minV) * 0.15, maxV] : [Math.min(0, minV), maxV], nice: true, ticks: Math.max(2, Math.floor((width - marginLeft) / 90)) },
+      x: { label: null, axis: "bottom", tickFormat: parts ? (d) => fmt(d, "%") : axisFormat(spec.unit), domain: dots ? [Math.min(minV, avg ?? minV) - (maxV - minV) * 0.15, maxV] : [Math.min(0, minV), maxV], nice: true, ticks: Math.max(2, Math.floor((width - marginLeft) / 90)) },
       y: { label: null, domain: rows.map((d) => d.name), axis: null },
       marks,
     });

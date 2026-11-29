@@ -52,6 +52,14 @@ describe("the build checks every bar length", () => {
     await assert.rejects(buildSite(fixture("share-by-land")), /share-by-land.*Länder/s);
   });
 
+  test("share bars whose latest year lacks a series stop the build, naming the indicator, year and series: the bars would no longer add up to the whole", async () => {
+    await assert.rejects(buildSite(fixture("share-incomplete")), /share-incomplete.*2004.*\bB\b/s);
+  });
+
+  test("share bars build when only an earlier year lacks a series", async () => {
+    fs.rmSync(await buildSite(fixture("share-gap-in-earlier-year")), { recursive: true, force: true });
+  });
+
   test("value bars by Land build", async () => {
     fs.rmSync(await buildSite(fixture("value-by-land")), { recursive: true, force: true });
   });
@@ -95,6 +103,14 @@ describe("causes of death shows each cause's share of all deaths", () => {
           const expected = (counts[i] / deaths) * 100;
           assert.ok(Math.abs(end - expected) <= 0.5, `bar ${i + 1} ends at ${end.toFixed(2)}, its share is ${expected.toFixed(2)} %`);
         });
+      })));
+
+  pages(({ name, width, lang }) =>
+    test(`the x-axis says its ticks are percentages (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/causes-of-death/`, width, async (page) => {
+        const ticks = await page.locator('figure[data-chart] .plot svg [aria-label="x-axis tick label"] text').allTextContents();
+        assert.ok(ticks.length >= 2, "the chart has an x-axis with ticks");
+        for (const t of ticks) assert.match(t, lang === "de" ? /^\d+ %$/ : /^\d+%$/, `tick "${t}" reads as a percentage`);
       })));
 
   pages(({ name, width, lang }) =>
