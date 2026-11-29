@@ -100,6 +100,19 @@ describe("notes on a chart", () => {
     for (const lang of LANGS) {
       test(`breaks and events are drawn differently and listed below the chart (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/fixture-notes/`, width, (page) => assertNotesShown(page, notes, lang)));
+
+      test(`a band on a line chart spans exactly its years (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/fixture-notes/`, width, async (page) => {
+          const { marks } = await chartNotes(page);
+          const ruleAt = (year) => { const n = notes.find((n) => n.year === year && !n.to_year); const m = marks.find((m) => m.tag === "line" && m.title.includes(n.text[lang])); return (m.box.left + m.box.right) / 2; };
+          // The single-year rules at two years give the chart's scale.
+          const [a, b] = notes.filter((n) => n.kind === "break" && !n.to_year).map((n) => n.year);
+          const x = (year) => ruleAt(a) + ((year - a) * (ruleAt(b) - ruleAt(a))) / (b - a);
+          const range = notes.find((n) => n.to_year);
+          const band = marks.find((m) => m.tag === "rect" && m.title.includes(range.text[lang])).box;
+          assert.ok(Math.abs(band.left - x(range.year)) < 1, `the band starts at ${range.year}`);
+          assert.ok(Math.abs(band.right - x(range.to_year)) < 1, `the band ends at ${range.to_year}`);
+        }));
     }
   }
 });
@@ -107,6 +120,7 @@ describe("notes on a chart", () => {
 describe("a break over several years", () => {
   let site;
   const { notes } = JSON.parse(fs.readFileSync(path.join(fixture("notes-break-range").indicators, "fixture.json"), "utf8")).indicators[0];
+  const firstYear = Number(fs.readFileSync(path.join(fixture("notes-break-range").data, "fixture-break-range.csv"), "utf8").split("\n")[1].split(",")[0]);
   before(async () => { site = await servedSite(fixture("notes-break-range")); });
   after(async () => { await site?.close(); });
 
@@ -114,6 +128,22 @@ describe("a break over several years", () => {
     for (const lang of LANGS) {
       test(`is drawn as a break over its years and listed below the chart (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/fixture-break-range/`, width, (page) => assertNotesShown(page, notes, lang)));
+
+      test(`its band covers every bar of its years in full (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/fixture-break-range/`, width, async (page) => {
+          const range = notes.find((n) => n.to_year);
+          const { marks } = await chartNotes(page);
+          const band = marks.find((m) => m.tag === "rect" && m.title.includes(range.text[lang])).box;
+          // The bars: rects without a note tooltip, one per year from the first year, left to right.
+          const bars = await page.locator("figure[data-chart] .plot svg").first().evaluate((svg) =>
+            Array.from(svg.querySelectorAll("rect"))
+              .filter((r) => !r.querySelector("title") && r.getAttribute("height") && r.getBoundingClientRect().width < 50)
+              .map((r) => { const b = r.getBoundingClientRect(); return { left: b.left, right: b.right }; })
+              .sort((a, b) => a.left - b.left));
+          const bar = (year) => bars[year - firstYear];
+          assert.ok(band.left <= bar(range.year).left + 0.5, `the band starts before the ${range.year} bar`);
+          assert.ok(band.right >= bar(range.to_year).right - 0.5, `the band ends after the ${range.to_year} bar`);
+        }));
     }
   }
 });

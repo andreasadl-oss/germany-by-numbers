@@ -189,9 +189,10 @@
 
   // Note numbers sit in rows above the plot. A number goes in the lowest row where it
   // keeps NOTE_GAP px clear of the number before it, so "6" and "7" never read as "67".
-  // pxPerYear is the plot's horizontal scale.
+  // pxPerYear is the plot's horizontal scale. On a bar chart (bars: true) a band runs
+  // half a year past its first and last year, so it covers those bars whole.
   const NOTE_GAP = 5;
-  function noteMarks(notes, tk, pxPerYear) {
+  function noteMarks(notes, tk, pxPerYear, bars) {
     if (!notes.length) return { under: [], over: [], rows: 0 };
     const tagged = notes.map((n, i) => ({ ...n, label: String(i + 1), title: `${i + 1}. ${noteText(n)}`, at: n.to_year ? (n.year + n.to_year) / 2 : n.year }));
     const rowEnds = []; // right edge (px) of the last number in each row
@@ -203,12 +204,13 @@
       rowEnds[row] = x + half;
       n.row = row;
     }
-    const bands = tagged.filter((n) => n.to_year);
-    const breaks = tagged.filter((n) => n.dashed).flatMap((n) => (n.to_year ? [n, { ...n, year: n.to_year }] : [n]));
+    const pad = bars ? 0.5 : 0;
+    const bands = tagged.filter((n) => n.to_year).map((n) => ({ ...n, from: n.year - pad, to: n.to_year + pad }));
+    const breaks = tagged.filter((n) => n.dashed).flatMap((n) => (n.to_year ? [{ ...n, year: n.year - pad }, { ...n, year: n.to_year + pad }] : [n]));
     const events = tagged.filter((n) => !n.to_year && !n.dashed);
     return {
       under: [
-        Plot.rect(bands, { x1: "year", x2: "to_year", fill: tk.muted, fillOpacity: 0.14, title: "title" }),
+        Plot.rect(bands, { x1: "from", x2: "to", fill: tk.muted, fillOpacity: 0.14, title: "title" }),
         Plot.ruleX(events, { x: "year", stroke: tk.muted, strokeOpacity: 0.6, strokeWidth: 1.5, title: "title" }),
       ],
       over: [
@@ -254,7 +256,7 @@
     const marginRight = direct ? d3.max(labels, (l) => textWidth(l)) + 12 : 16;
     // The plot's scale, estimated with the narrowest left margin.
     const [firstYear, lastYear] = d3.extent(data, (d) => d.year);
-    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, lastYear - firstYear));
+    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, lastYear - firstYear), spec.chart === "bar-time");
     const marginTop = TOP + NOTE_ROW * notes.rows;
     const ymax = d3.max(data, (d) => d.value);
     // Start at zero unless the indicator opts out with baseline "data" (zoomed to
