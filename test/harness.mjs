@@ -102,3 +102,21 @@ export async function withPage(browser, url, width, fn) {
     await page.close();
   }
 }
+
+/** Call `fn({ name, width, lang })` for every page width and language. */
+export const pages = (fn) => {
+  for (const [name, width] of Object.entries(WIDTHS)) {
+    for (const lang of LANGS) fn({ name, width, lang });
+  }
+};
+
+/** A number as a reader of that language reads it: "334.065", "19,5 %", "19.5%",
+ *  "−2", "1,5 Mio." or "1.5M". */
+export function readNumber(text, lang) {
+  let s = text.trim().replace(/%$/, "").trim();
+  const millions = /(Mio\.|M)$/.test(s);
+  s = s.replace(/\s*(Mio\.|M)$/, "").replace(/[\s−]/g, (c) => (c === "−" ? "-" : ""));
+  s = lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  const n = Number(s);
+  return millions ? n * 1e6 : n;
+}

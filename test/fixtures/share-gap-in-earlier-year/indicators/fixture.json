@@ -1,0 +1,20 @@
+{
+  "topic": {
+    "id": "fixture-topic",
+    "order": 1,
+    "title": { "de": "Testthema", "en": "Test topic" },
+    "intro": { "de": "Ein Thema nur für Tests.", "en": "A topic used only by tests." }
+  },
+  "indicators": [
+    {
+      "id": "share-gap-in-earlier-year",
+      "title": { "de": "Ein Testindikator", "en": "A test indicator" },
+      "subtitle": { "de": "Werte von 2000 bis 2004.", "en": "Values from 2000 to 2004." },
+      "unit": "",
+      "chart": "bar-latest",
+      "bar_length": "share",
+      "series": { "A": { "de": "Reihe A", "en": "Series A" }, "B": { "de": "Reihe B", "en": "Series B" } },
+      "source": { "name": "Fixture Office", "url": "https://example.org/ready", "license": "CC BY 4.0" }
+    }
+  ]
+}

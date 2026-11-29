@@ -104,6 +104,28 @@ const baselineProblems = topics.flatMap((t) => t.indicators)
   .map((ind) => `Indicator "${ind.id}": baseline "${ind.baseline}" is not one of ${BASELINES.join(", ")}`);
 stopOn(baselineProblems, "unknown baseline(s)");
 
+// ---------------------------------------------------------------- bar length
+// What a bar-latest chart's bars show: each series' value (the default), or its
+// share of the whole when the series are the parts of one whole (they add up to it).
+const BAR_LENGTHS = ["value", "share"];
+function barLengthErrors(ind) {
+  if (ind.bar_length === undefined) return [];
+  const fail = (msg) => [`Indicator "${ind.id}": ${msg}`];
+  if (!BAR_LENGTHS.includes(ind.bar_length)) return fail(`bar_length "${ind.bar_length}" is not one of ${BAR_LENGTHS.join(", ")}`);
+  if (ind.chart !== "bar-latest") return fail(`a ${ind.chart} chart has no bars of the latest year, so it can't set bar_length`);
+  if (ind.bar_length === "share" && ind.geo === "laender") return fail("bars by Land compare the Länder, they aren't parts of one whole, so they can't show shares");
+  if (ind.bar_length === "share" && ind.hasData) {
+    // Shares divide by the sum of the bars, which is the whole only when every series is there.
+    const rows = fs.readFileSync(path.join(DATA, `${ind.id}.csv`), "utf8").trim().split("\n").slice(1).map((line) => line.split(","));
+    const latest = Math.max(...rows.map((r) => Number(r[0])));
+    const present = new Set(rows.filter((r) => Number(r[0]) === latest).map((r) => r[2]));
+    const missing = Object.keys(ind.series).filter((k) => !present.has(k));
+    if (missing.length) return fail(`its latest year ${latest} has no ${missing.join(", ")}, so the bars don't add up to the whole and can't show shares`);
+  }
+  return [];
+}
+stopOn(topics.flatMap((t) => t.indicators.flatMap(barLengthErrors)), "bad bar length(s)");
+
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -166,6 +188,7 @@ function chartSpec(ind, lang) {
     unit: ind.unit,
     chart: ind.chart,
     baseline: ind.baseline ?? "zero",
+    barLength: ind.bar_length ?? "value",
     geo: ind.geo ?? "national",
     series,
     colors: ind.colors,
