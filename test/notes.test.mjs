@@ -65,7 +65,8 @@ async function assertNotesShown(page, notes, lang) {
   labels.forEach((a, i) => labels.slice(i + 1).forEach((b) =>
     assert.ok(!overlaps(padded(a.box), padded(b.box)), `labels "${a.title.split(".")[0]}" and "${b.title.split(".")[0]}" stay apart`)));
   sorted.forEach((n, i) => {
-    const own = marks.filter((m) => m.title.includes(n.text[lang]));
+    // A mark's tooltip starts with its note's number, so notes that share a text stay apart.
+    const own = marks.filter((m) => m.title.startsWith(`${i + 1}. `) && m.title.includes(n.text[lang]));
     const rule = own.find((m) => m.tag === "line");
     const band = own.find((m) => m.tag === "rect");
     if (n.kind === "break" && n.to_year) {

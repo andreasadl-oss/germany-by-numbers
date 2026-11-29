@@ -60,6 +60,14 @@
             "de": "Noch eine Quelle",
             "en": "Another source"
           }
+        },
+        {
+          "year": 1990,
+          "kind": "break",
+          "text": {
+            "de": "Neue Quelle",
+            "en": "New source"
+          }
         }
       ]
     }
