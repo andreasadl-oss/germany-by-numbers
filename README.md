@@ -120,6 +120,15 @@ price index is rebased. Name it in `series` to chart it. The fetch stops if the
 query returns more than one price index, or none for the base year in a geo
 the series has (so it works for national series only, as HICP is national).
 
+A `bar-latest` chart whose series are the parts of one whole (they add up to
+it, for example with an `other` series computed from the source's total) can
+add `"bar_length": "share"` (the default is `"value"`). Each bar's length is
+then its share of the whole, in %, and its label and tooltip read
+`334.065 · 33,2 %`; the data table keeps the plain values. The build stops on
+any other value, on a chart other than `bar-latest`, on shares by Land, and
+when the latest year lacks one of the series, since the bars would then no
+longer add up to the whole.
+
 On a phone, a bar chart wraps long category names. A word too long for its
 line breaks where its series label marks a soft hyphen (`\u00ad`), between the
 parts of a compound: `"Behandlungs\u00adkomplikationen"`. Readers never see the

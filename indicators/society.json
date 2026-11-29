@@ -217,7 +217,17 @@
         "series_values": [
           "CNMIGRAT"
         ]
-      }
+      },
+      "notes": [
+        {
+          "year": 2022,
+          "kind": "break",
+          "text": {
+            "de": "Zensus 2022: Die Korrektur der Bevölkerungszahl ist hier als Wanderung verbucht und drückt den Balken 2022 um rund 1,25 Mio. nach unten. Laut Destatis lag die Nettozuwanderung 2022 bei rund 1,46 Mio., so hoch wie nie seit 1950.",
+            "en": "Census 2022: the correction of the population count is booked here as migration and pulls the 2022 bar down by about 1.25 million. Destatis counts net immigration of about 1.46 million in 2022, the highest since 1950."
+          }
+        }
+      ]
     },
     {
       "id": "life-expectancy",
@@ -312,11 +322,12 @@
         "en": "Heart and circulatory diseases and cancer cause more than half of all deaths"
       },
       "subtitle": {
-        "de": "Gestorbene in Deutschland nach Todesursache, Anzahl, neuestes verfügbares Jahr.",
-        "en": "Deaths in Germany by cause, number of people, latest available year."
+        "de": "Gestorbene in Deutschland nach Todesursache, Anzahl und Anteil an allen Gestorbenen, neuestes verfügbares Jahr. „Andere Ursachen“ umfasst alle übrigen Todesursachen, die Balken ergeben zusammen also alle Todesfälle.",
+        "en": "Deaths in Germany by cause, number of people and share of all deaths, latest available year. “Other causes” covers every remaining cause, so the bars add up to all deaths."
       },
       "unit": "",
       "chart": "bar-latest",
+      "bar_length": "share",
       "series": {
         "circulatory": {
           "de": "Herz-Kreislauf-Erkrankungen",
