@@ -56,14 +56,13 @@ describe("population: why it grows", () => {
       })));
 
   pages(({ name, width, lang }) =>
-    test(`natural change is below zero in every year, and the population grows only when net migration outweighs it (${lang}, ${name})`, () =>
+    test(`natural change is below zero in every year, so the population grows only through net migration (${lang}, ${name})`, () =>
       withPage(browser, `${site.url}${lang}/chart/population-change/`, width, async (page) => {
         assert.ok(await page.locator('figure .plot svg g[aria-label="rect"] rect').count() > 0, "bars are drawn");
         const { columns, rows } = await table(page, lang);
         assert.deepEqual(columns.slice(1), CHANGE[lang]);
         for (const [year, [natural, migration]] of Object.entries(rows)) {
           assert.ok(natural < 0, `${year}: natural change ${natural} is below zero`);
-          if (natural + migration > 0) assert.ok(migration > -natural, `${year}: growth comes from net migration`);
         }
       })));
 });
@@ -92,13 +91,18 @@ describe("CO₂ per person: where the imports are", () => {
       })));
 
   pages(({ name, width, lang }) =>
-    test(`hovering a year shows its net imports in the tooltip (${lang}, ${name})`, () =>
+    test(`hovering a year shows its net imports in the tooltip, as in the table (${lang}, ${name})`, () =>
       withPage(browser, `${site.url}${lang}/chart/co2-per-capita/`, width, async (page) => {
+        const gap = (await table(page, lang)).rows["2010"][2];
+        await page.locator("figure [data-action=table]").click(); // back to the chart
         const svg = page.locator("figure .plot svg").first();
         const x = await svg.evaluate((el) => el.scale("x").apply(2010));
         await svg.hover({ position: { x, y: 60 } });
         const tip = await page.locator("figure .tooltip").innerText();
         assert.match(tip, /2010/);
-        assert.match(tip, new RegExp(BAND[lang]));
+        const row = page.locator("figure .tooltip .tip-row", { hasText: BAND[lang] });
+        assert.equal(await row.count(), 1, `the tooltip has a ${BAND[lang]} row`);
+        const shown = (await row.locator(".tip-val").innerText()).replace(/\s*t CO₂$/, "");
+        assert.equal(Number(lang === "de" ? shown.replace(",", ".") : shown), gap, "the tooltip shows the table's 2010 value");
       })));
 });

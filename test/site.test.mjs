@@ -15,6 +15,10 @@ describe("the build checks every link to a related chart", () => {
   test("a see_also naming an indicator that doesn't exist stops the build, naming both", async () => {
     await assert.rejects(buildSite(fixture("see-also-unknown")), /see-also-unknown.*no-such-indicator/s);
   });
+
+  test("a see_also naming an indicator that has no data yet stops the build, naming both", async () => {
+    await assert.rejects(buildSite(fixture("see-also-unknown")), /see-also-unknown.*"planned-without-data"/s);
+  });
 });
 
 describe("the build checks every band", () => {
