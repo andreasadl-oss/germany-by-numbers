@@ -58,6 +58,12 @@ async function assertNotesShown(page, notes, lang) {
   });
 
   const { marks, texts, svg } = await chartNotes(page);
+  // Note numbers never run together: "6" next to "7" must not read as "67".
+  const labels = marks.filter((m) => m.tag === "text");
+  const AIR = 2; // px of clear space around each number
+  const padded = (b) => ({ left: b.left - AIR, right: b.right + AIR, top: b.top, bottom: b.bottom });
+  labels.forEach((a, i) => labels.slice(i + 1).forEach((b) =>
+    assert.ok(!overlaps(padded(a.box), padded(b.box)), `labels "${a.title.split(".")[0]}" and "${b.title.split(".")[0]}" stay apart`)));
   sorted.forEach((n, i) => {
     const own = marks.filter((m) => m.title.includes(n.text[lang]));
     const rule = own.find((m) => m.tag === "line");
