@@ -80,7 +80,8 @@ def main(argv: list[str]) -> None:
 
     for code in tables:
         print(f"\n=== tablefile {code} (ffcsv)")
-        # Only startyear, as pipeline/fetch.py asks, so the rows are the ones it reads.
+        # startyear only, like pipeline/fetch.py (which also keeps only rows whose
+        # time is a bare year; the listing below shows dated times as well).
         extra = {"startyear": str(years[0])} if years else {}
         raw = call("data/tablefile", name=code, area="all", compress="false", format="ffcsv", **extra)
         if raw[:2] == b"PK":  # GENESIS answers with a zip even when compress=false
@@ -132,21 +133,25 @@ def rows_in_years(text: str, years: tuple[int, int]) -> tuple[list[str], str | N
         return [], "empty response"
     head = next(csv.reader([lines[0]], delimiter=";"))
     if "time" not in head:
-        return [], "no time column"
+        return [], f"no time column; response starts {lines[0][:80]!r}"
     col = head.index("time")
-    out, skipped = [], []
+    out, skipped, other_years = [], [], 0
     for line in lines[1:]:
         cells = next(csv.reader([line], delimiter=";"), [])
-        t = cells[col] if col < len(cells) else ""
+        t = cells[col].strip() if col < len(cells) else ""
+        if not t:
+            continue  # blank lines and footnotes
         if not (t[:4].isascii() and t[:4].isdigit()):
             skipped.append(t)
         elif years[0] <= int(t[:4]) <= years[1]:
             out.append(line)
+        else:
+            other_years += 1
     if out:
         return out, None
-    if skipped:
-        return [], f"{len(skipped)} rows skipped, time not a year (e.g. {skipped[0]!r})"
-    return [], f"no rows in {years[0]}-{years[1]}"
+    counts = ([f"{other_years} in other years"] if other_years else []) + \
+        ([f"{len(skipped)} skipped, time not a year, e.g. {skipped[0]!r}"] if skipped else [])
+    return [], f"no rows in {years[0]}-{years[1]}" + (f" ({', '.join(counts)})" if counts else "")
 
 if __name__ == "__main__":
     main(sys.argv[1:])

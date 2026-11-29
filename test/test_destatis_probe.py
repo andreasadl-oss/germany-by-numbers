@@ -51,7 +51,7 @@ class ParseYears(unittest.TestCase):
         self.assertEqual(probe.parse_years("2006"), (2006, 2006))
 
     def test_rejects_malformed(self):
-        for bad in ["", " ", "abc", "2004–2007", "2007-2004", "2004-", "-2004",
+        for bad in ["", " ", "abc", "2004–2007", "²004", "２００４", "2007-2004", "2004-", "-2004",
                     "04-07", "2004-2005-2006"]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 probe.parse_years(bad)
@@ -71,9 +71,14 @@ class RowsInYears(unittest.TestCase):
     def test_says_why_nothing_matched(self):
         cases = {
             "no time column": "a;b\n1;2\n",
-            "no rows in 2004-2004": FFCSV,
+            "no time column; response starts 'HTTP 401: denied'": "HTTP 401: denied",
+            "no rows in 2004-2004 (3 in other years)": FFCSV,
             "empty response": "",
-            "2 rows skipped, time not a year (e.g. '31.12.2005')": "time;value\n31.12.2005;1\nx;2\n",
+            "no rows in 2004-2004 (2 skipped, time not a year, e.g. '31.12.2005')":
+                "time;value\n31.12.2005;1\nx;2\n",
+            "skipped, time not a year, e.g. '²005'": "time;value\n²005;1\n",
+            "no rows in 2004-2004 (1 in other years)": "time;value\n2005;1\n\n;footnote\n",
+            "no rows in 2004-2004 (1 in other years, 1 skipped": "time;value\n2005;1\nQ1;2\n",
         }
         for expected, text in cases.items():
             with self.subTest(expected=expected):
@@ -95,7 +100,7 @@ class Main(unittest.TestCase):
 
     def test_prints_reason_when_no_row_matches(self):
         _, out, _, _ = run(["--years", "2004", "--table", "X"], response="a;b\n1;2\n")
-        self.assertIn("rows for 2004-2004: none (no time column)", out)
+        self.assertIn("rows for 2004-2004: none (no time column;", out)
 
     def test_without_years_requests_as_before(self):
         code, out, _, calls = run(["--table", "71211-0001"])
