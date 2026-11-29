@@ -147,6 +147,9 @@ npm test
 `npm test` builds the site into a temporary folder, serves it and opens pages
 in headless Chromium at a phone width (390 px) and a desktop width (1280 px).
 Tests check only what a reader sees: page text, chart labels and element boxes.
+`npm test` also runs the data pipeline's own tests (`pipeline/test_*.py`, with
+`python3`). They check what the pipeline writes for an indicator from stubbed
+source answers, since no reader sees that step directly.
 They live in `test/`; `test/harness.mjs` has the helpers (`buildSite`, `serve`,
 `open`), and `test/fixtures/` holds small indicator definitions and data for
 cases the real data can't show. To build from other locations yourself:
