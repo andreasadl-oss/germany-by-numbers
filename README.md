@@ -59,7 +59,7 @@ pipeline/fetch.py   downloads each indicator from its official source → data/<
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
 site/build.mjs      generates the static site → dist/  (no framework)
 site/assets/        chart rendering (Observable Plot), styles
-test/               browser tests (Playwright + node:test)
+test/               browser tests (Playwright + node:test); test_*.py: Destatis probe (unittest)
 docs/DATA_SOURCES.md  which source is used for what, licences, status, roadmap
 ```
 
@@ -127,8 +127,10 @@ If Playwright's own Chromium isn't installed, the tests fall back to a shared on
 at `$PLAYWRIGHT_BROWSERS_PATH/chromium` (as in cloud sessions), which may be built
 for a slightly older Playwright version.
 
-The pipeline's Destatis probe has standard-library Python tests, which need no
-network or credentials:
+The site tests above check only what a reader sees. The Destatis probe
+(`pipeline/destatis_probe.py`) has its own standard-library Python tests, which
+call its functions directly and need no network or credentials. CI runs them
+in a separate job that does not hold back the refresh or the site:
 
 ```bash
 python3 -m unittest discover -s test -p "test_*.py"
