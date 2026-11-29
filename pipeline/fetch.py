@@ -148,7 +148,32 @@ def fetch_eurostat(ind: dict) -> list[tuple]:
             if n > 1 and d not in ("time", "geo", spec["series_dim"])
         ]
         raise RuntimeError(f"ambiguous result: several values per year; filter these dimensions: {open_dims}")
+    if "deflate" in spec:
+        rows += deflated(rows, spec["deflate"])
     return rows
+
+
+def deflated(rows: list[tuple], price_query: dict) -> list[tuple]:
+    """Each series again, adjusted for inflation, as "<series>_REAL".
+
+    price_query is a Eurostat query for one price index, plus "base_year": the
+    year in which the series is 100 (e.g. 2015 for I15_A_AVG). Each value is
+    divided by that year's price index and multiplied by the index in the base
+    year, so the result is in prices of the base year whatever year the price
+    index itself is based on. Years without a price index are left out.
+    """
+    base = price_query.get("base_year")
+    if type(base) is not int:
+        raise RuntimeError(f"deflate: base_year must be a whole year (the year the series is 100), got {base!r}")
+    prices = fetch_eurostat({"fetch": price_query})
+    names = sorted({s for _, _, s, _ in prices})
+    if len(names) != 1:
+        raise RuntimeError(f"deflate: the query must return one price index, got {names}")
+    index = {(y, g): v for y, g, _, v in prices}
+    missing = sorted({g for _, g, _, _ in rows if (base, g) not in index})
+    if missing:
+        raise RuntimeError(f"deflate: the price index has no value for base year {base} ({', '.join(missing)})")
+    return [(y, g, f"{s}_REAL", v / index[(y, g)] * index[(base, g)]) for y, g, s, v in rows if (y, g) in index]
 
 
 def eurostat_error(url: str) -> str:

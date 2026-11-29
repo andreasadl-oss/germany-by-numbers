@@ -29,7 +29,7 @@ planned, no fetcher yet.
 
 | Source | What it has | Access | Licence | Status |
 |---|---|---|---|---|
-| **Eurostat** | Harmonised German data on GDP, prices, labour, public finances (COFOG), population, health, poverty (EU-SILC), crime, education, emissions. National + Länder (NUTS 1/2) + Kreise (NUTS 3) for some series | Open REST API, JSON-stat, no key | Free reuse with attribution (CC BY 4.0) | ✅ 21 indicators |
+| **Eurostat** | Harmonised German data on GDP, prices, labour, public finances (COFOG), population, health, poverty (EU-SILC), crime, education, emissions. National + Länder (NUTS 1/2) + Kreise (NUTS 3) for some series | Open REST API, JSON-stat, no key | Free reuse with attribution (CC BY 4.0) | ✅ 23 indicators |
 | **Our World in Data** (GitHub) | Energy mix and CO₂ series from 1950 (Ember, Energy Institute, Global Carbon Budget) | CSV on GitHub, no key | CC BY 4.0 (OWID); underlying third-party data have their own terms, credited on each chart | ✅ 6 indicators |
 | **Destatis GENESIS-Online** | The primary source for nearly everything German: public finances, tax revenue by tax (Kassenmäßige Steuereinnahmen), causes of death, Mikrozensus, housing, wages (Verdiensterhebung), Länder and Kreis data | REST API `genesis.destatis.de/genesisWS/rest/2020`; needs a free account/API token | Datenlizenz Deutschland – Namensnennung 2.0 (dl-de/by-2-0) | 🟡 2 indicators wired; connected via `DESTATIS_TOKEN` (see `docs/DESTATIS_SETUP.md`) |
 | **Regionalstatistik.de** (Statistische Ämter des Bundes und der Länder) | Same GENESIS engine, for Kreise and Gemeinden: the source for a "look up your Kreis" feature | Same API as GENESIS; free account | dl-de/by-2-0 | 📋 for v2 |
@@ -61,6 +61,7 @@ titles (DE/EN), chart type, source and fetch specification.
 | Economy | Tax revenue by individual tax | Destatis `71211-0001` | DE | 🟡 |
 | Economy | Government debt | Eurostat `gov_10dd_edpt1` | DE | ✅ |
 | Society | Population | Eurostat `demo_gind` | DE | ✅ |
+| Society | Population change: natural change and net migration | Eurostat `demo_gind` | DE | ✅ |
 | Society | Population by Land | Eurostat `demo_r_d2jan` | Länder | ✅ |
 | Society | Births and deaths | Eurostat `demo_gind` | DE | ✅ |
 | Society | Net migration | Eurostat `demo_gind` | DE | ✅ |
@@ -68,7 +69,7 @@ titles (DE/EN), chart type, source and fetch specification.
 | Society | Life expectancy by Land | Eurostat `demo_r_mlifexp` | Länder | ✅ |
 | Society | Causes of death | Destatis `23211-0001` | DE | 🟡 |
 | Society | At-risk-of-poverty rate | Eurostat `ilc_li02` | DE | ✅ |
-| Society | House prices | Eurostat `prc_hpi_a` | DE | ✅ |
+| Society | House prices, nominal and adjusted for inflation | Eurostat `prc_hpi_a`, divided by HICP `prc_hicp_aind` | DE | ✅ |
 | Energy | Electricity generation by source | OWID energy-data | DE | ✅ |
 | Energy | Renewable share of electricity | OWID energy-data | DE | ✅ |
 | Energy | Primary energy by source | OWID energy-data | DE | ✅ |
