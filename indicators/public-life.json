@@ -308,8 +308,8 @@
         "en": "The share of early leavers from education is back near its late-1990s level"
       },
       "subtitle": {
-        "de": "Anteil der 18- bis 24-Jährigen ohne Abschluss der Sekundarstufe II, die nicht in Ausbildung sind, in Prozent. Eurostat kennzeichnet Brüche in der Reihe 2020, 2021 und 2024.",
-        "en": "Share of 18 to 24-year-olds with at most lower-secondary education and not in further education or training, in percent. Eurostat flags breaks in the series in 2020, 2021 and 2024."
+        "de": "Anteil der 18- bis 24-Jährigen ohne Abschluss der Sekundarstufe II, die nicht in Ausbildung sind, in Prozent. Brüche in der Reihe, die Eurostat kennzeichnet, sind markiert; Vergleiche über sie hinweg gelten nur näherungsweise.",
+        "en": "Share of 18 to 24-year-olds with at most lower-secondary education and not in further education or training, in percent. Breaks in the series flagged by Eurostat are marked; comparisons across them are only approximate."
       },
       "unit": "%",
       "chart": "line",
@@ -338,7 +338,81 @@
         "series_values": [
           "T"
         ]
-      }
+      },
+      "notes": [
+        {
+          "year": 2003,
+          "kind": "break",
+          "text": {
+            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
+            "en": "Flagged by Eurostat in the source data."
+          }
+        },
+        {
+          "year": 2005,
+          "kind": "break",
+          "text": {
+            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
+            "en": "Flagged by Eurostat in the source data."
+          }
+        },
+        {
+          "year": 2008,
+          "kind": "break",
+          "text": {
+            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
+            "en": "Flagged by Eurostat in the source data."
+          }
+        },
+        {
+          "year": 2010,
+          "kind": "break",
+          "text": {
+            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
+            "en": "Flagged by Eurostat in the source data."
+          }
+        },
+        {
+          "year": 2012,
+          "kind": "break",
+          "text": {
+            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
+            "en": "Flagged by Eurostat in the source data."
+          }
+        },
+        {
+          "year": 2014,
+          "kind": "break",
+          "text": {
+            "de": "Bildungsklassifikation ISCED 2011 ersetzt ISCED 1997.",
+            "en": "The ISCED 2011 education classification replaces ISCED 1997."
+          }
+        },
+        {
+          "year": 2020,
+          "kind": "break",
+          "text": {
+            "de": "Arbeitskräfteerhebung wird Teil des neu gestalteten Mikrozensus.",
+            "en": "The Labour Force Survey becomes part of the redesigned Mikrozensus."
+          }
+        },
+        {
+          "year": 2021,
+          "kind": "break",
+          "text": {
+            "de": "Eine neue EU-Verordnung regelt die Erhebung.",
+            "en": "A new EU regulation governs the survey."
+          }
+        },
+        {
+          "year": 2024,
+          "kind": "break",
+          "text": {
+            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
+            "en": "Flagged by Eurostat in the source data."
+          }
+        }
+      ]
     }
   ]
 }
