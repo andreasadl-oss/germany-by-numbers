@@ -65,12 +65,15 @@ export async function servedSite(opts) {
 }
 
 /** Start Chromium. Uses the browser for this Playwright version, or a shared one
- *  at $PLAYWRIGHT_BROWSERS_PATH/chromium (cloud sessions) when that is all there is. */
+ *  at $PLAYWRIGHT_BROWSERS_PATH/chromium (cloud sessions) when that is all there is.
+ *  Chromium puts a socket file in the temp folder and crashes ("Socket path too
+ *  long") past ~108 bytes, so a long $TMPDIR (agent scratch folders) falls back to /tmp. */
 export async function launch() {
   let executablePath;
   const shared = process.env.PLAYWRIGHT_BROWSERS_PATH && path.join(process.env.PLAYWRIGHT_BROWSERS_PATH, "chromium");
   if (!fs.existsSync(chromium.executablePath()) && shared && fs.existsSync(shared)) executablePath = shared;
-  return chromium.launch({ executablePath });
+  const env = os.tmpdir().length > 60 ? { ...process.env, TMPDIR: "/tmp" } : undefined;
+  return chromium.launch({ executablePath, env });
 }
 
 /** Open a page at a given width and scroll every chart into view so lazy charts
