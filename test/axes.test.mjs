@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
+import { buildSite, dataRows, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
 
 // Every indicator definition on the real site that has data.
 const definitions = fs.readdirSync(path.join(ROOT, "indicators"))
@@ -12,9 +12,8 @@ const definitions = fs.readdirSync(path.join(ROOT, "indicators"))
 /** The largest yearly total of an indicator's charted series, read from its data. */
 function largestStackTotal(ind) {
   const totals = {};
-  for (const line of fs.readFileSync(path.join(ROOT, "data", `${ind.id}.csv`), "utf8").trim().split("\n").slice(1)) {
-    const [year, , series, value] = line.split(",");
-    if (series in ind.series) totals[year] = (totals[year] ?? 0) + Number(value);
+  for (const { year, series, value } of dataRows(ind.id)) {
+    if (series in ind.series) totals[year] = (totals[year] ?? 0) + value;
   }
   return Math.max(...Object.values(totals));
 }
