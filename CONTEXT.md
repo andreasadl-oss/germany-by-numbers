@@ -24,6 +24,10 @@ _Avoid_: chart (a chart is how an indicator is drawn), dataset, metric
 One line, bar or band within an indicator, e.g. "Wind" within electricity generation.
 _Avoid_: variable, column
 
+**Band**:
+The shaded gap between two series of a line chart, with its own name, e.g. "Net imported emissions" between territorial and consumption-based CO₂. It is worked out from the two series, not a series of its own.
+_Avoid_: area, range
+
 **Note**:
 A marker on an indicator at a year (or year range) with a short bilingual explanation; its kind is *break* (the source changed method or definition) or *event* (something real happened).
 _Avoid_: annotation, footnote

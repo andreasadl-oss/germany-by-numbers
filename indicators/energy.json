@@ -277,8 +277,8 @@
         "en": "CO₂ emissions per person are falling, and are higher once imports are counted"
       },
       "subtitle": {
-        "de": "CO₂ pro Person und Jahr, in Tonnen, seit 1990: territorial (auf deutschem Gebiet ausgestoßen) und konsumbasiert. Konsumbasiert heißt: inklusive der Emissionen importierter Güter, ohne die exportierter.",
-        "en": "CO₂ per person per year, in tonnes, since 1990: territorial (emitted on German territory) and consumption-based. Consumption-based includes emissions embedded in imports and excludes those in exports."
+        "de": "CO₂ pro Person und Jahr, in Tonnen, seit 1990: territorial (auf deutschem Gebiet ausgestoßen) und konsumbasiert. Konsumbasiert heißt: inklusive der Emissionen importierter Güter, ohne die exportierter. Die Fläche zwischen den Linien sind die Netto-Importe: Emissionen in importierten minus exportierten Gütern.",
+        "en": "CO₂ per person per year, in tonnes, since 1990: territorial (emitted on German territory) and consumption-based. Consumption-based includes emissions embedded in imports and excludes those in exports. The shaded gap between the lines is net imported emissions: those embedded in imports minus those in exports."
       },
       "unit": "t CO₂",
       "chart": "line",
@@ -288,8 +288,16 @@
           "en": "Territorial"
         },
         "consumption_co2_per_capita": {
-          "de": "Konsumbasiert",
-          "en": "Consumption-based"
+          "de": "Inkl. Importe (konsumbasiert)",
+          "en": "Including imports (consumption-based)"
+        }
+      },
+      "band": {
+        "from": "co2_per_capita",
+        "to": "consumption_co2_per_capita",
+        "label": {
+          "de": "Netto-Importe",
+          "en": "Net imported emissions"
         }
       },
       "source": {

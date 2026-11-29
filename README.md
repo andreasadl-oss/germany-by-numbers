@@ -91,6 +91,44 @@ always start at zero and ignore the field. Stacked shares in % run to 100 only
 when the series add up to about 100 % (a yearly total of at least 95 %);
 otherwise the axis ends at the first tick above the largest total.
 
+To link a chart to related ones, add `"see_also": ["<indicator id>", …]`. The
+card then shows a "See also" line under its subtitle. Use it where a title or
+subtitle points to a claim another chart shows. The build stops if an id is
+not an indicator with data.
+
+To shade and name the gap between two series of a `line` chart, add a band:
+
+```json
+"band": { "from": "co2_per_capita", "to": "consumption_co2_per_capita", "label": { "de": "Netto-Importe", "en": "Net imported emissions" } }
+```
+
+The gap (`to` minus `from`) gets its own legend entry, tooltip row and table
+column. The build stops if the chart isn't a line, a series is unknown, or the
+label lacks a language.
+
+To show a Eurostat series adjusted for inflation as well, add a `deflate` query
+for a price index with the same base year to the indicator's `fetch`:
+
+```json
+"deflate": { "dataset": "prc_hicp_aind", "filters": { "unit": "INX_A_AVG" }, "series_dim": "coicop", "series_values": ["CP00"], "base_year": 2015 }
+```
+
+`base_year` is the year in which the series is 100. The pipeline then writes
+each series a second time as `<series>_REAL`: the value divided by that year's
+price index, times the price index in the base year, so it stays right if the
+price index is rebased. Name it in `series` to chart it. The fetch stops if the
+query returns more than one price index, or none for the base year in a geo
+the series has (so it works for national series only, as HICP is national).
+
+A `bar-latest` chart whose series are the parts of one whole (they add up to
+it, for example with an `other` series computed from the source's total) can
+add `"bar_length": "share"` (the default is `"value"`). Each bar's length is
+then its share of the whole, in %, and its label and tooltip read
+`334.065 · 33,2 %`; the data table keeps the plain values. The build stops on
+any other value, on a chart other than `bar-latest`, on shares by Land, and
+when the latest year lacks one of the series, since the bars would then no
+longer add up to the whole.
+
 On a phone, a bar chart wraps long category names. A word too long for its
 line breaks where its series label marks a soft hyphen (`\u00ad`), between the
 parts of a compound: `"Behandlungs\u00adkomplikationen"`. Readers never see the
@@ -118,6 +156,9 @@ npm test
 `npm test` builds the site into a temporary folder, serves it and opens pages
 in headless Chromium at a phone width (390 px) and a desktop width (1280 px).
 Tests check only what a reader sees: page text, chart labels and element boxes.
+`npm test` also runs the data pipeline's own tests (`pipeline/test_*.py`, with
+`python3`). They check what the pipeline writes for an indicator from stubbed
+source answers, since no reader sees that step directly.
 They live in `test/`; `test/harness.mjs` has the helpers (`buildSite`, `serve`,
 `open`), and `test/fixtures/` holds small indicator definitions and data for
 cases the real data can't show. To build from other locations yourself:

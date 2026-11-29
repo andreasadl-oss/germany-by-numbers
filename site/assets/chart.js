@@ -164,8 +164,30 @@
       .map((r) => ({ ...r, series: String(r.series), label: label(String(r.series)) }));
     // Each label as the definition writes it, with its marked breaks.
     const marked = Object.fromEntries(keys.map((k) => [label(k), spec.series[k]]));
-    return { keys, labels: keys.map(label), marked, color, data };
+    return { keys, labels: keys.map(label), marked, color, data, band: bandRows(spec, data) };
   }
+
+  // The shaded gap between two series, one row per year that has both:
+  // { year, lo, hi, gap } where gap is the "to" series minus the "from" series.
+  function bandRows(spec, data) {
+    if (!spec.band) return [];
+    const at = d3.rollup(data.filter((d) => d.geo === "DE"), (v) => Object.fromEntries(v.map((d) => [d.series, d.value])), (d) => d.year);
+    return Array.from(at, ([year, v]) => ({ year, from: v[spec.band.from], to: v[spec.band.to] }))
+      .filter((r) => r.from != null && r.to != null)
+      .sort((a, b) => a.year - b.year)
+      .map((r) => ({ year: r.year, lo: Math.min(r.from, r.to), hi: Math.max(r.from, r.to), gap: r.to - r.from }));
+  }
+
+  // The band's colour: its "to" series' colour, see-through.
+  function bandColor(spec, prep, tk) {
+    const c = d3.color(seriesColors(spec, prep, tk)[prep.keys.indexOf(spec.band.to)]);
+    return c ? c.copy({ opacity: 0.28 }).formatRgb() : tk.muted;
+  }
+
+  // A colour swatch with its label: a tooltip row (with a value) and a legend item.
+  const tipRow = (color, label, value) =>
+    `<div class="tip-row"><span class="sw" style="background:${color}"></span><span>${label}</span><span class="tip-val">${value}</span></div>`;
+  const legendItem = (color, label) => `<span class="item"><span class="sw" style="background:${color}"></span>${label}</span>`;
 
   // One colour per series, in series order. An indicator may name a fixed colour
   // per series ("colors": {"coal_co2": "coal", "spd": "party-spd"}); otherwise
@@ -284,6 +306,7 @@
     const marks = [
       Plot.gridY({ stroke: tk.grid, strokeOpacity: 1 }),
       ...notes.under,
+      prep.band.length ? Plot.areaY(prep.band, { x: "year", y1: "lo", y2: "hi", fill: bandColor(spec, prep, tk), curve: "linear" }) : null,
       isArea
         ? Plot.areaY(data, { x: "year", y: "value", fill: "label", order: labels, stroke: tk.surface, strokeWidth: 1, curve: "linear" })
         : spec.chart === "bar-time"
@@ -312,6 +335,20 @@
     return { node: plot, height };
   }
 
+  // Values for at most `most` ticks on a linear axis whose labels don't run into each
+  // other (4 px apart at least). On a phone, the bars of a chart with long names can
+  // be very short: with room for fewer than two labels there are none, as every bar
+  // carries its own.
+  function ticksThatFit(domain, range, most, format) {
+    const x = d3.scaleLinear().domain(domain).range(range);
+    for (let n = most; n >= 1; n--) {
+      const values = x.ticks(n).filter((v) => v >= domain[0] && v <= domain[1]);
+      const half = (v) => textWidth(format(v), 12) / 2;
+      if (values.length >= 2 && values.every((v, i) => i === 0 || x(values[i - 1]) + half(values[i - 1]) + 4 <= x(v) - half(v))) return values;
+    }
+    return [];
+  }
+
   function latestBars(spec, prep, width, tk) {
     let rows;
     let avg = null;
@@ -328,6 +365,15 @@
       rows = de.filter((d) => d.year === year).map((d) => ({ ...d, name: d.label }));
     }
     rows.sort((a, b) => b.value - a.value);
+    // Bars that are parts of one whole (the series add up to it) can show each
+    // part's share of that whole beside its value.
+    const parts = spec.barLength === "share";
+    if (parts) {
+      const whole = d3.sum(rows, (d) => d.value);
+      rows = rows.map((d) => ({ ...d, share: (d.value / whole) * 100 }));
+    }
+    const x = parts ? "share" : "value"; // what a bar's length shows
+    const valueLabel = (d) => (parts ? `${fmt(d.value, spec.unit)} · ${fmt(d.share, "%")}` : fmt(d.value, spec.unit));
     const narrow = width < 560;
     // Wide enough for the longest word of any label, up to 55 % of the chart.
     // A Land counts with its whole short form, which a narrow chart shows on one line.
@@ -342,8 +388,8 @@
     const lines = d3.max(rows, (d) => label.get(d.name).split("\n").length);
     const rowH = Math.max(narrow ? 34 : 28, lines * 12 + 10);
     const height = rows.length * rowH + 40;
-    const minV = d3.min(rows, (d) => d.value);
-    const maxV = d3.max(rows, (d) => d.value);
+    const minV = d3.min(rows, (d) => d[x]);
+    const maxV = d3.max(rows, (d) => d[x]);
     // When all values are close together (e.g. life expectancy), bars from zero
     // hide the differences: use dots on a zoomed axis instead.
     const dots = minV > 0 && minV > maxV * 0.6;
@@ -353,28 +399,33 @@
     const marks = [
       Plot.gridX({ stroke: tk.grid, strokeOpacity: 1 }),
       dots
-        ? Plot.dot(rows, { x: "value", y: "name", fill: tk.series[0], r: 5 })
-        : Plot.barX(rows, { x: "value", y: "name", fill: tk.series[0], rx: 2, insetTop: 3, insetBottom: 3 }),
+        ? Plot.dot(rows, { x, y: "name", fill: tk.series[0], r: 5 })
+        : Plot.barX(rows, { x, y: "name", fill: tk.series[0], rx: 2, insetTop: 3, insetBottom: 3 }),
       avg != null ? Plot.ruleX([avg], { stroke: tk.ink, strokeDasharray: "3,3", strokeOpacity: 0.6 }) : null,
-      Plot.text(rows, { x: "value", y: "name", text: (d) => fmt(d.value, spec.unit), dx: dots ? 9 : 5, textAnchor: "start", fill: tk.ink2, fontSize: 11, stroke: tk.surface, strokeWidth: 4, paintOrder: "stroke" }),
+      Plot.text(rows, { x, y: "name", text: valueLabel, dx: dots ? 9 : 5, textAnchor: "start", fill: tk.ink2, fontSize: 11, stroke: tk.surface, strokeWidth: 4, paintOrder: "stroke" }),
       dots ? null : Plot.ruleX([0], { stroke: tk.axis }),
       Plot.axisY({ tickFormat: (d) => label.get(d), tickSize: 0, fill: tk.ink2, label: null }),
     ];
     if (avg != null) {
       marks.push(Plot.text([avg], { x: (d) => d, frameAnchor: "top", dy: -12, text: () => `${T.germanyAvg}: ${fmt(avg, spec.unit)}`, fill: tk.ink, fontSize: 11 }));
     }
+    // Room for the widest value label past the longest bar.
+    const marginRight = Math.max(64, d3.max(rows, (d) => textWidth(valueLabel(d), 11)) + 14);
+    const tickFormat = parts ? (d) => fmt(d, "%") : axisFormat(spec.unit);
+    const xDomain = d3.scaleLinear().domain(dots ? [Math.min(minV, avg ?? minV) - (maxV - minV) * 0.15, maxV] : [Math.min(0, minV), maxV]).nice().domain();
+    const ticks = ticksThatFit(xDomain, [marginLeft, width - marginRight], Math.max(2, Math.floor((width - marginLeft) / 90)), tickFormat);
     const plot = Plot.plot({
       width,
       height,
       marginLeft,
-      marginRight: 64,
+      marginRight,
       marginTop: avg != null ? 26 : 10,
       style: { background: "transparent", color: tk.muted, fontSize: "12px", fontFamily: "inherit" },
-      x: { label: null, axis: "bottom", tickFormat: axisFormat(spec.unit), domain: dots ? [Math.min(minV, avg ?? minV) - (maxV - minV) * 0.15, maxV] : [Math.min(0, minV), maxV], nice: true, ticks: Math.max(2, Math.floor((width - marginLeft) / 90)) },
+      x: { label: null, axis: "bottom", tickFormat, domain: xDomain, ticks },
       y: { label: null, domain: rows.map((d) => d.name), axis: null },
       marks,
     });
-    return { node: plot, height, year, rows };
+    return { node: plot, height, year, rows, valueLabel };
   }
 
   // ------------------------------------------------------------ tooltip (line / area / bar-time)
@@ -391,6 +442,7 @@
     const x = plotNode.scale("x");
     const years = Array.from(new Set(prep.data.map((d) => d.year))).sort((a, b) => a - b);
     const byYear = d3.group(prep.data, (d) => d.year);
+    const bandAt = (year) => prep.band.filter((b) => b.year === year);
     const svg = plotNode;
     function move(ev) {
       const box = svg.getBoundingClientRect();
@@ -405,8 +457,9 @@
       tip.innerHTML =
         `<strong>${year}</strong>` +
         rows
-          .map((r) => `<div class="tip-row"><span class="sw" style="background:${seriesColors(spec, prep, tk)[prep.labels.indexOf(r.label)]}"></span><span>${r.label}</span><span class="tip-val">${fmt(r.value, spec.unit)}</span></div>`)
+          .map((r) => tipRow(seriesColors(spec, prep, tk)[prep.labels.indexOf(r.label)], r.label, fmt(r.value, spec.unit)))
           .join("") +
+        bandAt(year).map((b) => tipRow(bandColor(spec, prep, tk), spec.band.label, fmt(b.gap, spec.unit))).join("") +
         notesAt(spec, year).map((n) => `<div class="tip-note">${n.number}. ${escapeXml(noteText(n.note))}</div>`).join("");
       tip.hidden = false;
       rule.hidden = false;
@@ -441,7 +494,7 @@
         return py >= top - (step - y.bandwidth) / 2 && py < top + y.bandwidth + (step - y.bandwidth) / 2;
       });
       if (!row) return void (tip.hidden = true);
-      tip.innerHTML = `<strong>${row.name}</strong><div class="tip-row"><span>${res.year}</span><span class="tip-val">${fmt(row.value, spec.unit)}</span></div>`;
+      tip.innerHTML = `<strong>${row.name}</strong><div class="tip-row"><span>${res.year}</span><span class="tip-val">${res.valueLabel(row)}</span></div>`;
       tip.hidden = false;
       tip.style.left = `${Math.min(ev.clientX - box.left + 12, box.width - tip.offsetWidth - 4)}px`;
       tip.style.top = `${y.apply(row.name) + y.bandwidth + 4}px`;
@@ -459,9 +512,15 @@
       const geos = Array.from(new Set(prep.data.map((d) => d.geo)));
       rows = geos.map((g) => [g === "DE" ? T.germany : landName(g), ...years.map((y) => prep.data.find((d) => d.geo === g && d.year === y))]);
     } else {
-      cols = [T.year, ...prep.labels];
+      cols = [T.year, ...prep.labels, ...(spec.band ? [spec.band.label] : [])];
       const years = Array.from(new Set(prep.data.map((d) => d.year))).sort((a, b) => b - a);
-      rows = years.map((y) => [y, ...prep.labels.map((l) => prep.data.find((d) => d.year === y && d.label === l))]);
+      // The band's column: its gap that year, or an empty cell where it has none.
+      const gap = (y) => {
+        if (!spec.band) return [];
+        const b = prep.band.find((r) => r.year === y);
+        return [b ? { value: b.gap } : undefined];
+      };
+      rows = years.map((y) => [y, ...prep.labels.map((l) => prep.data.find((d) => d.year === y && d.label === l)), ...gap(y)]);
     }
     // A noted year carries the numbers of its notes; each note's text follows as a
     // full-width row under the first of its years in the table, so it's readable
@@ -625,7 +684,8 @@
     const legend = fig.querySelector(".legend");
     const showLegend = spec.chart !== "bar-latest" && prep.labels.length >= 2;
     legend.innerHTML = showLegend
-      ? prep.labels.map((l, i) => `<span class="item"><span class="sw" style="background:${seriesColors(spec, prep, tk)[i]}"></span>${l}</span>`).join("")
+      ? prep.labels.map((l, i) => legendItem(seriesColors(spec, prep, tk)[i], l)).join("") +
+        (spec.band ? legendItem(bandColor(spec, prep, tk), spec.band.label) : "")
       : "";
     legend.hidden = !showLegend || fig.querySelector(".table-view").hidden === false;
 
