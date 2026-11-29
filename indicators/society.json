@@ -420,7 +420,25 @@
         "series_values": [
           "T"
         ]
-      }
+      },
+      "notes": [
+        {
+          "year": 2005,
+          "kind": "break",
+          "text": {
+            "de": "EU-SILC startet in Deutschland; frühere Werte stammen aus der Vorgängererhebung (ECHP).",
+            "en": "EU-SILC starts in Germany; earlier values come from its predecessor survey (ECHP)."
+          }
+        },
+        {
+          "year": 2020,
+          "kind": "break",
+          "text": {
+            "de": "EU-SILC wird in den Mikrozensus integriert.",
+            "en": "EU-SILC becomes part of the Mikrozensus."
+          }
+        }
+      ]
     },
     {
       "id": "house-prices",

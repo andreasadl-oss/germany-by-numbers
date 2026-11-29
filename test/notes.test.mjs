@@ -129,6 +129,18 @@ describe("notes on the real site", () => {
     assert.ok(population?.notes.some((n) => n.year === 2023 && n.kind === "break" && /Zensus 2022/.test(n.text.de) && /Census 2022/.test(n.text.en)));
   });
 
+  // The years at which the source flags a break in the series (Eurostat's "b" flag,
+  // or the source's own footnote), each of which needs a break note there.
+  const FLAGGED_BREAKS = {
+    "poverty-risk": [2005, 2020],
+  };
+  for (const [id, years] of Object.entries(FLAGGED_BREAKS)) {
+    test(`${id} has a break note at every year its source flags a break (${years.join(", ")})`, () => {
+      const ind = definitions.find((d) => d.id === id);
+      for (const year of years) assert.ok(ind?.notes.some((n) => n.kind === "break" && n.year === year), `break note at ${year}`);
+    });
+  }
+
   test("government revenue and spending has an event note at 1995 (the Treuhand debt takeover)", () => {
     const revenueSpending = definitions.find((ind) => ind.id === "government-revenue-expenditure");
     assert.ok(revenueSpending?.notes.some((n) => n.year === 1995 && n.kind === "event" && /Treuhand/.test(n.text.de) && /Treuhand/.test(n.text.en)));
