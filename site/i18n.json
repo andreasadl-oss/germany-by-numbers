@@ -30,6 +30,7 @@
     "notes": "Hinweise",
     "noteBreak": "Bruch in der Reihe",
     "noteEvent": "Ereignis",
+    "noteData": "Datenhinweis",
     "seeAlso": "Siehe auch"
   },
   "en": {
@@ -63,6 +64,7 @@
     "notes": "Notes",
     "noteBreak": "Break in series",
     "noteEvent": "Event",
+    "noteData": "Data note",
     "seeAlso": "See also"
   }
 }

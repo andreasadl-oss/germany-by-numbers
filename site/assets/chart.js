@@ -197,11 +197,11 @@
   }
 
   // ------------------------------------------------------------ notes
-  // A break is a dashed rule, an event a lighter solid rule. A note that spans years
-  // is a shaded band; a break's band also has a dashed rule at each end. Each note
-  // gets a number above the plot area, where it can't collide with the lines or the
-  // end-of-line labels; the notes list below the chart uses the same numbers. Every
-  // mark carries the note as its tooltip.
+  // A break is a dashed rule, a data note a dotted one, an event a lighter solid
+  // rule. A note that spans years is a shaded band; a break's band also has a
+  // dashed rule at each end. Each note gets a number above the plot area, where it
+  // can't collide with the lines or the end-of-line labels; the notes list below
+  // the chart uses the same numbers. Every mark carries the note as its tooltip.
   const TOP = 18; // top margin of a time chart
   const MIN_LEFT = 52; // narrowest left margin of a time chart (fitLeft may widen it)
   const NOTE_ROW = 18; // extra top margin that holds the note numbers
@@ -228,8 +228,9 @@
     }
     const pad = bars ? 0.5 : 0;
     const bands = tagged.filter((n) => n.to_year).map((n) => ({ ...n, from: n.year - pad, to: n.to_year + pad }));
-    const breaks = tagged.filter((n) => n.dashed).flatMap((n) => (n.to_year ? [{ ...n, year: n.year - pad }, { ...n, year: n.to_year + pad }] : [n]));
-    const events = tagged.filter((n) => !n.to_year && !n.dashed);
+    const breaks = tagged.filter((n) => n.style === "break").flatMap((n) => (n.to_year ? [{ ...n, year: n.year - pad }, { ...n, year: n.to_year + pad }] : [n]));
+    const dataNotes = tagged.filter((n) => !n.to_year && n.style === "data");
+    const events = tagged.filter((n) => !n.to_year && n.style === "event");
     return {
       under: [
         Plot.rect(bands, { x1: "from", x2: "to", fill: tk.muted, fillOpacity: 0.14, title: "title" }),
@@ -237,6 +238,7 @@
       ],
       over: [
         Plot.ruleX(breaks, { x: "year", stroke: tk.ink2, strokeWidth: 1.25, strokeDasharray: "4,3", title: "title" }),
+        Plot.ruleX(dataNotes, { x: "year", stroke: tk.ink2, strokeWidth: 1.5, strokeDasharray: "1.5,3", strokeLinecap: "round", title: "title" }),
         ...rowEnds.map((_, row) => Plot.text(tagged.filter((n) => n.row === row), {
           x: "at",
           frameAnchor: "top",

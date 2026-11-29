@@ -59,7 +59,7 @@ pipeline/fetch.py   downloads each indicator from its official source → data/<
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
 site/build.mjs      generates the static site → dist/  (no framework)
 site/assets/        chart rendering (Observable Plot), styles
-test/               browser tests (Playwright + node:test)
+test/               browser tests (Playwright + node:test); test_*.py: Destatis probe (unittest)
 docs/DATA_SOURCES.md  which source is used for what, licences, status, roadmap
 ```
 
@@ -71,13 +71,16 @@ To mark a year on a chart, add a `notes` list to the indicator:
 ```json
 "notes": [
   { "year": 2011, "kind": "break", "text": { "de": "…", "en": "…" } },
-  { "year": 2020, "to_year": 2021, "kind": "event", "text": { "de": "…", "en": "…" } }
+  { "year": 2020, "to_year": 2021, "kind": "event", "text": { "de": "…", "en": "…" } },
+  { "year": 2006, "kind": "data", "text": { "de": "…", "en": "…" } }
 ]
 ```
 
 A `break` means the source changed its method or definition (a dashed line); an
 `event` means something really happened (a solid line, or a shaded band with
-`to_year`). Keep each text to one short line, and check it against the source's
+`to_year`); a `data` note means the source's figure for that year is counted
+differently from the rest of the series or from its other publications (a dotted
+line), e.g. a value before a deduction that every other year is after. Keep each text to one short line, and check it against the source's
 own metadata. The build stops if a note lacks a language, has another kind, or
 falls outside the indicator's data years. Notes work on charts with a year
 axis (`line`, `area`, `bar-time`), not on `bar-latest`.
@@ -167,6 +170,15 @@ cases the real data can't show. To build from other locations yourself:
 If Playwright's own Chromium isn't installed, the tests fall back to a shared one
 at `$PLAYWRIGHT_BROWSERS_PATH/chromium` (as in cloud sessions), which may be built
 for a slightly older Playwright version.
+
+The site tests above check only what a reader sees. The Destatis probe
+(`pipeline/destatis_probe.py`) has its own standard-library Python tests, which
+call its functions directly and need no network or credentials. CI runs them
+in a separate job that does not hold back the refresh or the site:
+
+```bash
+python3 -m unittest discover -s test -p "test_*.py"
+```
 
 ## 🚀 Publishing
 

@@ -11,6 +11,9 @@ on:
       tables:
         description: "Table codes to sample, separated by spaces"
         default: "71211-0001 23211-0001"
+      years:
+        description: "Optional year range whose rows are printed in full, e.g. 2004-2007"
+        default: ""
 
 permissions:
   contents: read
@@ -30,6 +33,7 @@ jobs:
           DESTATIS_PASSWORD: ${{ secrets.DESTATIS_PASSWORD }}
           TERMS: ${{ inputs.terms }}
           TABLES: ${{ inputs.tables }}
+          YEARS: ${{ inputs.years }}
         run: |
           IFS='|' read -ra T <<< "$TERMS"
-          python pipeline/destatis_probe.py "${T[@]}" --table $TABLES
+          python pipeline/destatis_probe.py "${T[@]}" ${YEARS:+--years "$YEARS"} --table $TABLES

@@ -5,6 +5,8 @@ import { after, before, describe, test } from "node:test";
 import { buildSite, dataRows, fixture, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
 
 const NOTES_HEADING = { de: "Hinweise", en: "Notes" };
+const KIND_LABEL = { break: { de: "Bruch in der Reihe", en: "Break in series" }, event: { de: "Ereignis", en: "Event" },
+  data: { de: "Datenhinweis", en: "Data note" } };
 // The notes of the "notes" fixture, in year order (the order the page numbers them).
 const FIXTURE_NOTES = JSON.parse(fs.readFileSync(path.join(fixture("notes").indicators, "fixture.json"), "utf8")).indicators[0].notes
   .sort((a, b) => a.year - b.year);
@@ -36,7 +38,12 @@ async function chartNotes(page) {
     const marks = Array.from(svg.querySelectorAll("title"))
       .map((t) => ({ el: t.parentElement, title: t.textContent }))
       .filter(({ el }) => el !== svg)
-      .map(({ el, title }) => ({ title, tag: el.tagName, dashed: getComputedStyle(el).strokeDasharray !== "none", box: box(el) }));
+      .map(({ el, title }) => {
+        const dash = getComputedStyle(el).strokeDasharray;
+        const first = dash === "none" ? 0 : parseFloat(dash);
+        // A dashed rule has long dashes, a dotted one dots of at most 2 px.
+        return { title, tag: el.tagName, dashed: first > 2, dotted: first > 0 && first <= 2, box: box(el) };
+      });
     const texts = Array.from(svg.querySelectorAll("text")).filter((t) => !t.querySelector("title")).map((t) => ({ text: t.textContent, box: box(t) }));
     return { marks, texts, svg: box(svg) };
   });
@@ -55,6 +62,7 @@ async function assertNotesShown(page, notes, lang) {
   sorted.forEach((n, i) => {
     assert.ok(items[i].includes(n.text[lang]), `item ${i + 1} shows "${n.text[lang]}"`);
     assert.ok(items[i].includes(n.to_year ? `${n.year}–${n.to_year}` : String(n.year)), `item ${i + 1} shows its year`);
+    assert.ok(items[i].includes(KIND_LABEL[n.kind][lang]), `item ${i + 1} names its kind "${KIND_LABEL[n.kind][lang]}"`);
   });
 
   const { marks, texts, svg } = await chartNotes(page);
@@ -76,8 +84,9 @@ async function assertNotesShown(page, notes, lang) {
       assert.equal(edges.length, 2, `"${n.text[lang]}" has a dashed rule at each end`);
       assert.ok(Math.abs(edges[0] - band.box.left) < 1 && Math.abs(edges[1] - band.box.right) < 1, `"${n.text[lang]}" has its dashed rules on the band's edges`);
     } else if (n.kind === "break") assert.ok(rule?.dashed, `"${n.text[lang]}" is a dashed rule`);
+    else if (n.kind === "data") assert.ok(rule?.dotted, `"${n.text[lang]}" is a dotted rule`);
     else if (n.to_year) assert.ok(band, `"${n.text[lang]}" is a shaded band`);
-    else assert.ok(rule && !rule.dashed, `"${n.text[lang]}" is a solid rule`);
+    else assert.ok(rule && !rule.dashed && !rule.dotted, `"${n.text[lang]}" is a solid rule`);
 
     const label = own.find((m) => m.tag === "text");
     assert.ok(label, `"${n.text[lang]}" has a label on the chart`);
@@ -98,7 +107,7 @@ describe("notes on a chart", () => {
 
   for (const [name, width] of Object.entries(WIDTHS)) {
     for (const lang of LANGS) {
-      test(`breaks and events are drawn differently and listed below the chart (${lang}, ${name})`, () =>
+      test(`breaks, events and data notes are drawn differently and listed below the chart (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/fixture-notes/`, width, (page) => assertNotesShown(page, notes, lang)));
 
       test(`a band on a line chart spans exactly its years (${lang}, ${name})`, () =>
@@ -211,6 +220,14 @@ describe("notes on the real site", () => {
   test("government revenue and spending has an event note at 1995 (the Treuhand debt takeover)", () => {
     const revenueSpending = definitions.find((ind) => ind.id === "government-revenue-expenditure");
     assert.ok(revenueSpending?.notes.some((n) => n.year === 1995 && n.kind === "event" && /Treuhand/.test(n.text.de) && /Treuhand/.test(n.text.en)));
+  });
+
+  test("tax revenue by tax marks 2004 and 2006, where GENESIS differs from Destatis's tax revenue report (#18)", () => {
+    const byTax = definitions.find((ind) => ind.id === "tax-revenue-by-tax");
+    for (const year of [2004, 2006]) {
+      assert.ok(byTax?.notes.some((n) => n.year === year && n.kind === "data" && /Destatis/.test(n.text.de) && /Destatis/.test(n.text.en)),
+        `a data note at ${year} naming Destatis's report`);
+    }
   });
 
   for (const ind of definitions) {

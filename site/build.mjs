@@ -41,7 +41,7 @@ for (const t of topics) {
 // ---------------------------------------------------------------- notes
 // A note marks a year (or year range) on an indicator: { year, to_year?, kind, text: { de, en } }.
 // Every note is checked here so a broken one never reaches the site.
-const NOTE_KINDS = ["break", "event"];
+const NOTE_KINDS = ["break", "event", "data"];
 const TIME_CHARTS = ["line", "area", "bar-time"]; // charts with a year axis to mark
 
 function dataYears(ind) {
@@ -81,9 +81,10 @@ function noteErrors(ind) {
 // Notes in year order; the chart's numbered labels and the notes list share this order.
 const sortedNotes = (ind) => [...(ind.notes ?? [])].sort((a, b) => a.year - b.year || (a.to_year ?? a.year) - (b.to_year ?? b.year));
 // A note as the page shows it: { when: "2001–2003", kind: "Break in series", text }.
+const NOTE_LABELS = { break: "noteBreak", event: "noteEvent", data: "noteData" };
 const noteForPage = (n, lang) => ({
   when: n.to_year ? `${n.year}–${n.to_year}` : String(n.year),
-  kind: n.kind === "break" ? i18n[lang].noteBreak : i18n[lang].noteEvent,
+  kind: i18n[lang][NOTE_LABELS[n.kind]],
   text: n.text[lang],
 });
 
@@ -217,7 +218,7 @@ function chartSpec(ind, lang) {
     band: ind.band ? { from: ind.band.from, to: ind.band.to, label: ind.band.label[lang] } : null,
     source: { ...ind.source, name: srcName(ind, lang) },
     updated: ind.updated,
-    notes: sortedNotes(ind).map((n) => ({ year: n.year, to_year: n.to_year, dashed: n.kind === "break", ...noteForPage(n, lang) })),
+    notes: sortedNotes(ind).map((n) => ({ year: n.year, to_year: n.to_year, style: n.kind, ...noteForPage(n, lang) })),
   };
 }
 
