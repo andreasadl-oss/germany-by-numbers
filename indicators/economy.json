@@ -485,7 +485,25 @@
         },
         "total": "Steuereinnahmen insgesamt",
         "scale": 1e-06
-      }
+      },
+      "notes": [
+        {
+          "year": 2004,
+          "kind": "break",
+          "text": {
+            "de": "Andere Steuern in GENESIS rund 2 Mrd. € höher als im Destatis-Steuerhaushalt (wohl vor Erstattungen).",
+            "en": "Other taxes in GENESIS about €2 bn above Destatis's tax revenue report (likely before refunds)."
+          }
+        },
+        {
+          "year": 2006,
+          "kind": "break",
+          "text": {
+            "de": "Lohnsteuer in GENESIS rund 35 Mrd. € höher als im Destatis-Steuerhaushalt (wohl vor Abzug des Kindergelds).",
+            "en": "Wage tax in GENESIS about €35 bn above Destatis's tax revenue report (likely before child benefit is deducted)."
+          }
+        }
+      ]
     },
     {
       "id": "government-debt",
