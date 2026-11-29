@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, fixture, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
+import { buildSite, dataRows, fixture, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
 
 const NOTES_HEADING = { de: "Hinweise", en: "Notes" };
 // The notes of the "notes" fixture, in year order (the order the page numbers them).
@@ -120,10 +120,9 @@ describe("notes on the real site", () => {
   // The 2022 note explains a bar that the census correction pulls far below Destatis'
   // 1.46 million. If a refresh brings a revised 2022 value, the note is wrong: stop here.
   test("net migration's 2022 value still carries the census correction its note explains", () => {
-    const rows = fs.readFileSync(path.join(ROOT, "data", "net-migration.csv"), "utf8").trim().split(/\r?\n/).slice(1).map((l) => l.split(","));
-    const row = rows.find(([year, , series]) => year === "2022" && series === "CNMIGRAT");
+    const row = dataRows("net-migration").find((r) => r.year === 2022 && r.series === "CNMIGRAT");
     assert.ok(row, "the data has a 2022 value");
-    assert.ok(Number(row[3]) < 1_000_000, `2022 is ${row[3]}; if the source has revised it, update or remove the 2022 note`);
+    assert.ok(row.value < 1_000_000, `2022 is ${row.value}; if the source has revised it, update or remove the 2022 note`);
   });
 
   test("government revenue and spending has an event note at 1995 (the Treuhand debt takeover)", () => {

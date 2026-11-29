@@ -15,6 +15,11 @@ export const LANGS = ["de", "en"];
 
 const run = promisify(execFile);
 
+/** An indicator's data file as rows: [{ year, series, value }], value a number. */
+export const dataRows = (id) =>
+  fs.readFileSync(path.join(ROOT, "data", `${id}.csv`), "utf8").trim().split(/\r?\n/).slice(1)
+    .map((line) => { const [year, , series, value] = line.split(","); return { year: Number(year), series, value: Number(value) }; });
+
 /** Build the site into a fresh temp folder and return its path. `indicators`/`data`
  *  default to the real ones. If the build fails, the error message is its stderr. */
 export async function buildSite({ indicators, data } = {}) {
