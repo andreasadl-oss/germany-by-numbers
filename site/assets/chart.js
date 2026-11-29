@@ -308,6 +308,15 @@
       rows = de.filter((d) => d.year === year).map((d) => ({ ...d, name: d.label }));
     }
     rows.sort((a, b) => b.value - a.value);
+    // Bars that are parts of one whole (the series add up to it) can show each
+    // part's share of that whole beside its value.
+    const parts = spec.barLength === "share";
+    if (parts) {
+      const whole = d3.sum(rows, (d) => d.value);
+      rows = rows.map((d) => ({ ...d, share: (d.value / whole) * 100 }));
+    }
+    const x = parts ? "share" : "value"; // what a bar's length shows
+    const valueLabel = (d) => (parts ? `${fmt(d.value, spec.unit)} · ${fmt(d.share, "%")}` : fmt(d.value, spec.unit));
     const narrow = width < 560;
     // Wide enough for the longest word of any label, up to 55 % of the chart.
     // A Land counts with its whole short form, which a narrow chart shows on one line.
@@ -322,8 +331,8 @@
     const lines = d3.max(rows, (d) => label.get(d.name).split("\n").length);
     const rowH = Math.max(narrow ? 34 : 28, lines * 12 + 10);
     const height = rows.length * rowH + 40;
-    const minV = d3.min(rows, (d) => d.value);
-    const maxV = d3.max(rows, (d) => d.value);
+    const minV = d3.min(rows, (d) => d[x]);
+    const maxV = d3.max(rows, (d) => d[x]);
     // When all values are close together (e.g. life expectancy), bars from zero
     // hide the differences: use dots on a zoomed axis instead.
     const dots = minV > 0 && minV > maxV * 0.6;
@@ -333,10 +342,10 @@
     const marks = [
       Plot.gridX({ stroke: tk.grid, strokeOpacity: 1 }),
       dots
-        ? Plot.dot(rows, { x: "value", y: "name", fill: tk.series[0], r: 5 })
-        : Plot.barX(rows, { x: "value", y: "name", fill: tk.series[0], rx: 2, insetTop: 3, insetBottom: 3 }),
+        ? Plot.dot(rows, { x, y: "name", fill: tk.series[0], r: 5 })
+        : Plot.barX(rows, { x, y: "name", fill: tk.series[0], rx: 2, insetTop: 3, insetBottom: 3 }),
       avg != null ? Plot.ruleX([avg], { stroke: tk.ink, strokeDasharray: "3,3", strokeOpacity: 0.6 }) : null,
-      Plot.text(rows, { x: "value", y: "name", text: (d) => fmt(d.value, spec.unit), dx: dots ? 9 : 5, textAnchor: "start", fill: tk.ink2, fontSize: 11, stroke: tk.surface, strokeWidth: 4, paintOrder: "stroke" }),
+      Plot.text(rows, { x, y: "name", text: valueLabel, dx: dots ? 9 : 5, textAnchor: "start", fill: tk.ink2, fontSize: 11, stroke: tk.surface, strokeWidth: 4, paintOrder: "stroke" }),
       dots ? null : Plot.ruleX([0], { stroke: tk.axis }),
       Plot.axisY({ tickFormat: (d) => label.get(d), tickSize: 0, fill: tk.ink2, label: null }),
     ];
@@ -347,14 +356,15 @@
       width,
       height,
       marginLeft,
-      marginRight: 64,
+      // Room for the widest value label past the longest bar.
+      marginRight: Math.max(64, d3.max(rows, (d) => textWidth(valueLabel(d), 11)) + 14),
       marginTop: avg != null ? 26 : 10,
       style: { background: "transparent", color: tk.muted, fontSize: "12px", fontFamily: "inherit" },
       x: { label: null, axis: "bottom", tickFormat: axisFormat(spec.unit), domain: dots ? [Math.min(minV, avg ?? minV) - (maxV - minV) * 0.15, maxV] : [Math.min(0, minV), maxV], nice: true, ticks: Math.max(2, Math.floor((width - marginLeft) / 90)) },
       y: { label: null, domain: rows.map((d) => d.name), axis: null },
       marks,
     });
-    return { node: plot, height, year, rows };
+    return { node: plot, height, year, rows, valueLabel };
   }
 
   // ------------------------------------------------------------ tooltip (line / area / bar-time)
@@ -421,7 +431,7 @@
         return py >= top - (step - y.bandwidth) / 2 && py < top + y.bandwidth + (step - y.bandwidth) / 2;
       });
       if (!row) return void (tip.hidden = true);
-      tip.innerHTML = `<strong>${row.name}</strong><div class="tip-row"><span>${res.year}</span><span class="tip-val">${fmt(row.value, spec.unit)}</span></div>`;
+      tip.innerHTML = `<strong>${row.name}</strong><div class="tip-row"><span>${res.year}</span><span class="tip-val">${res.valueLabel(row)}</span></div>`;
       tip.hidden = false;
       tip.style.left = `${Math.min(ev.clientX - box.left + 12, box.width - tip.offsetWidth - 4)}px`;
       tip.style.top = `${y.apply(row.name) + y.bandwidth + 4}px`;
