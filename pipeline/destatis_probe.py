@@ -80,8 +80,9 @@ def main(argv: list[str]) -> None:
 
     for code in tables:
         print(f"\n=== tablefile {code} (ffcsv)")
-        # startyear only, like pipeline/fetch.py (which also keeps only rows whose
-        # time is a bare year; the listing below shows dated times as well).
+        # startyear only, like pipeline/fetch.py. fetch.py keeps only rows whose time
+        # is exactly a year; the listing below also shows dated ("2006-12-31") and
+        # space-padded (" 2006") times, which fetch.py skips.
         extra = {"startyear": str(years[0])} if years else {}
         raw = call("data/tablefile", name=code, area="all", compress="false", format="ffcsv", **extra)
         if raw[:2] == b"PK":  # GENESIS answers with a zip even when compress=false
@@ -101,7 +102,7 @@ def main(argv: list[str]) -> None:
                     print(f"  column {col}: {len(vals)} values: {vals[:80]}")
         if years:
             lines, reason = rows_in_years(text, years)
-            print(f"\n  rows for {years[0]}-{years[1]}:" + (f" none, {reason}" if reason else ""))
+            print(f"\n  rows for {years[0]}-{years[1]}:" + (f" none ({reason})" if reason else ""))
             for line in lines:
                 print("  ", line)
 
@@ -151,7 +152,7 @@ def rows_in_years(text: str, years: tuple[int, int]) -> tuple[list[str], str | N
         return out, None
     counts = ([f"{other_years} in other years"] if other_years else []) + \
         ([f"{len(skipped)} skipped, time not a year, e.g. {skipped[0]!r}"] if skipped else [])
-    return [], "no rows in range" + (f"; {', '.join(counts)}" if counts else "")
+    return [], ", ".join(counts) or "no data rows"
 
 if __name__ == "__main__":
     main(sys.argv[1:])
