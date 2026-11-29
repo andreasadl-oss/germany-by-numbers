@@ -44,15 +44,21 @@ def call(method: str, **params) -> bytes:
 
 
 def main(argv: list[str]) -> None:
-    has = [k for k in ("DESTATIS_TOKEN", "DESTATIS_USER", "DESTATIS_PASSWORD") if os.environ.get(k)]
-    print("credentials present:", has or "none")
-    print("logincheck:", call("helloworld/logincheck")[:300].decode("utf-8", "replace"))
-
     years = None
     if "--years" in argv:
         i = argv.index("--years")
-        years = parse_years(argv[i + 1])
+        value = argv[i + 1] if i + 1 < len(argv) else ""
+        try:
+            years = parse_years(value)
+        except ValueError:
+            print(f"--years {value!r}: expected FROM-TO with FROM <= TO, e.g. 2004-2007, or one year",
+                  file=sys.stderr)
+            sys.exit(2)
         argv = argv[:i] + argv[i + 2:]
+
+    has = [k for k in ("DESTATIS_TOKEN", "DESTATIS_USER", "DESTATIS_PASSWORD") if os.environ.get(k)]
+    print("credentials present:", has or "none")
+    print("logincheck:", call("helloworld/logincheck")[:300].decode("utf-8", "replace"))
 
     tables = []
     if "--table" in argv:
@@ -97,9 +103,13 @@ def main(argv: list[str]) -> None:
 
 
 def parse_years(arg: str) -> tuple[int, int]:
-    """'2004-2007' -> (2004, 2007); '2006' -> (2006, 2006)."""
+    """'2004-2007' -> (2004, 2007); '2006' -> (2006, 2006). ValueError otherwise."""
     first, _, last = arg.partition("-")
-    return int(first), int(last or first)
+    first = int(first)
+    last = int(last) if last.strip() else first
+    if first > last:
+        raise ValueError(arg)
+    return first, last
 
 
 def rows_in_years(text: str, years: tuple[int, int]) -> list[str]:
