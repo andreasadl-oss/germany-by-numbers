@@ -97,10 +97,9 @@ describe("causes of death shows each cause's share of all deaths", () => {
       })));
 
   pages(({ name, width, lang }) =>
-    test(`each bar's length is its share of all deaths, in % (${lang}, ${name})`, (t) =>
+    test(`each bar's length is its share of all deaths, in % (${lang}, ${name})`, () =>
       withPage(browser, `${site.url}${lang}/chart/causes-of-death/`, width, async (page) => {
         const ends = await barEnds(page, lang);
-        if (!ends && name !== "desktop") return t.skip("this phone leaves no room for tick labels to read the bars against");
         assert.ok(ends, "the x-axis has tick labels to read the bars against");
         assert.equal(ends.length, counts.length, "one bar per cause");
         ends.forEach((end, i) => {

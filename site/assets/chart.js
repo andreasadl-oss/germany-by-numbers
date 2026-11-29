@@ -377,11 +377,14 @@
     const x = parts ? "share" : "value"; // what a bar's length shows
     const valueLabel = (d) => (parts ? `${fmt(d.value, spec.unit)} · ${fmt(d.share, "%")}` : fmt(d.value, spec.unit));
     const narrow = width < 560;
-    // Wide enough for the longest word of any label, up to 55 % of the chart.
-    // A Land counts with its whole short form, which a narrow chart shows on one line.
-    const units = (d) => (LAENDER[d.geo] ? [landShort(d.geo)] : d.name.split(/\s+/));
+    // Wide enough for the longest word of any label, up to 55 % of the chart (42 %
+    // on a narrow one, where a longer word is hyphenated). Words break at spaces and
+    // after hyphens, as wrapLines() breaks them: "Herz-Kreislauf-Erkrankungen" needs
+    // room for "Erkrankungen" only. A Land counts with its whole short form, which a
+    // narrow chart shows on one line.
+    const units = (d) => (LAENDER[d.geo] ? [landShort(d.geo)] : d.name.split(/\s+|(?<=-)/));
     const longestWord = d3.max(rows, (d) => d3.max(units(d), (w) => textWidth(w)));
-    const marginLeft = Math.min(Math.round(width * 0.55), Math.max(narrow ? Math.round(width * 0.42) : 230, longestWord + 12));
+    const marginLeft = Math.min(Math.round(width * (narrow ? 0.42 : 0.55)), Math.max(narrow ? Math.round(width * 0.42) : 230, longestWord + 12));
     // Each row's label fits the label column (the margin less the tick padding and
     // a little air): full name, a Land's short form, or wrapped onto more lines.
     const label = new Map(rows.map((d) => [d.name, fitLabel(d.name, d.geo, marginLeft - 12, prep.marked[d.name])]));
