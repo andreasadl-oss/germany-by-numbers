@@ -2,7 +2,7 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
-In cloud sessions `gh issue`/`gh pr` commands fail (GraphQL is blocked); use the `gh api repos/{owner}/{repo}/…` REST equivalents.
+In cloud sessions `gh issue`/`gh pr` commands fail (GraphQL is blocked); use the `gh api repos/{owner}/{repo}/…` REST equivalents. Actions and check-run paths are refused through `gh api` too; read CI with the GitHub MCP `actions_list` and `pull_request_read` (`get_check_runs`, `get_status`) tools.
 
 ## Conventions
 
