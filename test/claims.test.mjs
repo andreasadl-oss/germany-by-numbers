@@ -40,3 +40,30 @@ describe("house prices: nominal and adjusted for inflation", () => {
         assert.ok(latest < rows["2022"][1] * 0.95, `real index now (${latest}) at least 5 % below 2022 (${rows["2022"][1]})`);
       })));
 });
+
+describe("population: why it grows", () => {
+  const CHANGE = { de: ["Natürliche Bevölkerungsbewegung", "Nettozuwanderung"], en: ["Natural change", "Net migration"] };
+  pages(({ name, width, lang }) =>
+    test(`the population chart links to the chart of its components of change (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/population/`, width, async (page) => {
+        const link = page.locator("figure .see-also a");
+        assert.equal(await link.count(), 1, "one link to a related chart");
+        assert.match(await link.getAttribute("href"), /\/chart\/population-change\/$/, "it links to the population-change chart");
+        await link.click();
+        await page.waitForURL(/\/chart\/population-change\/$/);
+        await page.locator("figure .legend .item").first().waitFor();
+        assert.deepEqual(await page.locator("figure .legend .item").allTextContents(), CHANGE[lang]);
+      })));
+
+  pages(({ name, width, lang }) =>
+    test(`natural change is below zero in every year, and the population grows only when net migration outweighs it (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/population-change/`, width, async (page) => {
+        assert.ok(await page.locator('figure .plot svg g[aria-label="rect"] rect').count() > 0, "bars are drawn");
+        const { columns, rows } = await table(page, lang);
+        assert.deepEqual(columns.slice(1), CHANGE[lang]);
+        for (const [year, [natural, migration]] of Object.entries(rows)) {
+          assert.ok(natural < 0, `${year}: natural change ${natural} is below zero`);
+          if (natural + migration > 0) assert.ok(migration > -natural, `${year}: growth comes from net migration`);
+        }
+      })));
+});

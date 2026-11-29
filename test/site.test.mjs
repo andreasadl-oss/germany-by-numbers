@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { fixture, launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.mjs";
+import { buildSite, fixture, launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.mjs";
 
 // Literal reader-facing wording, so a test fails if the heading quietly returns.
 const COMING_SOON = { de: "In Vorbereitung", en: "Coming soon" };
@@ -10,6 +10,12 @@ const PLANNED_SOURCE = { de: "Planungsamt", en: "Planning Office" };
 let browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
+
+describe("the build checks every link to a related chart", () => {
+  test("a see_also naming an indicator that doesn't exist stops the build, naming both", async () => {
+    await assert.rejects(buildSite(fixture("see-also-unknown")), /see-also-unknown.*no-such-indicator/s);
+  });
+});
 
 describe("a site built from a fixture", () => {
   let site;

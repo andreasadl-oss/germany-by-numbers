@@ -91,6 +91,11 @@ always start at zero and ignore the field. Stacked shares in % run to 100 only
 when the series add up to about 100 % (a yearly total of at least 95 %);
 otherwise the axis ends at the first tick above the largest total.
 
+To link a chart to related ones, add `"see_also": ["<indicator id>", …]`. The
+card then shows a "See also" line under its subtitle. Use it where a title or
+subtitle points to a claim another chart shows. The build stops if an id is
+not an indicator with data.
+
 To show a Eurostat series adjusted for inflation as well, add a `deflate` query
 for a price index with the same base year to the indicator's `fetch`:
 

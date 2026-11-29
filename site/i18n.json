@@ -29,7 +29,8 @@
     "copied": "Kopiert!",
     "notes": "Hinweise",
     "noteBreak": "Bruch in der Reihe",
-    "noteEvent": "Ereignis"
+    "noteEvent": "Ereignis",
+    "seeAlso": "Siehe auch"
   },
   "en": {
     "htmlLang": "en",
@@ -61,6 +62,7 @@
     "copied": "Copied!",
     "notes": "Notes",
     "noteBreak": "Break in series",
-    "noteEvent": "Event"
+    "noteEvent": "Event",
+    "seeAlso": "See also"
   }
 }

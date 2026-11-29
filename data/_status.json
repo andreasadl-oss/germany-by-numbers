@@ -183,6 +183,14 @@
       2026
     ]
   },
+  "population-change": {
+    "rows": 70,
+    "updated": "2026-11-29",
+    "years": [
+      1991,
+      2025
+    ]
+  },
   "population-laender": {
     "rows": 578,
     "updated": "2026-11-23",

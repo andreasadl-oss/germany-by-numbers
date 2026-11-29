@@ -104,6 +104,15 @@ const baselineProblems = topics.flatMap((t) => t.indicators)
   .map((ind) => `Indicator "${ind.id}": baseline "${ind.baseline}" is not one of ${BASELINES.join(", ")}`);
 stopOn(baselineProblems, "unknown baseline(s)");
 
+// ---------------------------------------------------------------- see also
+// An indicator may link to related charts on its card: "see_also": ["<indicator id>", …].
+const byId = new Map(topics.flatMap((t) => t.indicators).map((ind) => [ind.id, ind]));
+const seeAlsoProblems = topics.flatMap((t) => t.indicators).flatMap((ind) =>
+  (ind.see_also ?? [])
+    .filter((id) => !byId.get(id)?.hasData)
+    .map((id) => `Indicator "${ind.id}": see_also "${id}" is not an indicator with data`));
+stopOn(seeAlsoProblems, "broken see_also link(s)");
+
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -190,6 +199,12 @@ function notesList(ind, lang) {
   </section>`;
 }
 
+function seeAlso(ind, lang, rel) {
+  if (!ind.see_also?.length) return "";
+  const links = ind.see_also.map((id) => `<a href="${rel}${lang}/chart/${id}/">${esc(byId.get(id).title[lang])}</a>`);
+  return `<p class="see-also">${i18n[lang].seeAlso}: ${links.join(" · ")}</p>`;
+}
+
 function chartCard(ind, lang, rel, { compact = false } = {}) {
   const t = i18n[lang];
   const href = `${rel}${lang}/chart/${ind.id}/`;
@@ -197,6 +212,7 @@ function chartCard(ind, lang, rel, { compact = false } = {}) {
   <figcaption>
     <h3><a href="${href}">${esc(ind.title[lang])}</a></h3>
     <p class="subtitle">${esc(ind.subtitle[lang])}</p>
+    ${seeAlso(ind, lang, rel)}
   </figcaption>
   <div class="legend" aria-hidden="true"></div>
   <div class="plot" role="img" aria-label="${esc(ind.title[lang])}"><p class="muted">${t.loading}</p></div>
