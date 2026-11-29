@@ -91,6 +91,18 @@ class EurostatDeflate(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "DE1"):
             fetch.fetch_eurostat(self.house_prices())
 
+    def test_stops_with_a_clear_message_when_base_year_is_missing_or_not_a_year(self):
+        self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0})
+        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0})
+        for base in (None, "2015"):
+            ind = self.house_prices()
+            if base is None:
+                del ind["fetch"]["deflate"]["base_year"]
+            else:
+                ind["fetch"]["deflate"]["base_year"] = base
+            with self.subTest(base_year=base), self.assertRaisesRegex(RuntimeError, "base_year must be a whole year"):
+                fetch.fetch_eurostat(ind)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -162,11 +162,14 @@ def deflated(rows: list[tuple], price_query: dict) -> list[tuple]:
     year, so the result is in prices of the base year whatever year the price
     index itself is based on. Years without a price index are left out.
     """
+    base = price_query.get("base_year")
+    if type(base) is not int:
+        raise RuntimeError(f"deflate: base_year must be a whole year (the year the series is 100), got {base!r}")
     prices = fetch_eurostat({"fetch": price_query})
-    if len({s for _, _, s, _ in prices}) != 1:
-        raise RuntimeError(f"deflate: the query must return one price index, got {sorted({s for _, _, s, _ in prices})}")
+    names = sorted({s for _, _, s, _ in prices})
+    if len(names) != 1:
+        raise RuntimeError(f"deflate: the query must return one price index, got {names}")
     index = {(y, g): v for y, g, _, v in prices}
-    base = price_query["base_year"]
     missing = sorted({g for _, g, _, _ in rows if (base, g) not in index})
     if missing:
         raise RuntimeError(f"deflate: the price index has no value for base year {base} ({', '.join(missing)})")
