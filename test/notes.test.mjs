@@ -112,6 +112,9 @@ describe("notes on the real site", () => {
     assert.match(note.text.en, /Census 2022/);
     assert.match(note.text.de, /1,46 Mio/);
     assert.match(note.text.en, /1\.46 million/);
+    // It says which way, and by how much, the correction moves the bar (1,462,089 − 208,899).
+    assert.match(note.text.de, /um rund 1,25 Mio\. nach unten/);
+    assert.match(note.text.en, /down by about 1\.25 million/);
   });
 
   // The 2022 note explains a bar that the census correction pulls far below Destatis'
