@@ -4,7 +4,10 @@ Checks the login, searches the catalogue and prints the first lines of
 candidate tables, so table codes and column names can be chosen from real
 output. Writes nothing. Prints no credentials.
 
-Usage: python pipeline/destatis_probe.py [search terms...] [--table CODE ...]
+Usage: python pipeline/destatis_probe.py [search terms...] [--table CODE ...] [--years FROM-TO]
+
+With --years, every row of each table whose year falls in FROM-TO is printed
+in full, e.g. to check one suspicious value against a published report.
 """
 
 from __future__ import annotations
@@ -45,6 +48,12 @@ def main(argv: list[str]) -> None:
     print("credentials present:", has or "none")
     print("logincheck:", call("helloworld/logincheck")[:300].decode("utf-8", "replace"))
 
+    years = None
+    if "--years" in argv:
+        i = argv.index("--years")
+        years = parse_years(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+
     tables = []
     if "--table" in argv:
         i = argv.index("--table")
@@ -64,7 +73,8 @@ def main(argv: list[str]) -> None:
 
     for code in tables:
         print(f"\n=== tablefile {code} (ffcsv)")
-        raw = call("data/tablefile", name=code, area="all", compress="false", format="ffcsv")
+        extra = {"startyear": str(years[0]), "endyear": str(years[1])} if years else {}
+        raw = call("data/tablefile", name=code, area="all", compress="false", format="ffcsv", **extra)
         if raw[:2] == b"PK":  # GENESIS answers with a zip even when compress=false
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
                 raw = z.read(z.namelist()[0])
@@ -80,6 +90,34 @@ def main(argv: list[str]) -> None:
                 vals = sorted({r[i] for r in rows[1:] if i < len(r)})
                 if 1 < len(vals) <= 80 or col.endswith("_label") or "label" in col:
                     print(f"  column {col}: {len(vals)} values: {vals[:80]}")
+        if years:
+            print(f"\n  rows for {years[0]}-{years[1]}:")
+            for line in rows_in_years(text, years):
+                print("  ", line)
+
+
+def parse_years(arg: str) -> tuple[int, int]:
+    """'2004-2007' -> (2004, 2007); '2006' -> (2006, 2006)."""
+    first, _, last = arg.partition("-")
+    return int(first), int(last or first)
+
+
+def rows_in_years(text: str, years: tuple[int, int]) -> list[str]:
+    """The ffcsv lines whose "time" column is a year in the range, unshortened."""
+    lines = text.splitlines()
+    if not lines:
+        return []
+    head = next(csv.reader([lines[0]], delimiter=";"))
+    if "time" not in head:
+        return []
+    col = head.index("time")
+    out = []
+    for line in lines[1:]:
+        cells = next(csv.reader([line], delimiter=";"), [])
+        t = cells[col] if col < len(cells) else ""
+        if t.isdigit() and years[0] <= int(t) <= years[1]:
+            out.append(line)
+    return out
 
 if __name__ == "__main__":
     main(sys.argv[1:])
