@@ -17,6 +17,16 @@ describe("the build checks every link to a related chart", () => {
   });
 });
 
+describe("the build checks every band", () => {
+  test("a band between series the indicator doesn't have stops the build, naming the indicator and the series", async () => {
+    await assert.rejects(buildSite(fixture("band-unknown-series")), /band-unknown-series.*"Z"/s);
+  });
+
+  test("a band on a chart other than a line, or without a label in each language, stops the build", async () => {
+    await assert.rejects(buildSite(fixture("band-unknown-series")), /band-on-bars.*bar-time.*band-on-bars.*label\.en/s);
+  });
+});
+
 describe("a site built from a fixture", () => {
   let site;
   before(async () => { site = await servedSite(fixture("planned")); });

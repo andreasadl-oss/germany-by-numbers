@@ -104,6 +104,19 @@ const baselineProblems = topics.flatMap((t) => t.indicators)
   .map((ind) => `Indicator "${ind.id}": baseline "${ind.baseline}" is not one of ${BASELINES.join(", ")}`);
 stopOn(baselineProblems, "unknown baseline(s)");
 
+// ---------------------------------------------------------------- band
+// A line chart may shade the gap between two of its series and name it:
+// "band": { "from": "<series>", "to": "<series>", "label": { "de", "en" } }; the gap is to − from.
+const bandProblems = topics.flatMap((t) => t.indicators).filter((ind) => ind.band).flatMap((ind) => {
+  const fail = (msg) => `Indicator "${ind.id}": band ${msg}`;
+  const out = [];
+  if (ind.chart !== "line") out.push(fail(`needs a line chart, not ${ind.chart}`));
+  for (const end of ["from", "to"]) if (!(ind.band[end] in ind.series)) out.push(fail(`${end} "${ind.band[end]}" is not one of its series`));
+  for (const lang of LANGS) if (typeof ind.band.label?.[lang] !== "string" || !ind.band.label[lang].trim()) out.push(fail(`label.${lang} is missing`));
+  return out;
+});
+stopOn(bandProblems, "broken band(s)");
+
 // ---------------------------------------------------------------- see also
 // An indicator may link to related charts on its card: "see_also": ["<indicator id>", …].
 const byId = new Map(topics.flatMap((t) => t.indicators).map((ind) => [ind.id, ind]));
@@ -178,6 +191,7 @@ function chartSpec(ind, lang) {
     geo: ind.geo ?? "national",
     series,
     colors: ind.colors,
+    band: ind.band ? { from: ind.band.from, to: ind.band.to, label: ind.band.label[lang] } : null,
     source: { ...ind.source, name: srcName(ind, lang) },
     updated: ind.updated,
     notes: sortedNotes(ind).map((n) => ({ year: n.year, to_year: n.to_year, dashed: n.kind === "break", ...noteForPage(n, lang) })),

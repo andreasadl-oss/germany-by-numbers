@@ -96,6 +96,16 @@ card then shows a "See also" line under its subtitle. Use it where a title or
 subtitle points to a claim another chart shows. The build stops if an id is
 not an indicator with data.
 
+To shade and name the gap between two series of a `line` chart, add a band:
+
+```json
+"band": { "from": "co2_per_capita", "to": "consumption_co2_per_capita", "label": { "de": "Netto-Importe", "en": "Net imported emissions" } }
+```
+
+The gap (`to` minus `from`) gets its own legend entry, tooltip row and table
+column. The build stops if the chart isn't a line, a series is unknown, or the
+label lacks a language.
+
 To show a Eurostat series adjusted for inflation as well, add a `deflate` query
 for a price index with the same base year to the indicator's `fetch`:
 

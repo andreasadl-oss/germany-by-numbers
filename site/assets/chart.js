@@ -164,7 +164,24 @@
       .map((r) => ({ ...r, series: String(r.series), label: label(String(r.series)) }));
     // Each label as the definition writes it, with its marked breaks.
     const marked = Object.fromEntries(keys.map((k) => [label(k), spec.series[k]]));
-    return { keys, labels: keys.map(label), marked, color, data };
+    return { keys, labels: keys.map(label), marked, color, data, band: bandRows(spec, data) };
+  }
+
+  // The shaded gap between two series, one row per year that has both:
+  // { year, lo, hi, gap } where gap is the "to" series minus the "from" series.
+  function bandRows(spec, data) {
+    if (!spec.band) return [];
+    const at = d3.rollup(data.filter((d) => d.geo === "DE"), (v) => Object.fromEntries(v.map((d) => [d.series, d.value])), (d) => d.year);
+    return Array.from(at, ([year, v]) => ({ year, from: v[spec.band.from], to: v[spec.band.to] }))
+      .filter((r) => r.from != null && r.to != null)
+      .sort((a, b) => a.year - b.year)
+      .map((r) => ({ year: r.year, lo: Math.min(r.from, r.to), hi: Math.max(r.from, r.to), gap: r.to - r.from }));
+  }
+
+  // The band's colour: its "to" series' colour, see-through.
+  function bandColor(spec, prep, tk) {
+    const c = d3.color(seriesColors(spec, prep, tk)[prep.keys.indexOf(spec.band.to)]);
+    return c ? c.copy({ opacity: 0.28 }).formatRgb() : tk.muted;
   }
 
   // One colour per series, in series order. An indicator may name a fixed colour
@@ -264,6 +281,7 @@
     const marks = [
       Plot.gridY({ stroke: tk.grid, strokeOpacity: 1 }),
       ...notes.under,
+      prep.band.length ? Plot.areaY(prep.band, { x: "year", y1: "lo", y2: "hi", fill: bandColor(spec, prep, tk), curve: "linear" }) : null,
       isArea
         ? Plot.areaY(data, { x: "year", y: "value", fill: "label", order: labels, stroke: tk.surface, strokeWidth: 1, curve: "linear" })
         : spec.chart === "bar-time"
@@ -371,6 +389,7 @@
     const x = plotNode.scale("x");
     const years = Array.from(new Set(prep.data.map((d) => d.year))).sort((a, b) => a - b);
     const byYear = d3.group(prep.data, (d) => d.year);
+    const bandAt = (year) => prep.band.filter((b) => b.year === year);
     const svg = plotNode;
     function move(ev) {
       const box = svg.getBoundingClientRect();
@@ -387,6 +406,7 @@
         rows
           .map((r) => `<div class="tip-row"><span class="sw" style="background:${seriesColors(spec, prep, tk)[prep.labels.indexOf(r.label)]}"></span><span>${r.label}</span><span class="tip-val">${fmt(r.value, spec.unit)}</span></div>`)
           .join("") +
+        bandAt(year).map((b) => `<div class="tip-row"><span class="sw" style="background:${bandColor(spec, prep, tk)}"></span><span>${spec.band.label}</span><span class="tip-val">${fmt(b.gap, spec.unit)}</span></div>`).join("") +
         notesAt(spec, year).map((n) => `<div class="tip-note">${n.number}. ${escapeXml(noteText(n.note))}</div>`).join("");
       tip.hidden = false;
       rule.hidden = false;
@@ -439,9 +459,10 @@
       const geos = Array.from(new Set(prep.data.map((d) => d.geo)));
       rows = geos.map((g) => [g === "DE" ? T.germany : landName(g), ...years.map((y) => prep.data.find((d) => d.geo === g && d.year === y))]);
     } else {
-      cols = [T.year, ...prep.labels];
+      cols = [T.year, ...prep.labels, ...(spec.band ? [spec.band.label] : [])];
       const years = Array.from(new Set(prep.data.map((d) => d.year))).sort((a, b) => b - a);
-      rows = years.map((y) => [y, ...prep.labels.map((l) => prep.data.find((d) => d.year === y && d.label === l))]);
+      const gap = (y) => (spec.band ? [prep.band.find((b) => b.year === y)].map((b) => b && { value: b.gap }) : []);
+      rows = years.map((y) => [y, ...prep.labels.map((l) => prep.data.find((d) => d.year === y && d.label === l)), ...gap(y)]);
     }
     // A noted year carries the numbers of its notes; each note's text follows as a
     // full-width row under the first of its years in the table, so it's readable
@@ -605,7 +626,8 @@
     const legend = fig.querySelector(".legend");
     const showLegend = spec.chart !== "bar-latest" && prep.labels.length >= 2;
     legend.innerHTML = showLegend
-      ? prep.labels.map((l, i) => `<span class="item"><span class="sw" style="background:${seriesColors(spec, prep, tk)[i]}"></span>${l}</span>`).join("")
+      ? prep.labels.map((l, i) => `<span class="item"><span class="sw" style="background:${seriesColors(spec, prep, tk)[i]}"></span>${l}</span>`).join("") +
+        (spec.band ? `<span class="item"><span class="sw" style="background:${bandColor(spec, prep, tk)}"></span>${spec.band.label}</span>` : "")
       : "";
     legend.hidden = !showLegend || fig.querySelector(".table-view").hidden === false;
 

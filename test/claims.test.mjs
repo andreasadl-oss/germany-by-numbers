@@ -67,3 +67,38 @@ describe("population: why it grows", () => {
         }
       })));
 });
+
+describe("CO₂ per person: where the imports are", () => {
+  const LINES = { de: ["Territorial", "Inkl. Importe (konsumbasiert)"], en: ["Territorial", "Including imports (consumption-based)"] };
+  const BAND = { de: "Netto-Importe", en: "Net imported emissions" };
+  pages(({ name, width, lang }) =>
+    test(`the gap between the two lines is shaded and labelled as net imports (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/co2-per-capita/`, width, async (page) => {
+        assert.deepEqual(await page.locator("figure .legend .item").allTextContents(), [...LINES[lang], BAND[lang]]);
+        // Read 2010 off the table, then look at the chart there: between the lines is the band, outside it isn't.
+        const { columns, rows } = await table(page, lang);
+        assert.deepEqual(columns.slice(1), [...LINES[lang], BAND[lang]]);
+        const [territorial, consumption, gap] = rows["2010"];
+        assert.ok(Math.abs(consumption - territorial - gap) < 0.11, `2010 (table values rounded to 0.1): net imports ${gap} = ${consumption} − ${territorial}`);
+        await page.locator("figure [data-action=table]").click(); // back to the chart
+        const shaded = await page.locator("figure .plot svg").first().evaluate((svg, [lo, hi]) => {
+          const x = svg.scale("x").apply(2010);
+          const y = svg.scale("y");
+          const box = svg.getBoundingClientRect();
+          const bandAt = (py) => document.elementsFromPoint(box.left + x, box.top + py).some((el) => el.closest('g[aria-label="area"]'));
+          return { inside: bandAt((y.apply(lo) + y.apply(hi)) / 2), above: bandAt(y.apply(hi) - 4), below: bandAt(y.apply(lo) + 4) };
+        }, [territorial, consumption]);
+        assert.deepEqual(shaded, { inside: true, above: false, below: false });
+      })));
+
+  pages(({ name, width, lang }) =>
+    test(`hovering a year shows its net imports in the tooltip (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/co2-per-capita/`, width, async (page) => {
+        const svg = page.locator("figure .plot svg").first();
+        const x = await svg.evaluate((el) => el.scale("x").apply(2010));
+        await svg.hover({ position: { x, y: 60 } });
+        const tip = await page.locator("figure .tooltip").innerText();
+        assert.match(tip, /2010/);
+        assert.match(tip, new RegExp(BAND[lang]));
+      })));
+});
