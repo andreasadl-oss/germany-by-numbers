@@ -140,6 +140,7 @@ describe("notes on the real site", () => {
   const FLAGGED_BREAKS = {
     "poverty-risk": [2005, 2020],
     "early-school-leavers": [2003, 2005, 2008, 2010, 2012, 2014, 2020, 2021, 2024],
+    "tertiary-attainment": [1996, 2005, 2010, 2012, 2014, 2020, 2021],
   };
   for (const [id, years] of Object.entries(FLAGGED_BREAKS)) {
     test(`${id} has a break note at every year its source flags a break (${years.join(", ")})`, () => {
