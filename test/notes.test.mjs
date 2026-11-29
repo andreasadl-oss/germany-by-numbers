@@ -124,6 +124,11 @@ describe("notes on the real site", () => {
     assert.ok(population?.notes.some((n) => n.year === 2011 && n.kind === "break"));
   });
 
+  test("population has a break note at 2023 (the first value on the Census 2022 basis)", () => {
+    const population = definitions.find((ind) => ind.id === "population");
+    assert.ok(population?.notes.some((n) => n.year === 2023 && n.kind === "break" && /Zensus 2022/.test(n.text.de) && /Census 2022/.test(n.text.en)));
+  });
+
   test("government revenue and spending has an event note at 1995 (the Treuhand debt takeover)", () => {
     const revenueSpending = definitions.find((ind) => ind.id === "government-revenue-expenditure");
     assert.ok(revenueSpending?.notes.some((n) => n.year === 1995 && n.kind === "event" && /Treuhand/.test(n.text.de) && /Treuhand/.test(n.text.en)));

@@ -56,6 +56,14 @@
             "de": "Zensus 2011: Bevölkerung neu gezählt, Zahlen korrigiert.",
             "en": "Census 2011: population recounted, figures revised."
           }
+        },
+        {
+          "year": 2023,
+          "kind": "break",
+          "text": {
+            "de": "Zensus 2022: Bevölkerung neu gezählt, Zahlen um rund 1,2 Mio. nach unten korrigiert.",
+            "en": "Census 2022: population recounted, figures revised down by about 1.2 million."
+          }
         }
       ]
     },
