@@ -489,18 +489,18 @@
       "notes": [
         {
           "year": 2004,
-          "kind": "break",
+          "kind": "data",
           "text": {
-            "de": "Andere Steuern in GENESIS rund 2 Mrd. € höher als im Destatis-Steuerhaushalt (wohl vor Erstattungen).",
-            "en": "Other taxes in GENESIS about €2 bn above Destatis's tax revenue report (likely before refunds)."
+            "de": "Andere Steuern hier rund 2 Mrd. € über dem Destatis-Steuerhaushalt (dort nach Erstattungen).",
+            "en": "Other taxes here about €2 bn above Destatis's tax revenue report (net of refunds there)."
           }
         },
         {
           "year": 2006,
-          "kind": "break",
+          "kind": "data",
           "text": {
-            "de": "Lohnsteuer in GENESIS rund 35 Mrd. € höher als im Destatis-Steuerhaushalt (wohl vor Abzug des Kindergelds).",
-            "en": "Wage tax in GENESIS about €35 bn above Destatis's tax revenue report (likely before child benefit is deducted)."
+            "de": "Lohnsteuer hier rund 35 Mrd. €, andere Steuern rund 2,6 Mrd. € über dem Destatis-Steuerhaushalt (dort nach Kindergeld).",
+            "en": "Wage tax here about €35 bn, other taxes about €2.6 bn above Destatis's tax revenue report (net of child benefit there)."
           }
         }
       ]

@@ -121,8 +121,8 @@ describe("notes on the real site", () => {
   test("tax revenue by tax marks 2004 and 2006, where GENESIS differs from Destatis's tax revenue report (#18)", () => {
     const byTax = definitions.find((ind) => ind.id === "tax-revenue-by-tax");
     for (const year of [2004, 2006]) {
-      assert.ok(byTax?.notes.some((n) => n.year === year && n.kind === "break" && /GENESIS/.test(n.text.de) && /GENESIS/.test(n.text.en)),
-        `a break note at ${year} naming GENESIS`);
+      assert.ok(byTax?.notes.some((n) => n.year === year && n.kind === "data" && /Destatis/.test(n.text.de) && /Destatis/.test(n.text.en)),
+        `a data note at ${year} naming Destatis's report`);
     }
   });
 
