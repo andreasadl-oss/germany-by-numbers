@@ -184,6 +184,11 @@
     return c ? c.copy({ opacity: 0.28 }).formatRgb() : tk.muted;
   }
 
+  // A colour swatch with its label: a tooltip row (with a value) and a legend item.
+  const tipRow = (color, label, value) =>
+    `<div class="tip-row"><span class="sw" style="background:${color}"></span><span>${label}</span><span class="tip-val">${value}</span></div>`;
+  const legendItem = (color, label) => `<span class="item"><span class="sw" style="background:${color}"></span>${label}</span>`;
+
   // One colour per series, in series order. An indicator may name a fixed colour
   // per series ("colors": {"coal_co2": "coal", "spd": "party-spd"}); otherwise
   // the categorical order is used.
@@ -404,9 +409,9 @@
       tip.innerHTML =
         `<strong>${year}</strong>` +
         rows
-          .map((r) => `<div class="tip-row"><span class="sw" style="background:${seriesColors(spec, prep, tk)[prep.labels.indexOf(r.label)]}"></span><span>${r.label}</span><span class="tip-val">${fmt(r.value, spec.unit)}</span></div>`)
+          .map((r) => tipRow(seriesColors(spec, prep, tk)[prep.labels.indexOf(r.label)], r.label, fmt(r.value, spec.unit)))
           .join("") +
-        bandAt(year).map((b) => `<div class="tip-row"><span class="sw" style="background:${bandColor(spec, prep, tk)}"></span><span>${spec.band.label}</span><span class="tip-val">${fmt(b.gap, spec.unit)}</span></div>`).join("") +
+        bandAt(year).map((b) => tipRow(bandColor(spec, prep, tk), spec.band.label, fmt(b.gap, spec.unit))).join("") +
         notesAt(spec, year).map((n) => `<div class="tip-note">${n.number}. ${escapeXml(noteText(n.note))}</div>`).join("");
       tip.hidden = false;
       rule.hidden = false;
@@ -461,7 +466,12 @@
     } else {
       cols = [T.year, ...prep.labels, ...(spec.band ? [spec.band.label] : [])];
       const years = Array.from(new Set(prep.data.map((d) => d.year))).sort((a, b) => b - a);
-      const gap = (y) => (spec.band ? [prep.band.find((b) => b.year === y)].map((b) => b && { value: b.gap }) : []);
+      // The band's column: its gap that year, or an empty cell where it has none.
+      const gap = (y) => {
+        if (!spec.band) return [];
+        const b = prep.band.find((r) => r.year === y);
+        return [b ? { value: b.gap } : undefined];
+      };
       rows = years.map((y) => [y, ...prep.labels.map((l) => prep.data.find((d) => d.year === y && d.label === l)), ...gap(y)]);
     }
     // A noted year carries the numbers of its notes; each note's text follows as a
@@ -626,8 +636,8 @@
     const legend = fig.querySelector(".legend");
     const showLegend = spec.chart !== "bar-latest" && prep.labels.length >= 2;
     legend.innerHTML = showLegend
-      ? prep.labels.map((l, i) => `<span class="item"><span class="sw" style="background:${seriesColors(spec, prep, tk)[i]}"></span>${l}</span>`).join("") +
-        (spec.band ? `<span class="item"><span class="sw" style="background:${bandColor(spec, prep, tk)}"></span>${spec.band.label}</span>` : "")
+      ? prep.labels.map((l, i) => legendItem(seriesColors(spec, prep, tk)[i], l)).join("") +
+        (spec.band ? legendItem(bandColor(spec, prep, tk), spec.band.label) : "")
       : "";
     legend.hidden = !showLegend || fig.querySelector(".table-view").hidden === false;
 
