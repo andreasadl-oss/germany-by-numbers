@@ -58,11 +58,24 @@ async function assertNotesShown(page, notes, lang) {
   });
 
   const { marks, texts, svg } = await chartNotes(page);
+  // Note numbers never run together: "6" next to "7" must not read as "67".
+  const labels = marks.filter((m) => m.tag === "text");
+  const AIR = 2; // px of clear space around each number
+  const padded = (b) => ({ left: b.left - AIR, right: b.right + AIR, top: b.top, bottom: b.bottom });
+  labels.forEach((a, i) => labels.slice(i + 1).forEach((b) =>
+    assert.ok(!overlaps(padded(a.box), padded(b.box)), `labels "${a.title.split(".")[0]}" and "${b.title.split(".")[0]}" stay apart`)));
   sorted.forEach((n, i) => {
-    const own = marks.filter((m) => m.title.includes(n.text[lang]));
+    // A mark's tooltip starts with its note's number, so notes that share a text stay apart.
+    const own = marks.filter((m) => m.title.startsWith(`${i + 1}. `) && m.title.includes(n.text[lang]));
     const rule = own.find((m) => m.tag === "line");
     const band = own.find((m) => m.tag === "rect");
-    if (n.kind === "break") assert.ok(rule?.dashed, `"${n.text[lang]}" is a dashed rule`);
+    if (n.kind === "break" && n.to_year) {
+      // A break over several years: a shaded band with a dashed rule at each end.
+      assert.ok(band, `"${n.text[lang]}" is a shaded band`);
+      const edges = own.filter((m) => m.tag === "line" && m.dashed).map((m) => m.box.left).sort((a, b) => a - b);
+      assert.equal(edges.length, 2, `"${n.text[lang]}" has a dashed rule at each end`);
+      assert.ok(Math.abs(edges[0] - band.box.left) < 1 && Math.abs(edges[1] - band.box.right) < 1, `"${n.text[lang]}" has its dashed rules on the band's edges`);
+    } else if (n.kind === "break") assert.ok(rule?.dashed, `"${n.text[lang]}" is a dashed rule`);
     else if (n.to_year) assert.ok(band, `"${n.text[lang]}" is a shaded band`);
     else assert.ok(rule && !rule.dashed, `"${n.text[lang]}" is a solid rule`);
 
@@ -87,6 +100,50 @@ describe("notes on a chart", () => {
     for (const lang of LANGS) {
       test(`breaks and events are drawn differently and listed below the chart (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/fixture-notes/`, width, (page) => assertNotesShown(page, notes, lang)));
+
+      test(`a band on a line chart spans exactly its years (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/fixture-notes/`, width, async (page) => {
+          const { marks } = await chartNotes(page);
+          const ruleAt = (year) => { const n = notes.find((n) => n.year === year && !n.to_year); const m = marks.find((m) => m.tag === "line" && m.title.includes(n.text[lang])); return (m.box.left + m.box.right) / 2; };
+          // The single-year rules at two years give the chart's scale.
+          const [a, b] = notes.filter((n) => n.kind === "break" && !n.to_year).map((n) => n.year);
+          const x = (year) => ruleAt(a) + ((year - a) * (ruleAt(b) - ruleAt(a))) / (b - a);
+          const range = notes.find((n) => n.to_year);
+          const band = marks.find((m) => m.tag === "rect" && m.title.includes(range.text[lang])).box;
+          assert.ok(Math.abs(band.left - x(range.year)) < 1, `the band starts at ${range.year}`);
+          assert.ok(Math.abs(band.right - x(range.to_year)) < 1, `the band ends at ${range.to_year}`);
+        }));
+    }
+  }
+});
+
+describe("a break over several years", () => {
+  let site;
+  const { notes } = JSON.parse(fs.readFileSync(path.join(fixture("notes-break-range").indicators, "fixture.json"), "utf8")).indicators[0];
+  const firstYear = Number(fs.readFileSync(path.join(fixture("notes-break-range").data, "fixture-break-range.csv"), "utf8").split("\n")[1].split(",")[0]);
+  before(async () => { site = await servedSite(fixture("notes-break-range")); });
+  after(async () => { await site?.close(); });
+
+  for (const [name, width] of Object.entries(WIDTHS)) {
+    for (const lang of LANGS) {
+      test(`is drawn as a break over its years and listed below the chart (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/fixture-break-range/`, width, (page) => assertNotesShown(page, notes, lang)));
+
+      test(`its band covers every bar of its years in full (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/fixture-break-range/`, width, async (page) => {
+          const range = notes.find((n) => n.to_year);
+          const { marks } = await chartNotes(page);
+          const band = marks.find((m) => m.tag === "rect" && m.title.includes(range.text[lang])).box;
+          // The bars: rects without a note tooltip, one per year from the first year, left to right.
+          const bars = await page.locator("figure[data-chart] .plot svg").first().evaluate((svg) =>
+            Array.from(svg.querySelectorAll("rect"))
+              .filter((r) => !r.querySelector("title") && r.getAttribute("height") && r.getBoundingClientRect().width < 50)
+              .map((r) => { const b = r.getBoundingClientRect(); return { left: b.left, right: b.right }; })
+              .sort((a, b) => a.left - b.left));
+          const bar = (year) => bars[year - firstYear];
+          assert.ok(band.left <= bar(range.year).left + 0.5, `the band starts before the ${range.year} bar`);
+          assert.ok(band.right >= bar(range.to_year).right - 0.5, `the band ends after the ${range.to_year} bar`);
+        }));
     }
   }
 });
@@ -102,6 +159,30 @@ describe("notes on the real site", () => {
   test("population has a break note at 2011", () => {
     const population = definitions.find((ind) => ind.id === "population");
     assert.ok(population?.notes.some((n) => n.year === 2011 && n.kind === "break"));
+  });
+
+  test("population has a break note at 2023 (the first value on the Census 2022 basis)", () => {
+    const population = definitions.find((ind) => ind.id === "population");
+    assert.ok(population?.notes.some((n) => n.year === 2023 && n.kind === "break" && /Zensus 2022/.test(n.text.de) && /Census 2022/.test(n.text.en)));
+  });
+
+  // The years at which the source flags a break in the series (Eurostat's "b" flag,
+  // or the source's own footnote), each of which needs a break note there.
+  const FLAGGED_BREAKS = {
+    "poverty-risk": [2005, 2020],
+    "early-school-leavers": [2003, 2005, 2008, 2010, 2012, 2014, 2020, 2021, 2024],
+    "tertiary-attainment": [1996, 2005, 2010, 2012, 2014, 2020, 2021],
+  };
+  for (const [id, years] of Object.entries(FLAGGED_BREAKS)) {
+    test(`${id} has a break note at every year its source flags a break (${years.join(", ")})`, () => {
+      const ind = definitions.find((d) => d.id === id);
+      for (const year of years) assert.ok(ind?.notes.some((n) => n.kind === "break" && n.year === year), `break note at ${year}`);
+    });
+  }
+
+  test("net migration has a break note over 2008–2010 (population registers cleaned up)", () => {
+    const migration = definitions.find((ind) => ind.id === "net-migration");
+    assert.ok(migration?.notes.some((n) => n.kind === "break" && n.year === 2008 && n.to_year === 2010));
   });
 
   test("net migration has a break note at 2022 that names the census and Destatis' 1.46 million", () => {

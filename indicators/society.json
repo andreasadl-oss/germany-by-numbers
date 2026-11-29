@@ -57,6 +57,14 @@
             "de": "Zensus 2011: Bevölkerung neu gezählt, Zahlen korrigiert.",
             "en": "Census 2011: population recounted, figures revised."
           }
+        },
+        {
+          "year": 2023,
+          "kind": "break",
+          "text": {
+            "de": "Zensus 2022: Bevölkerung neu gezählt, Zahlen um rund 1,2 Mio. nach unten korrigiert.",
+            "en": "Census 2022: population recounted, figures revised down by about 1.2 million."
+          }
         }
       ]
     },
@@ -219,6 +227,15 @@
         ]
       },
       "notes": [
+        {
+          "year": 2008,
+          "to_year": 2010,
+          "kind": "break",
+          "text": {
+            "de": "Melderegister bei Einführung der Steuer-ID bereinigt; nur eingeschränkt vergleichbar (Destatis).",
+            "en": "Population registers cleaned up when tax ID numbers were introduced; limited comparability (Destatis)."
+          }
+        },
         {
           "year": 2022,
           "kind": "break",
@@ -465,7 +482,25 @@
         "series_values": [
           "T"
         ]
-      }
+      },
+      "notes": [
+        {
+          "year": 2005,
+          "kind": "break",
+          "text": {
+            "de": "EU-SILC startet in Deutschland; frühere Werte stammen aus der Vorgängererhebung (ECHP).",
+            "en": "EU-SILC starts in Germany; earlier values come from its predecessor survey (ECHP)."
+          }
+        },
+        {
+          "year": 2020,
+          "kind": "break",
+          "text": {
+            "de": "EU-SILC wird in den Mikrozensus integriert.",
+            "en": "EU-SILC becomes part of the Mikrozensus."
+          }
+        }
+      ]
     },
     {
       "id": "house-prices",

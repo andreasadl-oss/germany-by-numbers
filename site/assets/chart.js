@@ -197,40 +197,58 @@
   }
 
   // ------------------------------------------------------------ notes
-  // A break is a dashed rule, an event a lighter solid rule (or a shaded band when
-  // it spans years). Each gets a number above the plot area, where it can't collide
-  // with the lines or the end-of-line labels; the notes list below the chart uses
-  // the same numbers. Every mark carries the note as its tooltip.
+  // A break is a dashed rule, an event a lighter solid rule. A note that spans years
+  // is a shaded band; a break's band also has a dashed rule at each end. Each note
+  // gets a number above the plot area, where it can't collide with the lines or the
+  // end-of-line labels; the notes list below the chart uses the same numbers. Every
+  // mark carries the note as its tooltip.
   const TOP = 18; // top margin of a time chart
+  const MIN_LEFT = 52; // narrowest left margin of a time chart (fitLeft may widen it)
   const NOTE_ROW = 18; // extra top margin that holds the note numbers
 
   // A note as one line of text, as the chart, tooltip, table and export all show it.
   const noteText = (n) => `${n.when} · ${n.kind}: ${n.text}`;
 
-  function noteMarks(notes, tk) {
-    if (!notes.length) return { under: [], over: [] };
-    const tagged = notes.map((n, i) => ({ ...n, label: String(i + 1), title: `${i + 1}. ${noteText(n)}` }));
-    const bands = tagged.filter((n) => n.to_year);
-    const breaks = tagged.filter((n) => !n.to_year && n.dashed);
+  // Note numbers sit in rows above the plot. A number goes in the lowest row where it
+  // keeps NOTE_GAP px clear of the number before it, so "6" and "7" never read as "67".
+  // pxPerYear is the plot's horizontal scale. On a bar chart (bars: true) a band runs
+  // half a year past its first and last year, so it covers those bars whole.
+  const NOTE_GAP = 5;
+  function noteMarks(notes, tk, pxPerYear, bars) {
+    if (!notes.length) return { under: [], over: [], rows: 0 };
+    const tagged = notes.map((n, i) => ({ ...n, label: String(i + 1), title: `${i + 1}. ${noteText(n)}`, at: n.to_year ? (n.year + n.to_year) / 2 : n.year }));
+    const rowEnds = []; // right edge (px) of the last number in each row
+    for (const n of [...tagged].sort((a, b) => a.at - b.at)) {
+      const half = textWidth(n.label, 11, 600) / 2;
+      const x = n.at * pxPerYear;
+      let row = rowEnds.findIndex((end) => x - half >= end + NOTE_GAP);
+      if (row === -1) row = rowEnds.push(-Infinity) - 1;
+      rowEnds[row] = x + half;
+      n.row = row;
+    }
+    const pad = bars ? 0.5 : 0;
+    const bands = tagged.filter((n) => n.to_year).map((n) => ({ ...n, from: n.year - pad, to: n.to_year + pad }));
+    const breaks = tagged.filter((n) => n.dashed).flatMap((n) => (n.to_year ? [{ ...n, year: n.year - pad }, { ...n, year: n.to_year + pad }] : [n]));
     const events = tagged.filter((n) => !n.to_year && !n.dashed);
     return {
       under: [
-        Plot.rect(bands, { x1: "year", x2: "to_year", fill: tk.muted, fillOpacity: 0.14, title: "title" }),
+        Plot.rect(bands, { x1: "from", x2: "to", fill: tk.muted, fillOpacity: 0.14, title: "title" }),
         Plot.ruleX(events, { x: "year", stroke: tk.muted, strokeOpacity: 0.6, strokeWidth: 1.5, title: "title" }),
       ],
       over: [
         Plot.ruleX(breaks, { x: "year", stroke: tk.ink2, strokeWidth: 1.25, strokeDasharray: "4,3", title: "title" }),
-        Plot.text(tagged, {
-          x: (n) => (n.to_year ? (n.year + n.to_year) / 2 : n.year),
+        ...rowEnds.map((_, row) => Plot.text(tagged.filter((n) => n.row === row), {
+          x: "at",
           frameAnchor: "top",
-          dy: -(NOTE_ROW - 2),
+          dy: -(NOTE_ROW * (row + 1) - 2),
           text: "label",
           fill: tk.ink2,
           fontSize: 11,
           fontWeight: 600,
           title: "title",
-        }),
+        })),
       ],
+      rows: rowEnds.length,
     };
   }
 
@@ -258,8 +276,10 @@
       : [];
     // Room for the longest series name at the line ends (offset + label + air).
     const marginRight = direct ? d3.max(labels, (l) => textWidth(l)) + 12 : 16;
-    const notes = noteMarks(spec.notes || [], tk);
-    const marginTop = TOP + (spec.notes?.length ? NOTE_ROW : 0);
+    // The plot's scale, estimated with the narrowest left margin.
+    const [firstYear, lastYear] = d3.extent(data, (d) => d.year);
+    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, lastYear - firstYear), spec.chart === "bar-time");
+    const marginTop = TOP + NOTE_ROW * notes.rows;
     const ymax = d3.max(data, (d) => d.value);
     // Start at zero unless the indicator opts out with baseline "data" (zoomed to
     // the data range). Area charts always start at zero.
@@ -311,7 +331,7 @@
       y: { label: null, tickFormat: axisFormat(spec.unit), ticks: yTicks, nice: !yDomain, zero, ...(yDomain ? { domain: yDomain } : {}) },
       color: { domain: labels, range },
       marks,
-    }), 52);
+    }), MIN_LEFT);
     return { node: plot, height };
   }
 
