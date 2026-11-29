@@ -176,10 +176,12 @@
 
   // ------------------------------------------------------------ notes
   // A break is a dashed rule, an event a lighter solid rule. A note that spans years
-  // is a shaded band; a break's band also has a dashed rule at each end. Each gets a number above the plot area, where it can't collide
-  // with the lines or the end-of-line labels; the notes list below the chart uses
-  // the same numbers. Every mark carries the note as its tooltip.
+  // is a shaded band; a break's band also has a dashed rule at each end. Each note
+  // gets a number above the plot area, where it can't collide with the lines or the
+  // end-of-line labels; the notes list below the chart uses the same numbers. Every
+  // mark carries the note as its tooltip.
   const TOP = 18; // top margin of a time chart
+  const MIN_LEFT = 52; // narrowest left margin of a time chart (fitLeft may widen it)
   const NOTE_ROW = 18; // extra top margin that holds the note numbers
 
   // A note as one line of text, as the chart, tooltip, table and export all show it.
@@ -250,9 +252,9 @@
       : [];
     // Room for the longest series name at the line ends (offset + label + air).
     const marginRight = direct ? d3.max(labels, (l) => textWidth(l)) + 12 : 16;
-    // The plot's scale, estimated with the narrowest left margin (fitLeft may widen it a little).
+    // The plot's scale, estimated with the narrowest left margin.
     const [firstYear, lastYear] = d3.extent(data, (d) => d.year);
-    const notes = noteMarks(spec.notes || [], tk, (width - 52 - marginRight) / Math.max(1, lastYear - firstYear));
+    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, lastYear - firstYear));
     const marginTop = TOP + NOTE_ROW * notes.rows;
     const ymax = d3.max(data, (d) => d.value);
     // Start at zero unless the indicator opts out with baseline "data" (zoomed to
@@ -304,7 +306,7 @@
       y: { label: null, tickFormat: axisFormat(spec.unit), ticks: yTicks, nice: !yDomain, zero, ...(yDomain ? { domain: yDomain } : {}) },
       color: { domain: labels, range },
       marks,
-    }), 52);
+    }), MIN_LEFT);
     return { node: plot, height };
   }
 
