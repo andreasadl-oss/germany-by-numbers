@@ -104,6 +104,16 @@ describe("notes on the real site", () => {
     assert.ok(population?.notes.some((n) => n.year === 2011 && n.kind === "break"));
   });
 
+  test("net migration has a break note at 2022 that names the census and Destatis' 1.46 million", () => {
+    const netMigration = definitions.find((ind) => ind.id === "net-migration");
+    const note = netMigration?.notes.find((n) => n.year === 2022 && n.kind === "break");
+    assert.ok(note, "a break note at 2022");
+    assert.match(note.text.de, /Zensus 2022/);
+    assert.match(note.text.en, /Census 2022/);
+    assert.match(note.text.de, /1,46 Mio/);
+    assert.match(note.text.en, /1\.46 million/);
+  });
+
   test("government revenue and spending has an event note at 1995 (the Treuhand debt takeover)", () => {
     const revenueSpending = definitions.find((ind) => ind.id === "government-revenue-expenditure");
     assert.ok(revenueSpending?.notes.some((n) => n.year === 1995 && n.kind === "event" && /Treuhand/.test(n.text.de) && /Treuhand/.test(n.text.en)));

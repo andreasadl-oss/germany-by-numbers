@@ -175,7 +175,17 @@
         "series_values": [
           "CNMIGRAT"
         ]
-      }
+      },
+      "notes": [
+        {
+          "year": 2022,
+          "kind": "break",
+          "text": {
+            "de": "Zensus 2022: Die Korrektur der Bevölkerungszahl ist hier als Wanderung verbucht. Laut Destatis lag die Nettozuwanderung 2022 bei rund 1,46 Mio., so hoch wie nie seit 1950.",
+            "en": "Census 2022: the correction of the population count is booked here as migration. Destatis counts net immigration of about 1.46 million in 2022, the highest since 1950."
+          }
+        }
+      ]
     },
     {
       "id": "life-expectancy",
