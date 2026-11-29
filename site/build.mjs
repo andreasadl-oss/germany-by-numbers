@@ -105,6 +105,50 @@ const baselineProblems = topics.flatMap((t) => t.indicators)
   .map((ind) => `Indicator "${ind.id}": baseline "${ind.baseline}" is not one of ${BASELINES.join(", ")}`);
 stopOn(baselineProblems, "unknown baseline(s)");
 
+// ---------------------------------------------------------------- band
+// A line chart may shade the gap between two of its series and name it:
+// "band": { "from": "<series>", "to": "<series>", "label": { "de", "en" } }; the gap is to − from.
+const bandProblems = topics.flatMap((t) => t.indicators).filter((ind) => ind.band).flatMap((ind) => {
+  const fail = (msg) => `Indicator "${ind.id}": band ${msg}`;
+  const out = [];
+  if (ind.chart !== "line") out.push(fail(`needs a line chart, not ${ind.chart}`));
+  for (const end of ["from", "to"]) if (!(ind.band[end] in ind.series)) out.push(fail(`${end} "${ind.band[end]}" is not one of its series`));
+  for (const lang of LANGS) if (typeof ind.band.label?.[lang] !== "string" || !ind.band.label[lang].trim()) out.push(fail(`label.${lang} is missing`));
+  return out;
+});
+stopOn(bandProblems, "broken band(s)");
+
+// ---------------------------------------------------------------- see also
+// An indicator may link to related charts on its card: "see_also": ["<indicator id>", …].
+const byId = new Map(topics.flatMap((t) => t.indicators).map((ind) => [ind.id, ind]));
+const seeAlsoProblems = topics.flatMap((t) => t.indicators).flatMap((ind) =>
+  (ind.see_also ?? [])
+    .filter((id) => !byId.get(id)?.hasData)
+    .map((id) => `Indicator "${ind.id}": see_also "${id}" is not an indicator with data`));
+stopOn(seeAlsoProblems, "broken see_also link(s)");
+
+// ---------------------------------------------------------------- bar length
+// What a bar-latest chart's bars show: each series' value (the default), or its
+// share of the whole when the series are the parts of one whole (they add up to it).
+const BAR_LENGTHS = ["value", "share"];
+function barLengthErrors(ind) {
+  if (ind.bar_length === undefined) return [];
+  const fail = (msg) => [`Indicator "${ind.id}": ${msg}`];
+  if (!BAR_LENGTHS.includes(ind.bar_length)) return fail(`bar_length "${ind.bar_length}" is not one of ${BAR_LENGTHS.join(", ")}`);
+  if (ind.chart !== "bar-latest") return fail(`a ${ind.chart} chart has no bars of the latest year, so it can't set bar_length`);
+  if (ind.bar_length === "share" && ind.geo === "laender") return fail("bars by Land compare the Länder, they aren't parts of one whole, so they can't show shares");
+  if (ind.bar_length === "share" && ind.hasData) {
+    // Shares divide by the sum of the bars, which is the whole only when every series is there.
+    const rows = fs.readFileSync(path.join(DATA, `${ind.id}.csv`), "utf8").trim().split("\n").slice(1).map((line) => line.split(","));
+    const latest = Math.max(...rows.map((r) => Number(r[0])));
+    const present = new Set(rows.filter((r) => Number(r[0]) === latest).map((r) => r[2]));
+    const missing = Object.keys(ind.series).filter((k) => !present.has(k));
+    if (missing.length) return fail(`its latest year ${latest} has no ${missing.join(", ")}, so the bars don't add up to the whole and can't show shares`);
+  }
+  return [];
+}
+stopOn(topics.flatMap((t) => t.indicators.flatMap(barLengthErrors)), "bad bar length(s)");
+
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -167,9 +211,11 @@ function chartSpec(ind, lang) {
     unit: ind.unit,
     chart: ind.chart,
     baseline: ind.baseline ?? "zero",
+    barLength: ind.bar_length ?? "value",
     geo: ind.geo ?? "national",
     series,
     colors: ind.colors,
+    band: ind.band ? { from: ind.band.from, to: ind.band.to, label: ind.band.label[lang] } : null,
     source: { ...ind.source, name: srcName(ind, lang) },
     updated: ind.updated,
     notes: sortedNotes(ind).map((n) => ({ year: n.year, to_year: n.to_year, style: n.kind, ...noteForPage(n, lang) })),
@@ -191,6 +237,12 @@ function notesList(ind, lang) {
   </section>`;
 }
 
+function seeAlso(ind, lang, rel) {
+  if (!ind.see_also?.length) return "";
+  const links = ind.see_also.map((id) => `<a href="${rel}${lang}/chart/${id}/">${esc(byId.get(id).title[lang])}</a>`);
+  return `<p class="see-also">${i18n[lang].seeAlso}: ${links.join(" · ")}</p>`;
+}
+
 function chartCard(ind, lang, rel, { compact = false } = {}) {
   const t = i18n[lang];
   const href = `${rel}${lang}/chart/${ind.id}/`;
@@ -198,6 +250,7 @@ function chartCard(ind, lang, rel, { compact = false } = {}) {
   <figcaption>
     <h3><a href="${href}">${esc(ind.title[lang])}</a></h3>
     <p class="subtitle">${esc(ind.subtitle[lang])}</p>
+    ${seeAlso(ind, lang, rel)}
   </figcaption>
   <div class="legend" aria-hidden="true"></div>
   <div class="plot" role="img" aria-label="${esc(ind.title[lang])}"><p class="muted">${t.loading}</p></div>

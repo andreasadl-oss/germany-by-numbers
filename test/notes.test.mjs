@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, fixture, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
+import { buildSite, dataRows, fixture, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
 
 const NOTES_HEADING = { de: "Hinweise", en: "Notes" };
 const KIND_LABEL = { break: { de: "Bruch in der Reihe", en: "Break in series" }, event: { de: "Ereignis", en: "Event" },
@@ -111,6 +111,29 @@ describe("notes on the real site", () => {
   test("population has a break note at 2011", () => {
     const population = definitions.find((ind) => ind.id === "population");
     assert.ok(population?.notes.some((n) => n.year === 2011 && n.kind === "break"));
+  });
+
+  test("net migration has a break note at 2022 that names the census and Destatis' 1.46 million", () => {
+    const netMigration = definitions.find((ind) => ind.id === "net-migration");
+    const note = netMigration?.notes.find((n) => n.year === 2022 && n.kind === "break");
+    assert.ok(note, "a break note at 2022");
+    assert.match(note.text.de, /Zensus 2022/);
+    assert.match(note.text.en, /Census 2022/);
+    assert.match(note.text.de, /1,46 Mio/);
+    assert.match(note.text.en, /1\.46 million/);
+    // It says which way, and by how much, the correction moves the bar (1,462,089 − 208,899).
+    assert.match(note.text.de, /um rund 1,25 Mio\. nach unten/);
+    assert.match(note.text.en, /down by about 1\.25 million/);
+  });
+
+  // The 2022 note says the census correction pulls the bar down from Destatis' 1,462,089
+  // by "about 1.25 million". If a refresh revises 2022 so that no longer rounds right,
+  // the note is wrong: stop here.
+  test("net migration's 2022 value still carries the census correction its note explains", () => {
+    const row = dataRows("net-migration").find((r) => r.year === 2022 && r.series === "CNMIGRAT");
+    assert.ok(row, "the data has a 2022 value");
+    const gap = 1_462_089 - row.value;
+    assert.ok(gap >= 1_245_000 && gap < 1_255_000, `2022 is ${row.value}, ${gap} below Destatis; if the source has revised it, update or remove the 2022 note`);
   });
 
   test("government revenue and spending has an event note at 1995 (the Treuhand debt takeover)", () => {

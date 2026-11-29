@@ -15,6 +15,11 @@ export const LANGS = ["de", "en"];
 
 const run = promisify(execFile);
 
+/** An indicator's data file as rows: [{ year, series, value }], value a number. */
+export const dataRows = (id) =>
+  fs.readFileSync(path.join(ROOT, "data", `${id}.csv`), "utf8").trim().split(/\r?\n/).slice(1)
+    .map((line) => { const [year, , series, value] = line.split(","); return { year: Number(year), series, value: Number(value) }; });
+
 /** Build the site into a fresh temp folder and return its path. `indicators`/`data`
  *  default to the real ones. If the build fails, the error message is its stderr. */
 export async function buildSite({ indicators, data } = {}) {
@@ -96,4 +101,22 @@ export async function withPage(browser, url, width, fn) {
   } finally {
     await page.close();
   }
+}
+
+/** Call `fn({ name, width, lang })` for every page width and language. */
+export const pages = (fn) => {
+  for (const [name, width] of Object.entries(WIDTHS)) {
+    for (const lang of LANGS) fn({ name, width, lang });
+  }
+};
+
+/** A number as a reader of that language reads it: "334.065", "19,5 %", "19.5%",
+ *  "−2", "1,5 Mio." or "1.5M". */
+export function readNumber(text, lang) {
+  let s = text.trim().replace(/%$/, "").trim();
+  const millions = /(Mio\.|M)$/.test(s);
+  s = s.replace(/\s*(Mio\.|M)$/, "").replace(/[\s−]/g, (c) => (c === "−" ? "-" : ""));
+  s = lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  const n = Number(s);
+  return millions ? n * 1e6 : n;
 }

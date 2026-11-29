@@ -15,16 +15,17 @@
     {
       "id": "population",
       "title": {
-        "de": "Deutschlands Bevölkerung ist seit 1991 gewachsen – nur dank Zuwanderung",
-        "en": "Germany's population has grown since 1991 – thanks to immigration alone"
+        "de": "Deutschlands Bevölkerung ist seit 1991 gewachsen",
+        "en": "Germany's population has grown since 1991"
       },
       "subtitle": {
-        "de": "Einwohnerinnen und Einwohner Deutschlands am 1. Januar, seit 1991. Da jedes Jahr mehr Menschen sterben als geboren werden, wächst die Bevölkerung nur durch Zuwanderung.",
-        "en": "Residents of Germany on 1 January, since 1991. More people die than are born every year, so the population grows only through immigration."
+        "de": "Einwohnerinnen und Einwohner Deutschlands am 1. Januar, seit 1991. Woher das Wachstum kommt, zeigt das Diagramm zur Bevölkerungsveränderung.",
+        "en": "Residents of Germany on 1 January, since 1991. Where the growth comes from is shown in the chart of population change."
       },
       "unit": "",
       "chart": "line",
       "baseline": "data",
+      "see_also": ["population-change"],
       "series": {
         "JAN": {
           "de": "Bevölkerung",
@@ -58,6 +59,47 @@
           }
         }
       ]
+    },
+    {
+      "id": "population-change",
+      "title": {
+        "de": "Jedes Jahr sterben mehr Menschen, als geboren werden – die Bevölkerung wächst nur durch Zuwanderung",
+        "en": "Every year more people die than are born – the population grows only through migration"
+      },
+      "subtitle": {
+        "de": "Veränderung der Bevölkerung Deutschlands pro Jahr, seit 1991: natürliche Bevölkerungsbewegung (Geburten minus Sterbefälle) und Nettozuwanderung (Zuzüge minus Fortzüge, einschließlich statistischer Korrekturen), übereinander gestapelt. Wächst die Bevölkerung, liegt die Zuwanderung über dem Geburtendefizit.",
+        "en": "Change in Germany's population per year, since 1991: natural change (births minus deaths) and net migration (people moving in minus people moving out, including statistical adjustments), stacked. Where the population grows, net migration outweighs the shortfall of births."
+      },
+      "unit": "",
+      "chart": "bar-time",
+      "series": {
+        "NATGROW": {
+          "de": "Natürliche Bevölkerungsbewegung",
+          "en": "Natural change"
+        },
+        "CNMIGRAT": {
+          "de": "Nettozuwanderung",
+          "en": "Net migration"
+        }
+      },
+      "source": {
+        "name": {
+          "de": "Eurostat (demo_gind), auf Basis von Destatis",
+          "en": "Eurostat (demo_gind), based on Destatis"
+        },
+        "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_gind/default/table",
+        "license": "CC BY 4.0"
+      },
+      "fetch": {
+        "type": "eurostat",
+        "dataset": "demo_gind",
+        "filters": {},
+        "series_dim": "indic_de",
+        "series_values": [
+          "NATGROW",
+          "CNMIGRAT"
+        ]
+      }
     },
     {
       "id": "population-laender",
@@ -175,7 +217,17 @@
         "series_values": [
           "CNMIGRAT"
         ]
-      }
+      },
+      "notes": [
+        {
+          "year": 2022,
+          "kind": "break",
+          "text": {
+            "de": "Zensus 2022: Die Korrektur der Bevölkerungszahl ist hier als Wanderung verbucht und drückt den Balken 2022 um rund 1,25 Mio. nach unten. Laut Destatis lag die Nettozuwanderung 2022 bei rund 1,46 Mio., so hoch wie nie seit 1950.",
+            "en": "Census 2022: the correction of the population count is booked here as migration and pulls the 2022 bar down by about 1.25 million. Destatis counts net immigration of about 1.46 million in 2022, the highest since 1950."
+          }
+        }
+      ]
     },
     {
       "id": "life-expectancy",
@@ -270,11 +322,12 @@
         "en": "Heart and circulatory diseases and cancer cause more than half of all deaths"
       },
       "subtitle": {
-        "de": "Gestorbene in Deutschland nach Todesursache, Anzahl, neuestes verfügbares Jahr.",
-        "en": "Deaths in Germany by cause, number of people, latest available year."
+        "de": "Gestorbene in Deutschland nach Todesursache, Anzahl und Anteil an allen Gestorbenen, neuestes verfügbares Jahr. „Andere Ursachen“ umfasst alle übrigen Todesursachen, die Balken ergeben zusammen also alle Todesfälle.",
+        "en": "Deaths in Germany by cause, number of people and share of all deaths, latest available year. “Other causes” covers every remaining cause, so the bars add up to all deaths."
       },
       "unit": "",
       "chart": "bar-latest",
+      "bar_length": "share",
       "series": {
         "circulatory": {
           "de": "Herz-Kreislauf-Erkrankungen",
@@ -417,25 +470,29 @@
     {
       "id": "house-prices",
       "title": {
-        "de": "Wohnimmobilien sind seit 2010 viel teurer geworden – trotz des Rückgangs nach 2022",
-        "en": "House prices have risen steeply since 2010, despite a dip after 2022"
+        "de": "Wohnimmobilien sind auch nach Abzug der Inflation teurer als 2010 – seit 2022 haben sie real aber deutlich an Wert verloren",
+        "en": "Even after inflation, homes cost more than in 2010 – but in real terms they have fallen clearly since 2022"
       },
       "subtitle": {
-        "de": "Häuserpreisindex für alle Wohnimmobilien, 2015 = 100, nicht inflationsbereinigt, Deutschland, seit 2005.",
-        "en": "House price index for all dwellings, 2015 = 100, not adjusted for inflation, Germany, since 2005."
+        "de": "Häuserpreisindex für alle Wohnimmobilien in Deutschland, 2015 = 100, seit 2005: nominal und inflationsbereinigt, also geteilt durch den Harmonisierten Verbraucherpreisindex (HVPI, 2015 = 100).",
+        "en": "House price index for all dwellings in Germany, 2015 = 100, since 2005: nominal and adjusted for inflation, that is divided by the Harmonised Index of Consumer Prices (HICP, 2015 = 100)."
       },
       "unit": "Index",
       "chart": "line",
       "series": {
         "TOTAL": {
-          "de": "Alle Wohnimmobilien",
-          "en": "All dwellings"
+          "de": "Nominal",
+          "en": "Nominal"
+        },
+        "TOTAL_REAL": {
+          "de": "Inflationsbereinigt",
+          "en": "Adjusted for inflation"
         }
       },
       "source": {
         "name": {
-          "de": "Eurostat (prc_hpi_a), auf Basis von Destatis",
-          "en": "Eurostat (prc_hpi_a), based on Destatis"
+          "de": "Eurostat (prc_hpi_a, prc_hicp_aind), auf Basis von Destatis",
+          "en": "Eurostat (prc_hpi_a, prc_hicp_aind), based on Destatis"
         },
         "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_a/default/table",
         "license": "CC BY 4.0"
@@ -449,7 +506,18 @@
         "series_dim": "purchase",
         "series_values": [
           "TOTAL"
-        ]
+        ],
+        "deflate": {
+          "dataset": "prc_hicp_aind",
+          "filters": {
+            "unit": "INX_A_AVG"
+          },
+          "series_dim": "coicop",
+          "series_values": [
+            "CP00"
+          ],
+          "base_year": 2015
+        }
       }
     }
   ]

@@ -214,8 +214,8 @@
         "en": "Social protection, including pensions, is by far the biggest area of government spending"
       },
       "subtitle": {
-        "de": "Ausgaben des Gesamtstaats (Bund, Länder, Gemeinden, Sozialversicherung) nach Aufgabenbereich, in Prozent des BIP, neuestes Jahr.",
-        "en": "General government spending (federal government, Länder, municipalities and social security) by function, as a share of GDP, latest year."
+        "de": "Ausgaben des Gesamtstaats (Bund, Länder, Gemeinden, Sozialversicherung) nach Aufgabenbereich, Anteil an den gesamten Staatsausgaben, neuestes Jahr.",
+        "en": "General government spending (federal government, Länder, municipalities and social security) by function, as a share of total spending, latest year."
       },
       "unit": "%",
       "chart": "bar-latest",
@@ -275,7 +275,7 @@
         "filters": {
           "sector": "S13",
           "na_item": "TE",
-          "unit": "PC_GDP"
+          "unit": "PC_TOT"
         },
         "series_dim": "cofog99",
         "series_values": [

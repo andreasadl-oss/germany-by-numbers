@@ -30,7 +30,8 @@
     "notes": "Hinweise",
     "noteBreak": "Bruch in der Reihe",
     "noteEvent": "Ereignis",
-    "noteData": "Datenhinweis"
+    "noteData": "Datenhinweis",
+    "seeAlso": "Siehe auch"
   },
   "en": {
     "htmlLang": "en",
@@ -63,6 +64,7 @@
     "notes": "Notes",
     "noteBreak": "Break in series",
     "noteEvent": "Event",
-    "noteData": "Data note"
+    "noteData": "Data note",
+    "seeAlso": "See also"
   }
 }

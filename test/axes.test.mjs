@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, fixture, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
+import { buildSite, dataRows, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
 
 // Every indicator definition on the real site that has data.
 const definitions = fs.readdirSync(path.join(ROOT, "indicators"))
@@ -12,40 +12,23 @@ const definitions = fs.readdirSync(path.join(ROOT, "indicators"))
 /** The largest yearly total of an indicator's charted series, read from its data. */
 function largestStackTotal(ind) {
   const totals = {};
-  for (const line of fs.readFileSync(path.join(ROOT, "data", `${ind.id}.csv`), "utf8").trim().split("\n").slice(1)) {
-    const [year, , series, value] = line.split(",");
-    if (series in ind.series) totals[year] = (totals[year] ?? 0) + Number(value);
+  for (const { year, series, value } of dataRows(ind.id)) {
+    if (series in ind.series) totals[year] = (totals[year] ?? 0) + value;
   }
   return Math.max(...Object.values(totals));
-}
-
-/** A tick label as a number, read the way a reader of that language would. */
-function tickValue(text, lang) {
-  let s = text.trim();
-  const millions = /(Mio\.|M)$/.test(s);
-  s = s.replace(/\s*(Mio\.|M)$/, "").replace(/[\s−]/g, (c) => (c === "−" ? "-" : ""));
-  s = lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  const n = Number(s);
-  return millions ? n * 1e6 : n;
 }
 
 /** The values on the chart's y-axis, bottom to top. */
 async function yTicks(page, lang) {
   const texts = await page.locator('figure[data-chart] .plot svg [aria-label="y-axis tick label"] text').allTextContents();
   assert.ok(texts.length >= 2, "the chart has a y-axis with ticks");
-  return texts.map((t) => tickValue(t, lang)).sort((a, b) => a - b);
+  return texts.map((t) => readNumber(t, lang)).sort((a, b) => a - b);
 }
 
 let browser;
 let site;
 before(async () => { [browser, site] = await Promise.all([launch(), servedSite()]); });
 after(async () => { await Promise.all([browser?.close(), site?.close()]); });
-
-const pages = (fn) => {
-  for (const [name, width] of Object.entries(WIDTHS)) {
-    for (const lang of LANGS) fn({ name, width, lang });
-  }
-};
 
 describe("the build checks every baseline", () => {
   test("a baseline other than zero or data stops the build, naming the indicator", async () => {
