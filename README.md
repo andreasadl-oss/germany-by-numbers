@@ -127,6 +127,13 @@ If Playwright's own Chromium isn't installed, the tests fall back to a shared on
 at `$PLAYWRIGHT_BROWSERS_PATH/chromium` (as in cloud sessions), which may be built
 for a slightly older Playwright version.
 
+The pipeline's Destatis probe has standard-library Python tests, which need no
+network or credentials:
+
+```bash
+python3 -m unittest discover -s test -p "test_*.py"
+```
+
 ## 🚀 Publishing
 
 `.github/workflows/site.yml` refreshes the data every Monday, commits any
