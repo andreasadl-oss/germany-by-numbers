@@ -14,12 +14,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch  # noqa: E402
 
 
-def jsonstat(series_dim: str, values: dict) -> bytes:
-    """A JSON-stat 2.0 document for geo DE: values maps (year, series) -> value."""
+def jsonstat(series_dim: str, values: dict, geo: str = "DE") -> bytes:
+    """A JSON-stat 2.0 document for one geo: values maps (year, series) -> value."""
     years = sorted({y for y, _ in values})
     series = sorted({s for _, s in values})
     dims = ["geo", series_dim, "time"]
-    cats = {"geo": ["DE"], series_dim: series, "time": [str(y) for y in years]}
+    cats = {"geo": [geo], series_dim: series, "time": [str(y) for y in years]}
     flat = {}
     for (y, s), v in values.items():
         flat[str(series.index(s) * len(years) + years.index(y))] = v
@@ -45,7 +45,7 @@ class EurostatDeflate(unittest.TestCase):
             "type": "eurostat", "dataset": "prc_hpi_a", "filters": {"unit": "I15_A_AVG"},
             "series_dim": "purchase", "series_values": ["TOTAL"],
             "deflate": {"dataset": "prc_hicp_aind", "filters": {"unit": "INX_A_AVG"},
-                        "series_dim": "coicop", "series_values": ["CP00"]},
+                        "series_dim": "coicop", "series_values": ["CP00"], "base_year": 2015},
         }}
 
     def test_adds_an_inflation_adjusted_series_divided_by_the_price_index(self):
@@ -62,6 +62,34 @@ class EurostatDeflate(unittest.TestCase):
         self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0})
         rows = {(y, s) for y, g, s, v in fetch.fetch_eurostat(self.house_prices())}
         self.assertEqual(rows, {(2015, "TOTAL"), (2026, "TOTAL"), (2015, "TOTAL_REAL")})
+
+    def test_rebases_a_price_index_with_another_base_year_to_the_series_base_year(self):
+        self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0, (2022, "TOTAL"): 164.1})
+        # The same prices as above, expressed as 2025 = 100.
+        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 80.0, (2022, "CP00"): 94.4})
+        rows = {(y, s): v for y, g, s, v in fetch.fetch_eurostat(self.house_prices())}
+        self.assertAlmostEqual(rows[(2015, "TOTAL_REAL")], 100.0)
+        self.assertAlmostEqual(rows[(2022, "TOTAL_REAL")], 139.068, places=3)
+
+    def test_stops_when_the_price_index_lacks_the_base_year(self):
+        self.answers["prc_hpi_a"] = jsonstat("purchase", {(2022, "TOTAL"): 164.1})
+        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2022, "CP00"): 118.0})
+        with self.assertRaisesRegex(RuntimeError, "2015"):
+            fetch.fetch_eurostat(self.house_prices())
+
+    def test_stops_when_the_price_query_returns_more_than_one_series(self):
+        self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0})
+        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0, (2015, "FOOD"): 50.0})
+        ind = self.house_prices()
+        ind["fetch"]["deflate"]["series_values"] = ["CP00", "FOOD"]
+        with self.assertRaisesRegex(RuntimeError, "one price index"):
+            fetch.fetch_eurostat(ind)
+
+    def test_stops_when_the_price_index_has_no_values_for_a_land(self):
+        self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0}, geo="DE1")
+        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0})
+        with self.assertRaisesRegex(RuntimeError, "DE1"):
+            fetch.fetch_eurostat(self.house_prices())
 
 
 if __name__ == "__main__":

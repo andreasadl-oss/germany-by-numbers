@@ -110,11 +110,15 @@ To show a Eurostat series adjusted for inflation as well, add a `deflate` query
 for a price index with the same base year to the indicator's `fetch`:
 
 ```json
-"deflate": { "dataset": "prc_hicp_aind", "filters": { "unit": "INX_A_AVG" }, "series_dim": "coicop", "series_values": ["CP00"] }
+"deflate": { "dataset": "prc_hicp_aind", "filters": { "unit": "INX_A_AVG" }, "series_dim": "coicop", "series_values": ["CP00"], "base_year": 2015 }
 ```
 
-The pipeline then writes each series a second time as `<series>_REAL`: the
-value divided by that year's index, times 100. Name it in `series` to chart it.
+`base_year` is the year in which the series is 100. The pipeline then writes
+each series a second time as `<series>_REAL`: the value divided by that year's
+price index, times the price index in the base year, so it stays right if the
+price index is rebased. Name it in `series` to chart it. The fetch stops if the
+query returns more than one price index, or none for the base year in a geo
+the series has (so it works for national series only, as HICP is national).
 
 On a phone, a bar chart wraps long category names. A word too long for its
 line breaks where its series label marks a soft hyphen (`\u00ad`), between the

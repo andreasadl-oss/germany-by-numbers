@@ -504,7 +504,8 @@
           "series_dim": "coicop",
           "series_values": [
             "CP00"
-          ]
+          ],
+          "base_year": 2015
         }
       }
     }
