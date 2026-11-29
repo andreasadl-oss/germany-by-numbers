@@ -25,7 +25,7 @@ One line, bar or band within an indicator, e.g. "Wind" within electricity genera
 _Avoid_: variable, column
 
 **Note**:
-A marker on an indicator at a year (or year range) with a short bilingual explanation; its kind is *break* (the source changed method or definition) or *event* (something real happened).
+A marker on an indicator at a year (or year range) with a short bilingual explanation; its kind is *break* (the source changed method or definition), *event* (something real happened) or *data* (the source's figure for that year is counted differently from the rest of the series or from the source's other publications, so it isn't comparable).
 _Avoid_: annotation, footnote
 
 **Source**:

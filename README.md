@@ -71,13 +71,16 @@ To mark a year on a chart, add a `notes` list to the indicator:
 ```json
 "notes": [
   { "year": 2011, "kind": "break", "text": { "de": "…", "en": "…" } },
-  { "year": 2020, "to_year": 2021, "kind": "event", "text": { "de": "…", "en": "…" } }
+  { "year": 2020, "to_year": 2021, "kind": "event", "text": { "de": "…", "en": "…" } },
+  { "year": 2006, "kind": "data", "text": { "de": "…", "en": "…" } }
 ]
 ```
 
 A `break` means the source changed its method or definition (a dashed line); an
 `event` means something really happened (a solid line, or a shaded band with
-`to_year`). Keep each text to one short line, and check it against the source's
+`to_year`); a `data` note means the source's figure for that year is counted
+differently from the rest of the series or from its other publications (a dotted
+line), e.g. a value before a deduction that every other year is after. Keep each text to one short line, and check it against the source's
 own metadata. The build stops if a note lacks a language, has another kind, or
 falls outside the indicator's data years. Notes work on charts with a year
 axis (`line`, `area`, `bar-time`), not on `bar-latest`.

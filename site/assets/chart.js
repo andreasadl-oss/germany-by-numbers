@@ -175,8 +175,8 @@
   }
 
   // ------------------------------------------------------------ notes
-  // A break is a dashed rule, an event a lighter solid rule (or a shaded band when
-  // it spans years). Each gets a number above the plot area, where it can't collide
+  // A break is a dashed rule, a data note a dotted one, an event a lighter solid
+  // rule (or a shaded band when it spans years). Each gets a number above the plot area, where it can't collide
   // with the lines or the end-of-line labels; the notes list below the chart uses
   // the same numbers. Every mark carries the note as its tooltip.
   const TOP = 18; // top margin of a time chart
@@ -189,8 +189,9 @@
     if (!notes.length) return { under: [], over: [] };
     const tagged = notes.map((n, i) => ({ ...n, label: String(i + 1), title: `${i + 1}. ${noteText(n)}` }));
     const bands = tagged.filter((n) => n.to_year);
-    const breaks = tagged.filter((n) => !n.to_year && n.dashed);
-    const events = tagged.filter((n) => !n.to_year && !n.dashed);
+    const breaks = tagged.filter((n) => !n.to_year && n.style === "break");
+    const dataNotes = tagged.filter((n) => !n.to_year && n.style === "data");
+    const events = tagged.filter((n) => !n.to_year && n.style === "event");
     return {
       under: [
         Plot.rect(bands, { x1: "year", x2: "to_year", fill: tk.muted, fillOpacity: 0.14, title: "title" }),
@@ -198,6 +199,7 @@
       ],
       over: [
         Plot.ruleX(breaks, { x: "year", stroke: tk.ink2, strokeWidth: 1.25, strokeDasharray: "4,3", title: "title" }),
+        Plot.ruleX(dataNotes, { x: "year", stroke: tk.ink2, strokeWidth: 1.5, strokeDasharray: "1.5,3", strokeLinecap: "round", title: "title" }),
         Plot.text(tagged, {
           x: (n) => (n.to_year ? (n.year + n.to_year) / 2 : n.year),
           frameAnchor: "top",
