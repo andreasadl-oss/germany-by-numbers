@@ -149,6 +149,11 @@ describe("notes on the real site", () => {
     });
   }
 
+  test("net migration has a break note over 2008–2010 (population registers cleaned up)", () => {
+    const migration = definitions.find((ind) => ind.id === "net-migration");
+    assert.ok(migration?.notes.some((n) => n.kind === "break" && n.year === 2008 && n.to_year === 2010));
+  });
+
   test("government revenue and spending has an event note at 1995 (the Treuhand debt takeover)", () => {
     const revenueSpending = definitions.find((ind) => ind.id === "government-revenue-expenditure");
     assert.ok(revenueSpending?.notes.some((n) => n.year === 1995 && n.kind === "event" && /Treuhand/.test(n.text.de) && /Treuhand/.test(n.text.en)));

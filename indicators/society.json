@@ -183,7 +183,18 @@
         "series_values": [
           "CNMIGRAT"
         ]
-      }
+      },
+      "notes": [
+        {
+          "year": 2008,
+          "to_year": 2010,
+          "kind": "break",
+          "text": {
+            "de": "Melderegister bei Einführung der Steuer-ID bereinigt; nur eingeschränkt vergleichbar (Destatis).",
+            "en": "Population registers cleaned up when tax ID numbers were introduced; limited comparability (Destatis)."
+          }
+        }
+      ]
     },
     {
       "id": "life-expectancy",
