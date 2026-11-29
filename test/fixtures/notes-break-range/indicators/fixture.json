@@ -1,0 +1,23 @@
+{
+  "topic": {
+    "id": "fixture-topic",
+    "order": 1,
+    "title": { "de": "Testthema", "en": "Test topic" },
+    "intro": { "de": "Ein Thema nur für Tests.", "en": "A topic used only by tests." }
+  },
+  "indicators": [
+    {
+      "id": "fixture-break-range",
+      "title": { "de": "Ein Balkendiagramm mit einem Bruch über mehrere Jahre", "en": "A bar chart with a break over several years" },
+      "subtitle": { "de": "Werte von 2000 bis 2010.", "en": "Values from 2000 to 2010." },
+      "unit": "",
+      "chart": "bar-time",
+      "series": { "A": { "de": "Reihe A", "en": "Series A" } },
+      "source": { "name": "Fixture Office", "url": "https://example.org/break-range", "license": "CC BY 4.0" },
+      "notes": [
+        { "year": 2003, "to_year": 2005, "kind": "break", "text": { "de": "Register bereinigt", "en": "Registers cleaned up" } },
+        { "year": 2008, "kind": "break", "text": { "de": "Neue Quelle", "en": "New source" } }
+      ]
+    }
+  ]
+}

@@ -175,8 +175,8 @@
   }
 
   // ------------------------------------------------------------ notes
-  // A break is a dashed rule, an event a lighter solid rule (or a shaded band when
-  // it spans years). Each gets a number above the plot area, where it can't collide
+  // A break is a dashed rule, an event a lighter solid rule. A note that spans years
+  // is a shaded band; a break's band also has a dashed rule at each end. Each gets a number above the plot area, where it can't collide
   // with the lines or the end-of-line labels; the notes list below the chart uses
   // the same numbers. Every mark carries the note as its tooltip.
   const TOP = 18; // top margin of a time chart
@@ -189,7 +189,7 @@
     if (!notes.length) return { under: [], over: [] };
     const tagged = notes.map((n, i) => ({ ...n, label: String(i + 1), title: `${i + 1}. ${noteText(n)}` }));
     const bands = tagged.filter((n) => n.to_year);
-    const breaks = tagged.filter((n) => !n.to_year && n.dashed);
+    const breaks = tagged.filter((n) => n.dashed).flatMap((n) => (n.to_year ? [n, { ...n, year: n.to_year }] : [n]));
     const events = tagged.filter((n) => !n.to_year && !n.dashed);
     return {
       under: [

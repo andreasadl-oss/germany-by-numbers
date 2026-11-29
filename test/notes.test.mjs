@@ -62,7 +62,13 @@ async function assertNotesShown(page, notes, lang) {
     const own = marks.filter((m) => m.title.includes(n.text[lang]));
     const rule = own.find((m) => m.tag === "line");
     const band = own.find((m) => m.tag === "rect");
-    if (n.kind === "break") assert.ok(rule?.dashed, `"${n.text[lang]}" is a dashed rule`);
+    if (n.kind === "break" && n.to_year) {
+      // A break over several years: a shaded band with a dashed rule at each end.
+      assert.ok(band, `"${n.text[lang]}" is a shaded band`);
+      const edges = own.filter((m) => m.tag === "line" && m.dashed).map((m) => m.box.left).sort((a, b) => a - b);
+      assert.equal(edges.length, 2, `"${n.text[lang]}" has a dashed rule at each end`);
+      assert.ok(Math.abs(edges[0] - band.box.left) < 1 && Math.abs(edges[1] - band.box.right) < 1, `"${n.text[lang]}" has its dashed rules on the band's edges`);
+    } else if (n.kind === "break") assert.ok(rule?.dashed, `"${n.text[lang]}" is a dashed rule`);
     else if (n.to_year) assert.ok(band, `"${n.text[lang]}" is a shaded band`);
     else assert.ok(rule && !rule.dashed, `"${n.text[lang]}" is a solid rule`);
 
@@ -87,6 +93,20 @@ describe("notes on a chart", () => {
     for (const lang of LANGS) {
       test(`breaks and events are drawn differently and listed below the chart (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/fixture-notes/`, width, (page) => assertNotesShown(page, notes, lang)));
+    }
+  }
+});
+
+describe("a break over several years", () => {
+  let site;
+  const { notes } = JSON.parse(fs.readFileSync(path.join(fixture("notes-break-range").indicators, "fixture.json"), "utf8")).indicators[0];
+  before(async () => { site = await servedSite(fixture("notes-break-range")); });
+  after(async () => { await site?.close(); });
+
+  for (const [name, width] of Object.entries(WIDTHS)) {
+    for (const lang of LANGS) {
+      test(`is drawn as a break over its years and listed below the chart (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/fixture-break-range/`, width, (page) => assertNotesShown(page, notes, lang)));
     }
   }
 });
