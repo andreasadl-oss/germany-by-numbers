@@ -64,6 +64,9 @@ class RowsInYears(unittest.TestCase):
                                  "71211;2007;131773289;START1;Lohnsteuer"])
         self.assertIsNone(reason)
 
+    def test_padded_time_counts_as_its_year(self):
+        self.assertEqual(probe.rows_in_years("time;value\n 2004;1\n", (2004, 2004)), ([" 2004;1"], None))
+
     def test_matches_dated_time_values_by_year(self):
         text = "time;value\n2005-12-31;1\n2006-12-31;2\n"
         self.assertEqual(probe.rows_in_years(text, (2006, 2006)), (["2006-12-31;2"], None))
@@ -72,13 +75,13 @@ class RowsInYears(unittest.TestCase):
         cases = {
             "no time column": "a;b\n1;2\n",
             "no time column; response starts 'HTTP 401: denied'": "HTTP 401: denied",
-            "no rows in 2004-2004 (3 in other years)": FFCSV,
+            "no rows in range; 3 in other years": FFCSV,
             "empty response": "",
-            "no rows in 2004-2004 (2 skipped, time not a year, e.g. '31.12.2005')":
+            "no rows in range; 2 skipped, time not a year, e.g. '31.12.2005'":
                 "time;value\n31.12.2005;1\nx;2\n",
             "skipped, time not a year, e.g. '²005'": "time;value\n²005;1\n",
-            "no rows in 2004-2004 (1 in other years)": "time;value\n2005;1\n\n;footnote\n",
-            "no rows in 2004-2004 (1 in other years, 1 skipped": "time;value\n2005;1\nQ1;2\n",
+            "no rows in range; 1 in other years": "time;value\n2005;1\n\n;footnote\n",
+            "no rows in range; 1 in other years, 1 skipped": "time;value\n2005;1\nQ1;2\n",
         }
         for expected, text in cases.items():
             with self.subTest(expected=expected):
@@ -100,7 +103,7 @@ class Main(unittest.TestCase):
 
     def test_prints_reason_when_no_row_matches(self):
         _, out, _, _ = run(["--years", "2004", "--table", "X"], response="a;b\n1;2\n")
-        self.assertIn("rows for 2004-2004: none (no time column;", out)
+        self.assertIn("rows for 2004-2004: none, no time column;", out)
 
     def test_without_years_requests_as_before(self):
         code, out, _, calls = run(["--table", "71211-0001"])

@@ -101,7 +101,7 @@ def main(argv: list[str]) -> None:
                     print(f"  column {col}: {len(vals)} values: {vals[:80]}")
         if years:
             lines, reason = rows_in_years(text, years)
-            print(f"\n  rows for {years[0]}-{years[1]}:" + (f" none ({reason})" if reason else ""))
+            print(f"\n  rows for {years[0]}-{years[1]}:" + (f" none, {reason}" if reason else ""))
             for line in lines:
                 print("  ", line)
 
@@ -151,7 +151,7 @@ def rows_in_years(text: str, years: tuple[int, int]) -> tuple[list[str], str | N
         return out, None
     counts = ([f"{other_years} in other years"] if other_years else []) + \
         ([f"{len(skipped)} skipped, time not a year, e.g. {skipped[0]!r}"] if skipped else [])
-    return [], f"no rows in {years[0]}-{years[1]}" + (f" ({', '.join(counts)})" if counts else "")
+    return [], "no rows in range" + (f"; {', '.join(counts)}" if counts else "")
 
 if __name__ == "__main__":
     main(sys.argv[1:])
