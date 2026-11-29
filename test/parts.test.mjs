@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
+import { buildSite, fixture, launch, LANGS, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
 
 // Bar charts whose bars are the parts of one whole: a reader can check the
 // title against the chart without doing arithmetic.
@@ -20,7 +20,8 @@ function latestValues(id) {
 }
 
 /** Where each bar ends, read off the chart's x-axis: the value under its right
- *  edge, top to bottom, interpolated between the first and last tick label. */
+ *  edge, top to bottom, interpolated between the first and last tick label;
+ *  null when the axis has fewer than two tick labels. */
 async function barEnds(page, lang) {
   const { ticks, bars } = await page.locator("figure[data-chart] .plot svg").first().evaluate((svg) => ({
     ticks: Array.from(svg.querySelectorAll('[aria-label="x-axis tick label"] text'), (t) => {
@@ -29,6 +30,7 @@ async function barEnds(page, lang) {
     }),
     bars: Array.from(svg.querySelectorAll('[aria-label="bar"] rect'), (r) => r.getBoundingClientRect()).sort((a, b) => a.top - b.top).map((b) => b.right),
   }));
+  if (ticks.length < 2) return null;
   const [a, b] = [ticks[0], ticks.at(-1)];
   const [va, vb] = [readNumber(a.text, lang), readNumber(b.text, lang)];
   return bars.map((x) => va + ((x - a.x) / (b.x - a.x)) * (vb - va));
@@ -95,9 +97,11 @@ describe("causes of death shows each cause's share of all deaths", () => {
       })));
 
   pages(({ name, width, lang }) =>
-    test(`each bar's length is its share of all deaths, in % (${lang}, ${name})`, () =>
+    test(`each bar's length is its share of all deaths, in % (${lang}, ${name})`, (t) =>
       withPage(browser, `${site.url}${lang}/chart/causes-of-death/`, width, async (page) => {
         const ends = await barEnds(page, lang);
+        if (!ends && name !== "desktop") return t.skip("this phone leaves no room for tick labels to read the bars against");
+        assert.ok(ends, "the x-axis has tick labels to read the bars against");
         assert.equal(ends.length, counts.length, "one bar per cause");
         ends.forEach((end, i) => {
           const expected = (counts[i] / deaths) * 100;
@@ -109,9 +113,19 @@ describe("causes of death shows each cause's share of all deaths", () => {
     test(`the x-axis says its ticks are percentages (${lang}, ${name})`, () =>
       withPage(browser, `${site.url}${lang}/chart/causes-of-death/`, width, async (page) => {
         const ticks = await page.locator('figure[data-chart] .plot svg [aria-label="x-axis tick label"] text').allTextContents();
-        assert.ok(ticks.length >= 2, "the chart has an x-axis with ticks");
+        // A phone may leave room for no tick labels; the bars carry their own.
+        if (name === "desktop") assert.ok(ticks.length >= 2, "the chart has an x-axis with ticks");
         for (const t of ticks) assert.match(t, lang === "de" ? /^\d+ %$/ : /^\d+%$/, `tick "${t}" reads as a percentage`);
       })));
+
+  for (const lang of LANGS) {
+    test(`the x-axis tick labels don't overlap on a small phone (${lang}, 320 px)`, () =>
+      withPage(browser, `${site.url}${lang}/chart/causes-of-death/`, 320, async (page) => {
+        const boxes = await page.locator('figure[data-chart] .plot svg [aria-label="x-axis tick label"] text').evaluateAll((ts) =>
+          ts.map((t) => { const b = t.getBoundingClientRect(); return { text: t.textContent, left: b.left, right: b.right }; }).sort((a, b) => a.left - b.left));
+        boxes.slice(1).forEach((b, i) => assert.ok(boxes[i].right + 2 <= b.left, `"${boxes[i].text}" and "${b.text}" overlap`));
+      }));
+  }
 
   pages(({ name, width, lang }) =>
     test(`the tooltip on a bar gives its exact count and its share (${lang}, ${name})`, () =>

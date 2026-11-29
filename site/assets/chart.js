@@ -292,6 +292,20 @@
     return { node: plot, height };
   }
 
+  // Values for at most `most` ticks on a linear axis whose labels don't run into each
+  // other (4 px apart at least). On a phone, the bars of a chart with long names can
+  // be very short: with room for fewer than two labels there are none, as every bar
+  // carries its own.
+  function ticksThatFit(domain, range, most, format) {
+    const x = d3.scaleLinear().domain(domain).range(range);
+    for (let n = most; n >= 1; n--) {
+      const values = x.ticks(n).filter((v) => v >= domain[0] && v <= domain[1]);
+      const half = (v) => textWidth(format(v), 12) / 2;
+      if (values.length >= 2 && values.every((v, i) => i === 0 || x(values[i - 1]) + half(values[i - 1]) + 4 <= x(v) - half(v))) return values;
+    }
+    return [];
+  }
+
   function latestBars(spec, prep, width, tk) {
     let rows;
     let avg = null;
@@ -352,15 +366,19 @@
     if (avg != null) {
       marks.push(Plot.text([avg], { x: (d) => d, frameAnchor: "top", dy: -12, text: () => `${T.germanyAvg}: ${fmt(avg, spec.unit)}`, fill: tk.ink, fontSize: 11 }));
     }
+    // Room for the widest value label past the longest bar.
+    const marginRight = Math.max(64, d3.max(rows, (d) => textWidth(valueLabel(d), 11)) + 14);
+    const tickFormat = parts ? (d) => fmt(d, "%") : axisFormat(spec.unit);
+    const xDomain = d3.scaleLinear().domain(dots ? [Math.min(minV, avg ?? minV) - (maxV - minV) * 0.15, maxV] : [Math.min(0, minV), maxV]).nice().domain();
+    const ticks = ticksThatFit(xDomain, [marginLeft, width - marginRight], Math.max(2, Math.floor((width - marginLeft) / 90)), tickFormat);
     const plot = Plot.plot({
       width,
       height,
       marginLeft,
-      // Room for the widest value label past the longest bar.
-      marginRight: Math.max(64, d3.max(rows, (d) => textWidth(valueLabel(d), 11)) + 14),
+      marginRight,
       marginTop: avg != null ? 26 : 10,
       style: { background: "transparent", color: tk.muted, fontSize: "12px", fontFamily: "inherit" },
-      x: { label: null, axis: "bottom", tickFormat: parts ? (d) => fmt(d, "%") : axisFormat(spec.unit), domain: dots ? [Math.min(minV, avg ?? minV) - (maxV - minV) * 0.15, maxV] : [Math.min(0, minV), maxV], nice: true, ticks: Math.max(2, Math.floor((width - marginLeft) / 90)) },
+      x: { label: null, axis: "bottom", tickFormat, domain: xDomain, ticks },
       y: { label: null, domain: rows.map((d) => d.name), axis: null },
       marks,
     });
