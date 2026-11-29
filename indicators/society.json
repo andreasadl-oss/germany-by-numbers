@@ -417,25 +417,29 @@
     {
       "id": "house-prices",
       "title": {
-        "de": "Wohnimmobilien sind seit 2010 viel teurer geworden – trotz des Rückgangs nach 2022",
-        "en": "House prices have risen steeply since 2010, despite a dip after 2022"
+        "de": "Wohnimmobilien sind auch nach Abzug der Inflation teurer als 2010 – seit 2022 haben sie real aber deutlich an Wert verloren",
+        "en": "Even after inflation, homes cost more than in 2010 – but in real terms they have fallen clearly since 2022"
       },
       "subtitle": {
-        "de": "Häuserpreisindex für alle Wohnimmobilien, 2015 = 100, nicht inflationsbereinigt, Deutschland, seit 2005.",
-        "en": "House price index for all dwellings, 2015 = 100, not adjusted for inflation, Germany, since 2005."
+        "de": "Häuserpreisindex für alle Wohnimmobilien in Deutschland, 2015 = 100, seit 2005: nominal und inflationsbereinigt, also geteilt durch den Harmonisierten Verbraucherpreisindex (HVPI, 2015 = 100).",
+        "en": "House price index for all dwellings in Germany, 2015 = 100, since 2005: nominal and adjusted for inflation, that is divided by the Harmonised Index of Consumer Prices (HICP, 2015 = 100)."
       },
       "unit": "Index",
       "chart": "line",
       "series": {
         "TOTAL": {
-          "de": "Alle Wohnimmobilien",
-          "en": "All dwellings"
+          "de": "Nominal",
+          "en": "Nominal"
+        },
+        "TOTAL_REAL": {
+          "de": "Inflationsbereinigt",
+          "en": "Adjusted for inflation"
         }
       },
       "source": {
         "name": {
-          "de": "Eurostat (prc_hpi_a), auf Basis von Destatis",
-          "en": "Eurostat (prc_hpi_a), based on Destatis"
+          "de": "Eurostat (prc_hpi_a, prc_hicp_aind), auf Basis von Destatis",
+          "en": "Eurostat (prc_hpi_a, prc_hicp_aind), based on Destatis"
         },
         "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_a/default/table",
         "license": "CC BY 4.0"
@@ -449,7 +453,17 @@
         "series_dim": "purchase",
         "series_values": [
           "TOTAL"
-        ]
+        ],
+        "deflate": {
+          "dataset": "prc_hicp_aind",
+          "filters": {
+            "unit": "INX_A_AVG"
+          },
+          "series_dim": "coicop",
+          "series_values": [
+            "CP00"
+          ]
+        }
       }
     }
   ]

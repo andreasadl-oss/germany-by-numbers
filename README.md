@@ -91,6 +91,16 @@ always start at zero and ignore the field. Stacked shares in % run to 100 only
 when the series add up to about 100 % (a yearly total of at least 95 %);
 otherwise the axis ends at the first tick above the largest total.
 
+To show a Eurostat series adjusted for inflation as well, add a `deflate` query
+for a price index with the same base year to the indicator's `fetch`:
+
+```json
+"deflate": { "dataset": "prc_hicp_aind", "filters": { "unit": "INX_A_AVG" }, "series_dim": "coicop", "series_values": ["CP00"] }
+```
+
+The pipeline then writes each series a second time as `<series>_REAL`: the
+value divided by that year's index, times 100. Name it in `series` to chart it.
+
 On a phone, a bar chart wraps long category names. A word too long for its
 line breaks where its series label marks a soft hyphen (`\u00ad`), between the
 parts of a compound: `"Behandlungs\u00adkomplikationen"`. Readers never see the

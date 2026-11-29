@@ -148,7 +148,20 @@ def fetch_eurostat(ind: dict) -> list[tuple]:
             if n > 1 and d not in ("time", "geo", spec["series_dim"])
         ]
         raise RuntimeError(f"ambiguous result: several values per year; filter these dimensions: {open_dims}")
+    if "deflate" in spec:
+        rows += deflated(rows, spec["deflate"])
     return rows
+
+
+def deflated(rows: list[tuple], price_query: dict) -> list[tuple]:
+    """Each series again, adjusted for inflation, as "<series>_REAL".
+
+    price_query is a Eurostat query for one price index with the same base year
+    as the series (e.g. HICP, 2015 = 100); each value is divided by that year's
+    index and multiplied by 100. Years without a price index are left out.
+    """
+    index = {(y, g): v for y, g, _, v in fetch_eurostat({"fetch": price_query})}
+    return [(y, g, f"{s}_REAL", v / index[(y, g)] * 100) for y, g, s, v in rows if (y, g) in index]
 
 
 def eurostat_error(url: str) -> str:

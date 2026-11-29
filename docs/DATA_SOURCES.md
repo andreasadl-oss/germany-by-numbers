@@ -68,7 +68,7 @@ titles (DE/EN), chart type, source and fetch specification.
 | Society | Life expectancy by Land | Eurostat `demo_r_mlifexp` | Länder | ✅ |
 | Society | Causes of death | Destatis `23211-0001` | DE | 🟡 |
 | Society | At-risk-of-poverty rate | Eurostat `ilc_li02` | DE | ✅ |
-| Society | House prices | Eurostat `prc_hpi_a` | DE | ✅ |
+| Society | House prices, nominal and adjusted for inflation | Eurostat `prc_hpi_a`, divided by HICP `prc_hicp_aind` | DE | ✅ |
 | Energy | Electricity generation by source | OWID energy-data | DE | ✅ |
 | Energy | Renewable share of electricity | OWID energy-data | DE | ✅ |
 | Energy | Primary energy by source | OWID energy-data | DE | ✅ |
