@@ -47,14 +47,15 @@ def main(argv: list[str]) -> None:
     years = None
     if "--years" in argv:
         i = argv.index("--years")
-        value = argv[i + 1] if i + 1 < len(argv) else ""
-        try:
-            years = parse_years(value)
-        except ValueError:
-            print(f"--years {value!r}: expected FROM-TO with FROM <= TO, e.g. 2004-2007, or one year",
-                  file=sys.stderr)
-            sys.exit(2)
+        value = argv[i + 1] if i + 1 < len(argv) else None
         argv = argv[:i] + argv[i + 2:]
+        if value is None or "--years" in argv:
+            usage_error("--years needs one value, given once")
+        if value.strip():  # a blank workflow input means no range
+            try:
+                years = parse_years(value)
+            except ValueError:
+                usage_error(f"--years {value!r}: expected FROM-TO with FROM <= TO, e.g. 2004-2007, or one year")
 
     has = [k for k in ("DESTATIS_TOKEN", "DESTATIS_USER", "DESTATIS_PASSWORD") if os.environ.get(k)]
     print("credentials present:", has or "none")
@@ -79,7 +80,8 @@ def main(argv: list[str]) -> None:
 
     for code in tables:
         print(f"\n=== tablefile {code} (ffcsv)")
-        extra = {"startyear": str(years[0]), "endyear": str(years[1])} if years else {}
+        # Only startyear, as pipeline/fetch.py asks, so the rows are the ones it reads.
+        extra = {"startyear": str(years[0])} if years else {}
         raw = call("data/tablefile", name=code, area="all", compress="false", format="ffcsv", **extra)
         if raw[:2] == b"PK":  # GENESIS answers with a zip even when compress=false
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -97,37 +99,54 @@ def main(argv: list[str]) -> None:
                 if 1 < len(vals) <= 80 or col.endswith("_label") or "label" in col:
                     print(f"  column {col}: {len(vals)} values: {vals[:80]}")
         if years:
-            print(f"\n  rows for {years[0]}-{years[1]}:")
-            for line in rows_in_years(text, years):
+            lines, reason = rows_in_years(text, years)
+            print(f"\n  rows for {years[0]}-{years[1]}:" + (f" none ({reason})" if reason else ""))
+            for line in lines:
                 print("  ", line)
+
+
+def usage_error(message: str) -> None:
+    print(message, file=sys.stderr)
+    sys.exit(2)
 
 
 def parse_years(arg: str) -> tuple[int, int]:
     """'2004-2007' -> (2004, 2007); '2006' -> (2006, 2006). ValueError otherwise."""
-    first, _, last = arg.partition("-")
-    first = int(first)
-    last = int(last) if last.strip() else first
+    parts = [p.strip() for p in arg.split("-")]
+    if len(parts) > 2 or not all(len(p) == 4 and p.isascii() and p.isdigit() for p in parts):
+        raise ValueError(arg)
+    first, last = int(parts[0]), int(parts[-1])
     if first > last:
         raise ValueError(arg)
     return first, last
 
 
-def rows_in_years(text: str, years: tuple[int, int]) -> list[str]:
-    """The ffcsv lines whose "time" column is a year in the range, unshortened."""
+def rows_in_years(text: str, years: tuple[int, int]) -> tuple[list[str], str | None]:
+    """The ffcsv lines whose "time" starts with a year in the range, unshortened.
+
+    Returns (lines, None), or ([], why nothing matched) so an empty result is
+    never mistaken for a table with no data in those years.
+    """
     lines = text.splitlines()
     if not lines:
-        return []
+        return [], "empty response"
     head = next(csv.reader([lines[0]], delimiter=";"))
     if "time" not in head:
-        return []
+        return [], "no time column"
     col = head.index("time")
-    out = []
+    out, skipped = [], []
     for line in lines[1:]:
         cells = next(csv.reader([line], delimiter=";"), [])
         t = cells[col] if col < len(cells) else ""
-        if t.isdigit() and years[0] <= int(t) <= years[1]:
+        if not (t[:4].isascii() and t[:4].isdigit()):
+            skipped.append(t)
+        elif years[0] <= int(t[:4]) <= years[1]:
             out.append(line)
-    return out
+    if out:
+        return out, None
+    if skipped:
+        return [], f"{len(skipped)} rows skipped, time not a year (e.g. {skipped[0]!r})"
+    return [], f"no rows in {years[0]}-{years[1]}"
 
 if __name__ == "__main__":
     main(sys.argv[1:])
