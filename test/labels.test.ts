@@ -207,6 +207,20 @@ describe("chart labels on the real site", () => {
       }));
   }
 
+  // A Land's short form stays on one line on every phone, also where the label
+  // column is capped for long category names: font metrics differ between
+  // machines, so the check runs below 390 px, where a cramped column shows first.
+  for (const lang of LANGS) {
+    for (const width of [320, 360]) {
+      test(`the phone chart keeps a Land's short form on one line (${lang}, ${width} px)`, () =>
+        withPage(browser, `${site.url}${lang}/chart/${TURNOUT_BY_LAND}/`, width, async (page) => {
+          const mv = (await barLabels(page)).find((l) => l.text.startsWith("Meckl"));
+          assert.ok(mv, "there is a Mecklenburg-Vorpommern label");
+          assert.deepEqual(mv.lines.length ? mv.lines : [mv.text], [MV_SHORT[lang]]);
+        }));
+    }
+  }
+
   for (const lang of LANGS) {
     test(`tooltip and table show the full Land name where the phone chart shortens it (${lang})`, () =>
       withPage(browser, `${site.url}${lang}/chart/${TURNOUT_BY_LAND}/`, WIDTHS.phone, async (page) => {
