@@ -1,4 +1,4 @@
-// The globals the chart script (site/assets/chart.js) reads: the vendored d3 and
+// The globals the chart script (site/assets/chart.ts) reads: the vendored d3 and
 // Observable Plot, and what the site generator writes into each page before it.
 import type * as D3 from "d3";
 import type * as ObservablePlot from "@observablehq/plot";

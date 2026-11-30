@@ -15,8 +15,8 @@ JavaScript; the points below describe where the migration ends up:
 - **The compiler only checks.** `npm run typecheck` runs `tsc` with no emit, in
   strict mode. CI runs it after `npm ci` and before the build and browser tests.
 - **The chart script stays one classic script.** The browser keeps loading
-  `assets/chart.js` beside the vendored d3 and Plot files. The site generator will
-  produce it from its TypeScript source with Node's built-in
+  `assets/chart.js` beside the vendored d3 and Plot files. The site generator
+  produces it from its TypeScript source with Node's built-in
   `stripTypeScriptTypes` (from `node:module`), so the build needs no runtime
   dependency. Because the script is stripped, not bundled, it may only use
   type-only imports. `stripTypeScriptTypes` is marked experimental in Node 22; if
