@@ -48,7 +48,7 @@ export const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0
  *  @param {{ indicators?: string, data?: string }} [opts] */
 export async function buildSite({ indicators, data } = {}) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "gbn-site-"));
-  const args = [path.join(ROOT, "site/build.mjs"), "--out", out];
+  const args = [path.join(ROOT, "site/build.ts"), "--out", out];
   if (indicators) args.push("--indicators", indicators);
   if (data) args.push("--data", data);
   try {

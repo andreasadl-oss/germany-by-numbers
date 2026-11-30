@@ -57,7 +57,7 @@ embedded in another page. Sources and licences:
 indicators/*.json   what to show: titles (DE/EN), chart type, source, how to fetch it
 pipeline/fetch.py   downloads each indicator from its official source → data/<id>.csv
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
-site/build.mjs      generates the static site → dist/  (no framework)
+site/build.ts       generates the static site → dist/  (no framework)
 site/assets/        chart rendering (Observable Plot), styles
 test/               browser tests (Playwright + node:test); test_*.py: Destatis probe (unittest)
 docs/DATA_SOURCES.md  which source is used for what, licences, status, roadmap
@@ -172,7 +172,7 @@ source answers, since no reader sees that step directly.
 They live in `test/`; `test/harness.mjs` has the helpers (`buildSite`, `serve`,
 `open`), and `test/fixtures/` holds small indicator definitions and data for
 cases the real data can't show. To build from other locations yourself:
-`node site/build.mjs --indicators <dir> --data <dir> --out <dir>`.
+`node site/build.ts --indicators <dir> --data <dir> --out <dir>`.
 
 If Playwright's own Chromium isn't installed, the tests fall back to a shared one
 at `$PLAYWRIGHT_BROWSERS_PATH/chromium` (as in cloud sessions), which may be built
