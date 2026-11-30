@@ -59,6 +59,8 @@ jobs:
           git push
 
       - run: npm ci
+      # Cheap, so it runs first: a type error stops the run before the browser tests.
+      - run: npm run typecheck
       - run: npm run build
       - name: Browser tests
         run: |

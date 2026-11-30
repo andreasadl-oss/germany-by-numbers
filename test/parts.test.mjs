@@ -3,16 +3,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { buildSite, fixture, launch, LANGS, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
+/** @import { Browser, Page } from "playwright" */
+/** @import { Lang } from "../site/types.ts" */
+/** @import { Site } from "./harness.mjs" */
 
 // Bar charts whose bars are the parts of one whole: a reader can check the
 // title against the chart without doing arithmetic.
 
-/** The value label drawn at the end of each bar, top to bottom. */
+/** The value label drawn at the end of each bar, top to bottom.
+ *  @param {Page} page */
 async function barValueLabels(page) {
   return page.locator('figure[data-chart] .plot svg [aria-label="text"] text').allTextContents();
 }
 
-/** An indicator's values in its latest year, from its data file: { series: value }. */
+/** An indicator's values in its latest year, from its data file: { series: value }.
+ *  @param {string} id */
 function latestValues(id) {
   const rows = fs.readFileSync(path.join(ROOT, "data", `${id}.csv`), "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
   const last = Math.max(...rows.map((r) => Number(r[0])));
@@ -21,22 +26,26 @@ function latestValues(id) {
 
 /** Where each bar ends, read off the chart's x-axis: the value under its right
  *  edge, top to bottom, interpolated between the first and last tick label;
- *  null when the axis has fewer than two tick labels. */
+ *  null when the axis has fewer than two tick labels.
+ *  @param {Page} page
+ *  @param {Lang} lang */
 async function barEnds(page, lang) {
   const { ticks, bars } = await page.locator("figure[data-chart] .plot svg").first().evaluate((svg) => ({
     ticks: Array.from(svg.querySelectorAll('[aria-label="x-axis tick label"] text'), (t) => {
       const b = t.getBoundingClientRect();
-      return { text: t.textContent, x: (b.left + b.right) / 2 };
+      return { text: t.textContent ?? "", x: (b.left + b.right) / 2 };
     }),
     bars: Array.from(svg.querySelectorAll('[aria-label="bar"] rect'), (r) => r.getBoundingClientRect()).sort((a, b) => a.top - b.top).map((b) => b.right),
   }));
   if (ticks.length < 2) return null;
-  const [a, b] = [ticks[0], ticks.at(-1)];
+  const [a, b] = [ticks[0], ticks[ticks.length - 1]];
   const [va, vb] = [readNumber(a.text, lang), readNumber(b.text, lang)];
   return bars.map((x) => va + ((x - a.x) / (b.x - a.x)) * (vb - va));
 }
 
+/** @type {Browser} */
 let browser;
+/** @type {Site} */
 let site;
 before(async () => { [browser, site] = await Promise.all([launch(), servedSite()]); });
 after(async () => { await Promise.all([browser?.close(), site?.close()]); });
