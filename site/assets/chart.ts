@@ -412,7 +412,11 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     // narrow chart shows on one line.
     const units = (d: Row & { name: string }) => (isLand(d.geo) ? [landShort(d.geo)] : d.name.split(/\s+|(?<=-)/));
     const longestWord = (d3.max(rows, (d) => d3.max(units(d), (w) => textWidth(w))) as number);
-    const marginLeft = Math.min(Math.round(width * (narrow ? 0.42 : 0.55)), Math.max(narrow ? Math.round(width * 0.42) : 230, longestWord + 12));
+    // A Land's short form is never hyphenated, so on a narrow chart the column
+    // may still grow past 42 % (up to 55 %) to keep it on one line.
+    const longestLand = d3.max(rows, (d) => (isLand(d.geo) ? textWidth(landShort(d.geo)) : 0)) ?? 0;
+    const cap = narrow ? Math.max(Math.round(width * 0.42), Math.min(Math.round(width * 0.55), longestLand + 12)) : Math.round(width * 0.55);
+    const marginLeft = Math.min(cap, Math.max(narrow ? Math.round(width * 0.42) : 230, longestWord + 12));
     // Each row's label fits the label column (the margin less the tick padding and
     // a little air): full name, a Land's short form, or wrapped onto more lines.
     const label = new Map(rows.map((d) => [d.name, fitLabel(d.name, d.geo, marginLeft - 12, prep.marked[d.name])]));
