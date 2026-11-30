@@ -1,20 +1,20 @@
 <p align="center">
-  <a href="https://andreasadl-oss.github.io/germany-by-numbers/">
+  <a href="https://deutschland-nach-zahlen.de/">
     <img src="docs/images/banner.svg" alt="Germany by Numbers / Deutschland nach Zahlen" width="100%">
   </a>
 </p>
 
 <h3 align="center">
-  👉 <a href="https://andreasadl-oss.github.io/germany-by-numbers/">andreasadl-oss.github.io/germany-by-numbers</a> 👈
+  👉 <a href="https://deutschland-nach-zahlen.de/">deutschland-nach-zahlen.de</a> 👈
 </h3>
 
 <p align="center">
-  <a href="https://andreasadl-oss.github.io/germany-by-numbers/en/">🇬🇧 English</a> ·
-  <a href="https://andreasadl-oss.github.io/germany-by-numbers/de/">🇩🇪 Deutsch</a>
+  <a href="https://deutschland-nach-zahlen.de/en/">🇬🇧 English</a> ·
+  <a href="https://deutschland-nach-zahlen.de/de/">🇩🇪 Deutsch</a>
 </p>
 
 <p align="center">
-  <a href="https://andreasadl-oss.github.io/germany-by-numbers/"><img alt="Website" src="https://img.shields.io/badge/website-live-1baf7a?style=for-the-badge&logo=githubpages&logoColor=white"></a>
+  <a href="https://deutschland-nach-zahlen.de/"><img alt="Website" src="https://img.shields.io/badge/website-live-1baf7a?style=for-the-badge&logo=githubpages&logoColor=white"></a>
   <a href="https://github.com/andreasadl-oss/germany-by-numbers/actions/workflows/site.yml"><img alt="Data refresh" src="https://img.shields.io/github/actions/workflow/status/andreasadl-oss/germany-by-numbers/site.yml?branch=main&style=for-the-badge&label=weekly%20data%20refresh&color=2a78d6"></a>
   <a href="https://creativecommons.org/licenses/by/4.0/"><img alt="Charts: CC BY 4.0" src="https://img.shields.io/badge/charts-CC%20BY%204.0-eda100?style=for-the-badge"></a>
   <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/code-MIT-6250d6?style=for-the-badge"></a>
@@ -26,15 +26,15 @@ education, for Germany as a whole and for the 16 Länder. The site is in
 German and English, and every number comes straight from an official source.
 
 <p align="center">
-  <a href="https://andreasadl-oss.github.io/germany-by-numbers/en/energy/">
+  <a href="https://deutschland-nach-zahlen.de/en/energy/">
     <img src="docs/images/electricity-mix.png" alt="Chart: more wind and solar power, less coal and no more nuclear" width="100%">
   </a>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><a href="https://andreasadl-oss.github.io/germany-by-numbers/en/public-life/"><img src="docs/images/bundestag-second-votes.png" alt="Chart: CDU/CSU and SPD win a much smaller combined share of the vote than in the 1990s"></a></td>
-    <td width="50%"><a href="https://andreasadl-oss.github.io/germany-by-numbers/en/society/"><img src="docs/images/life-expectancy.png" alt="Chart: life expectancy has risen markedly since 1991, but has barely improved since around 2010"></a></td>
+    <td width="50%"><a href="https://deutschland-nach-zahlen.de/en/public-life/"><img src="docs/images/bundestag-second-votes.png" alt="Chart: CDU/CSU and SPD win a much smaller combined share of the vote than in the 1990s"></a></td>
+    <td width="50%"><a href="https://deutschland-nach-zahlen.de/en/society/"><img src="docs/images/life-expectancy.png" alt="Chart: life expectancy has risen markedly since 1991, but has barely improved since around 2010"></a></td>
   </tr>
 </table>
 
@@ -42,14 +42,14 @@ German and English, and every number comes straight from an official source.
 
 | | Topic | Charts |
 |---|---|---|
-| 💶 | [Economy, tax & spending](https://andreasadl-oss.github.io/germany-by-numbers/en/economy/) | GDP, inflation, unemployment, public revenue, spending and debt |
-| 👪 | [People, health & society](https://andreasadl-oss.github.io/germany-by-numbers/en/society/) | Population, births and deaths, migration, life expectancy, causes of death, poverty risk, house prices |
-| ⚡ | [Energy & climate](https://andreasadl-oss.github.io/germany-by-numbers/en/energy/) | Electricity mix, renewables, energy use, CO₂ and greenhouse gases |
-| 🗳️ | [Elections, crime & education](https://andreasadl-oss.github.io/germany-by-numbers/en/public-life/) | Bundestag results and turnout, recorded crime, homicide, education |
+| 💶 | [Economy, tax & spending](https://deutschland-nach-zahlen.de/en/economy/) | GDP, inflation, unemployment, public revenue, spending and debt |
+| 👪 | [People, health & society](https://deutschland-nach-zahlen.de/en/society/) | Population, births and deaths, migration, life expectancy, causes of death, poverty risk, house prices |
+| ⚡ | [Energy & climate](https://deutschland-nach-zahlen.de/en/energy/) | Electricity mix, renewables, energy use, CO₂ and greenhouse gases |
+| 🗳️ | [Elections, crime & education](https://deutschland-nach-zahlen.de/en/public-life/) | Bundestag results and turnout, recorded crime, homicide, education |
 
 Every chart can be shown as a table and downloaded as PNG, SVG or CSV, or
 embedded in another page. Sources and licences:
-[data sources](https://andreasadl-oss.github.io/germany-by-numbers/en/sources/).
+[data sources](https://deutschland-nach-zahlen.de/en/sources/).
 
 ## 🛠️ How it works
 
@@ -191,7 +191,7 @@ python3 -m unittest discover -s test -p "test_*.py"
 
 `.github/workflows/site.yml` refreshes the data every Monday, commits any
 changes and deploys `dist/` to GitHub Pages at
-<https://andreasadl-oss.github.io/germany-by-numbers/>. You can also start it manually
+<https://deutschland-nach-zahlen.de/>. You can also start it manually
 from the Actions tab. To turn on GitHub Pages, go to repository **Settings → Pages →
 Source: GitHub Actions**.
 
