@@ -3,21 +3,29 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.mjs";
+/** @import { Browser, Page } from "playwright" */
+/** @import { PageKind, PlotSvg, Site } from "./harness.mjs" */
+/** @import { Lang } from "../site/types.ts" */
 
+/** @type {Browser} */
 let browser;
+/** @type {Site} */
 let site;
 before(async () => { [browser, site] = await Promise.all([launch(), servedSite()]); });
 after(async () => { await Promise.all([browser?.close(), site?.close()]); });
 
-/** The chart's table view as { columns, rows: { year: [numbers…] } }. */
+/** The chart's table view as { columns, rows: { year: [numbers…] } }.
+ *  @param {Page} page
+ *  @param {Lang} lang */
 async function table(page, lang) {
   await page.locator("figure [data-action=table]").click();
-  const cells = await page.locator("figure .table-view tr").evaluateAll((trs) => trs.map((tr) => Array.from(tr.cells, (c) => c.textContent.trim())));
-  const num = (s) => Number((lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")).replace("−", "-"));
+  const cells = await page.locator("figure .table-view tr").evaluateAll((trs) => trs.map((tr) => Array.from(/** @type {HTMLTableRowElement} */ (tr).cells, (c) => (c.textContent ?? "").trim())));
+  const num = (/** @type {string} */ s) => Number((lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")).replace("−", "-"));
   const [columns, ...body] = cells;
   return { columns, rows: Object.fromEntries(body.map(([year, ...vals]) => [year, vals.map(num)])) };
 }
 
+/** @param {(page: PageKind) => void} fn */
 const pages = (fn) => {
   for (const [name, width] of Object.entries(WIDTHS)) for (const lang of LANGS) fn({ name, width, lang });
 };
@@ -35,7 +43,7 @@ describe("house prices: nominal and adjusted for inflation", () => {
         const [nominal, real] = rows["2022"];
         assert.ok(real < nominal, `in 2022 the real index (${real}) is below the nominal one (${nominal})`);
         // The title: dearer than in 2010 even after inflation, but clearly down in real terms since 2022.
-        const latest = rows[Object.keys(rows).sort().at(-1)][1];
+        const latest = rows[Object.keys(rows).sort().reverse()[0]][1];
         assert.ok(latest > rows["2010"][1], `real index now (${latest}) above 2010 (${rows["2010"][1]})`);
         assert.ok(latest < rows["2022"][1] * 0.95, `real index now (${latest}) at least 5 % below 2022 (${rows["2022"][1]})`);
       })));
@@ -48,7 +56,7 @@ describe("population: why it grows", () => {
       withPage(browser, `${site.url}${lang}/chart/population/`, width, async (page) => {
         const link = page.locator("figure .see-also a");
         assert.equal(await link.count(), 1, "one link to a related chart");
-        assert.match(await link.getAttribute("href"), /\/chart\/population-change\/$/, "it links to the population-change chart");
+        assert.match(await link.getAttribute("href") ?? "", /\/chart\/population-change\/$/, "it links to the population-change chart");
         await link.click();
         await page.waitForURL(/\/chart\/population-change\/$/);
         await page.locator("figure .legend .item").first().waitFor();
@@ -80,11 +88,12 @@ describe("CO₂ per person: where the imports are", () => {
         const [territorial, consumption, gap] = rows["2010"];
         assert.ok(Math.abs(consumption - territorial - gap) < 0.11, `2010 (table values rounded to 0.1): net imports ${gap} = ${consumption} − ${territorial}`);
         await page.locator("figure [data-action=table]").click(); // back to the chart
-        const shaded = await page.locator("figure .plot svg").first().evaluate((svg, [lo, hi]) => {
+        const shaded = await page.locator("figure .plot svg").first().evaluate((el, [lo, hi]) => {
+          const svg = /** @type {PlotSvg} */ (el);
           const x = svg.scale("x").apply(2010);
           const y = svg.scale("y");
           const box = svg.getBoundingClientRect();
-          const bandAt = (py) => document.elementsFromPoint(box.left + x, box.top + py).some((el) => el.closest('g[aria-label="area"]'));
+          const bandAt = (/** @type {number} */ py) => document.elementsFromPoint(box.left + x, box.top + py).some((el) => el.closest('g[aria-label="area"]'));
           return { inside: bandAt((y.apply(lo) + y.apply(hi)) / 2), above: bandAt(y.apply(hi) - 4), below: bandAt(y.apply(lo) + 4) };
         }, [territorial, consumption]);
         assert.deepEqual(shaded, { inside: true, above: false, below: false });
@@ -96,7 +105,7 @@ describe("CO₂ per person: where the imports are", () => {
         const gap = (await table(page, lang)).rows["2010"][2];
         await page.locator("figure [data-action=table]").click(); // back to the chart
         const svg = page.locator("figure .plot svg").first();
-        const x = await svg.evaluate((el) => el.scale("x").apply(2010));
+        const x = await svg.evaluate((el) => /** @type {PlotSvg} */ (el).scale("x").apply(2010));
         await svg.hover({ position: { x, y: 60 } });
         const tip = await page.locator("figure .tooltip").innerText();
         assert.match(tip, /2010/);

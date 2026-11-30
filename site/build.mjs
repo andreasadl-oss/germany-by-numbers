@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+/** @import { BarLength, Baseline, BuiltIndicator, BuiltTopicFile, ChartSpec, Lang, Labels, Note, NoteKind, Status } from "./types.ts" */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { values: opts } = parseArgs({
@@ -15,15 +16,20 @@ const { values: opts } = parseArgs({
 const INDICATORS = path.resolve(opts.indicators ?? path.join(ROOT, "indicators"));
 const DATA = path.resolve(opts.data ?? path.join(ROOT, "data"));
 const DIST = path.resolve(opts.out ?? path.join(ROOT, "dist"));
-const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
-const read = (p) => readJson(path.join(ROOT, p));
+const readJson = (/** @type {string} */ file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const read = (/** @type {string} */ p) => readJson(path.join(ROOT, p));
 
 const config = read("site/config.json");
+/** @type {Record<Lang, Labels>} */
 const i18n = read("site/i18n.json");
 const statusFile = path.join(DATA, "_status.json");
+/** @type {Status} */
 const status = fs.existsSync(statusFile) ? readJson(statusFile) : {};
+/** @type {Lang[]} */
 const LANGS = ["de", "en"];
 
+// The indicators gain the fields of a BuiltIndicator just below.
+/** @type {BuiltTopicFile[]} */
 const topics = fs
   .readdirSync(INDICATORS)
   .filter((f) => f.endsWith(".json"))
@@ -41,9 +47,11 @@ for (const t of topics) {
 // ---------------------------------------------------------------- notes
 // A note marks a year (or year range) on an indicator: { year, to_year?, kind, text: { de, en } }.
 // Every note is checked here so a broken one never reaches the site.
+/** @type {NoteKind[]} */
 const NOTE_KINDS = ["break", "event", "data"];
 const TIME_CHARTS = ["line", "area", "bar-time"]; // charts with a year axis to mark
 
+/** @param {BuiltIndicator} ind */
 function dataYears(ind) {
   const file = path.join(DATA, `${ind.id}.csv`);
   if (!fs.existsSync(file)) return null;
@@ -51,7 +59,9 @@ function dataYears(ind) {
   return [Math.min(...years), Math.max(...years)];
 }
 
+/** @param {BuiltIndicator} ind */
 function noteErrors(ind) {
+  /** @type {string[]} */
   const errors = [];
   const span = ind.notes?.length ? dataYears(ind) : null;
   if (ind.notes?.length && !TIME_CHARTS.includes(ind.chart)) {
@@ -59,36 +69,39 @@ function noteErrors(ind) {
   }
   (ind.notes ?? []).forEach((note, i) => {
     const where = `Indicator "${ind.id}", note ${i + 1}${note.year != null ? ` (${note.year})` : ""}`;
-    const fail = (msg) => errors.push(`${where}: ${msg}`);
+    const fail = (/** @type {string} */ msg) => errors.push(`${where}: ${msg}`);
     for (const lang of LANGS) {
       if (typeof note.text?.[lang] !== "string" || !note.text[lang].trim()) fail(`text.${lang} is missing`);
     }
     if (!NOTE_KINDS.includes(note.kind)) fail(`kind "${note.kind}" is not one of ${NOTE_KINDS.join(", ")}`);
     if (!span) return fail("the indicator has no data, so the note's year can't be checked");
     const [first, last] = span;
-    const checkYear = (key) => {
+    const checkYear = (/** @type {"year" | "to_year"} */ key) => {
       const y = note[key];
-      if (!Number.isInteger(y)) fail(`${key} must be a whole year`);
+      if (y === undefined || !Number.isInteger(y)) fail(`${key} must be a whole year`);
       else if (y < first || y > last) fail(`${key} ${y} is outside the data years ${first}–${last}`);
     };
     checkYear("year");
     if (note.to_year !== undefined) checkYear("to_year");
-    if (Number.isInteger(note.to_year) && note.to_year <= note.year) fail(`to_year ${note.to_year} must be after year ${note.year}`);
+    if (note.to_year !== undefined && Number.isInteger(note.to_year) && note.to_year <= note.year) fail(`to_year ${note.to_year} must be after year ${note.year}`);
   });
   return errors;
 }
 
 // Notes in year order; the chart's numbered labels and the notes list share this order.
-const sortedNotes = (ind) => [...(ind.notes ?? [])].sort((a, b) => a.year - b.year || (a.to_year ?? a.year) - (b.to_year ?? b.year));
+const sortedNotes = (/** @type {BuiltIndicator} */ ind) => [...(ind.notes ?? [])].sort((a, b) => a.year - b.year || (a.to_year ?? a.year) - (b.to_year ?? b.year));
 // A note as the page shows it: { when: "2001–2003", kind: "Break in series", text }.
+/** @type {Record<Note["kind"], keyof Labels>} */
 const NOTE_LABELS = { break: "noteBreak", event: "noteEvent", data: "noteData" };
-const noteForPage = (n, lang) => ({
+const noteForPage = (/** @type {Note} */ n, /** @type {Lang} */ lang) => ({
   when: n.to_year ? `${n.year}–${n.to_year}` : String(n.year),
   kind: i18n[lang][NOTE_LABELS[n.kind]],
   text: n.text[lang],
 });
 
 // Stop the build, listing every problem, if there are any.
+/** @param {string[]} problems
+ *  @param {string} what */
 function stopOn(problems, what) {
   if (!problems.length) return;
   console.error(`Build stopped: ${problems.length} ${what}\n${problems.map((e) => `  - ${e}`).join("\n")}`);
@@ -99,6 +112,7 @@ stopOn(topics.flatMap((t) => t.indicators.flatMap(noteErrors)), "broken note(s)"
 
 // ---------------------------------------------------------------- baseline
 // Where a line or bar-time chart's y-axis starts: at zero (the default) or zoomed to the data.
+/** @type {Baseline[]} */
 const BASELINES = ["zero", "data"];
 const baselineProblems = topics.flatMap((t) => t.indicators)
   .filter((ind) => ind.baseline !== undefined && !BASELINES.includes(ind.baseline))
@@ -108,12 +122,15 @@ stopOn(baselineProblems, "unknown baseline(s)");
 // ---------------------------------------------------------------- band
 // A line chart may shade the gap between two of its series and name it:
 // "band": { "from": "<series>", "to": "<series>", "label": { "de", "en" } }; the gap is to − from.
-const bandProblems = topics.flatMap((t) => t.indicators).filter((ind) => ind.band).flatMap((ind) => {
-  const fail = (msg) => `Indicator "${ind.id}": band ${msg}`;
+const bandProblems = topics.flatMap((t) => t.indicators).flatMap((ind) => {
+  const band = ind.band;
+  if (!band) return [];
+  const fail = (/** @type {string} */ msg) => `Indicator "${ind.id}": band ${msg}`;
+  /** @type {string[]} */
   const out = [];
   if (ind.chart !== "line") out.push(fail(`needs a line chart, not ${ind.chart}`));
-  for (const end of ["from", "to"]) if (!(ind.band[end] in ind.series)) out.push(fail(`${end} "${ind.band[end]}" is not one of its series`));
-  for (const lang of LANGS) if (typeof ind.band.label?.[lang] !== "string" || !ind.band.label[lang].trim()) out.push(fail(`label.${lang} is missing`));
+  for (const end of /** @type {const} */ (["from", "to"])) if (!(band[end] in ind.series)) out.push(fail(`${end} "${band[end]}" is not one of its series`));
+  for (const lang of LANGS) if (typeof band.label?.[lang] !== "string" || !band.label[lang].trim()) out.push(fail(`label.${lang} is missing`));
   return out;
 });
 stopOn(bandProblems, "broken band(s)");
@@ -130,10 +147,13 @@ stopOn(seeAlsoProblems, "broken see_also link(s)");
 // ---------------------------------------------------------------- bar length
 // What a bar-latest chart's bars show: each series' value (the default), or its
 // share of the whole when the series are the parts of one whole (they add up to it).
+/** @type {BarLength[]} */
 const BAR_LENGTHS = ["value", "share"];
+/** @param {BuiltIndicator} ind
+ *  @returns {string[]} */
 function barLengthErrors(ind) {
   if (ind.bar_length === undefined) return [];
-  const fail = (msg) => [`Indicator "${ind.id}": ${msg}`];
+  const fail = (/** @type {string} */ msg) => [`Indicator "${ind.id}": ${msg}`];
   if (!BAR_LENGTHS.includes(ind.bar_length)) return fail(`bar_length "${ind.bar_length}" is not one of ${BAR_LENGTHS.join(", ")}`);
   if (ind.chart !== "bar-latest") return fail(`a ${ind.chart} chart has no bars of the latest year, so it can't set bar_length`);
   if (ind.bar_length === "share" && ind.geo === "laender") return fail("bars by Land compare the Länder, they aren't parts of one whole, so they can't show shares");
@@ -149,11 +169,15 @@ function barLengthErrors(ind) {
 }
 stopOn(topics.flatMap((t) => t.indicators.flatMap(barLengthErrors)), "bad bar length(s)");
 
-const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+/** @type {Record<string, string>} */
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = (/** @type {unknown} */ s) => String(s).replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
 // ---------------------------------------------------------------- layout
 
+/** A whole page. `rel` is the path from the page to the site root; `altPath` the
+ *  page's path in the other language; `chartsJson` the charts it draws, if any.
+ *  @param {{ lang: Lang, rel: string, title?: string, description?: string, body: string, altPath: string, chartsJson?: ChartSpec[] }} opts */
 function page({ lang, rel, title, description, body, altPath, chartsJson }) {
   const t = i18n[lang];
   const name = config.name[lang];
@@ -200,8 +224,11 @@ ${chartsJson ? `<script>window.__CHARTS__=${JSON.stringify(chartsJson).replace(/
 }
 
 // Data the browser needs to draw a chart (only the current language).
-const srcName = (ind, lang) => (typeof ind.source.name === "object" ? ind.source.name[lang] : ind.source.name);
+const srcName = (/** @type {BuiltIndicator} */ ind, /** @type {Lang} */ lang) => (typeof ind.source.name === "object" ? ind.source.name[lang] : ind.source.name);
 
+/** @param {BuiltIndicator} ind
+ *  @param {Lang} lang
+ *  @returns {ChartSpec} */
 function chartSpec(ind, lang) {
   const series = Object.fromEntries(Object.entries(ind.series).map(([k, v]) => [k, v[lang]]));
   return {
@@ -223,6 +250,8 @@ function chartSpec(ind, lang) {
 }
 
 // The accessible version of the chart's note markers: plain page text, numbered like the labels.
+/** @param {BuiltIndicator} ind
+ *  @param {Lang} lang */
 function notesList(ind, lang) {
   const notes = sortedNotes(ind);
   if (!notes.length) return "";
@@ -237,12 +266,18 @@ function notesList(ind, lang) {
   </section>`;
 }
 
+/** @param {BuiltIndicator} ind
+ *  @param {Lang} lang
+ *  @param {string} rel */
 function seeAlso(ind, lang, rel) {
   if (!ind.see_also?.length) return "";
-  const links = ind.see_also.map((id) => `<a href="${rel}${lang}/chart/${id}/">${esc(byId.get(id).title[lang])}</a>`);
+  const links = ind.see_also.map((id) => `<a href="${rel}${lang}/chart/${id}/">${esc(/** @type {BuiltIndicator} */ (byId.get(id)).title[lang])}</a>`);
   return `<p class="see-also">${i18n[lang].seeAlso}: ${links.join(" · ")}</p>`;
 }
 
+/** @param {BuiltIndicator} ind
+ *  @param {Lang} lang
+ *  @param {string} rel */
 function chartCard(ind, lang, rel, { compact = false } = {}) {
   const t = i18n[lang];
   const href = `${rel}${lang}/chart/${ind.id}/`;
@@ -271,12 +306,15 @@ function chartCard(ind, lang, rel, { compact = false } = {}) {
 
 // ---------------------------------------------------------------- pages
 
+/** @param {string} rel
+ *  @param {string} html */
 function write(rel, html) {
   const file = path.join(DIST, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, html);
 }
 
+/** @param {Lang} lang */
 function home(lang) {
   const rel = "../";
   const t = i18n[lang];
@@ -306,6 +344,8 @@ ${featured.map((ind) => chartCard(ind, lang, rel, { compact: true })).join("\n")
   write(`${lang}/index.html`, page({ lang, rel, body, altPath: "", chartsJson: featured.map((i) => chartSpec(i, lang)) }));
 }
 
+/** @param {BuiltTopicFile} tp
+ *  @param {Lang} lang */
 function topicPage(tp, lang) {
   const rel = "../../";
   const ready = tp.indicators.filter((i) => i.hasData);
@@ -324,6 +364,9 @@ ${ready.map((ind) => chartCard(ind, lang, rel)).join("\n")}
   );
 }
 
+/** @param {BuiltIndicator} ind
+ *  @param {BuiltTopicFile} tp
+ *  @param {Lang} lang */
 function singleChart(ind, tp, lang) {
   const rel = "../../../";
   const body = `
@@ -337,6 +380,7 @@ ${chartCard(ind, lang, rel)}
   );
 }
 
+/** @param {Lang} lang */
 function sourcesPage(lang) {
   const rel = "../../";
   const t = i18n[lang];
@@ -359,6 +403,7 @@ function sourcesPage(lang) {
   write(`${lang}/sources/index.html`, page({ lang, rel, title: t.sources, body, altPath: "sources/" }));
 }
 
+/** @param {Lang} lang */
 function aboutPage(lang) {
   const rel = "../../";
   const t = i18n[lang];
