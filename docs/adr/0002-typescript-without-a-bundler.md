@@ -2,7 +2,9 @@
 
 The site's code (the site generator, the chart script and the browser tests) is
 moving to strictly checked TypeScript, without giving up "no framework, nothing to
-keep upgrading". So there is no bundler and no compile step for the Node code:
+keep upgrading". So there is no bundler and no compile step for the Node code.
+The first step (#67) only adds the strict type check over the code as it is, still
+JavaScript; the points below describe where the migration ends up:
 
 - **Node runs `.ts` directly.** Node 22 (used locally and in CI) strips the types
   and runs what is left. Nothing is compiled into an output folder.

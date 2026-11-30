@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 /** @import { Browser, Page } from "playwright" */
-/** @import { Lang } from "../site/types.ts" */
+/** @import { Indicator, Lang } from "../site/types.ts" */
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const WIDTHS = { phone: 390, desktop: 1280 };
@@ -24,6 +24,24 @@ const run = promisify(execFile);
 export const dataRows = (id) =>
   fs.readFileSync(path.join(ROOT, "data", `${id}.csv`), "utf8").trim().split(/\r?\n/).slice(1)
     .map((line) => { const [year, , series, value] = line.split(","); return { year: Number(year), series, value: Number(value) }; });
+
+/** Every indicator definition on the real site, in indicators/*.json. */
+export const definitions = () =>
+  fs.readdirSync(path.join(ROOT, "indicators"))
+    .flatMap((f) => /** @type {Indicator[]} */ (JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators));
+
+/** An element's box on the page.
+ *  @typedef {{ left: number, right: number, top: number, bottom: number }} Box */
+
+/** Whether boxes `a` and `b` overlap.
+ *  @param {Box} a
+ *  @param {Box} b */
+export const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** Whether box `a` lies inside box `b`, give or take half a pixel.
+ *  @param {Box} a
+ *  @param {Box} b */
+export const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
 
 /** Build the site into a fresh temp folder and return its path. `indicators`/`data`
  *  default to the real ones. If the build fails, the error message is its stderr.
@@ -55,7 +73,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 
 /** Serve a folder on a free local port. Returns { url, close }.
  *  @param {string} dir
- *  @returns {Promise<{ url: string, close: () => Promise<void> }>} */
+ *  @returns {Promise<Site>} */
 export async function serve(dir) {
   const server = http.createServer((req, res) => {
     let file = path.join(dir, decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname));
@@ -151,7 +169,7 @@ export const pages = (fn) => {
 /** A number as a reader of that language reads it: "334.065", "19,5 %", "19.5%",
  *  "−2", "1,5 Mio." or "1.5M".
  *  @param {string} text
- *  @param {string} lang */
+ *  @param {Lang} lang */
 export function readNumber(text, lang) {
   let s = text.trim().replace(/%$/, "").trim();
   const millions = /(Mio\.|M)$/.test(s);

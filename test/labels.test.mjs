@@ -1,14 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
+import { definitions, inside, launch, LANGS, overlaps, servedSite, WIDTHS, withPage } from "./harness.mjs";
 /** @import { Browser, Page } from "playwright" */
 /** @import { Site } from "./harness.mjs" */
-/** @import { Indicator } from "../site/types.ts" */
-
-/** An element's box on the page.
- *  @typedef {{ left: number, right: number, top: number, bottom: number }} Box */
 
 // The full Land name a reader must find in tooltips and tables.
 const MV = { de: "Mecklenburg-Vorpommern", en: "Mecklenburg-Western Pomerania" };
@@ -68,9 +62,6 @@ async function inParallel(jobs, fn) {
   }));
 }
 
-const overlaps = (/** @type {Box} */ a, /** @type {Box} */ b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-const inside = (/** @type {Box} */ a, /** @type {Box} */ b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
-
 /** @type {Browser} */
 let browser;
 before(async () => { browser = await launch(); });
@@ -124,8 +115,7 @@ describe("chart labels on the real site", () => {
   // Bar and dot charts carry the longest labels (category and Land names), so they
   // are checked at every phone width the spec names as well as on a desktop.
   const BAR_WIDTHS = [320, 360, 390, 1280];
-  const barCharts = /** @type {Indicator[]} */ (fs.readdirSync(path.join(ROOT, "indicators"))
-    .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators))
+  const barCharts = definitions()
     .filter((ind) => ind.chart === "bar-latest")
     .map((ind) => ind.id);
   const barPages = barCharts.flatMap((id) => BAR_WIDTHS.map((width) => ({ id, width })));
@@ -166,8 +156,7 @@ describe("chart labels on the real site", () => {
   // Where a long word may break: the soft hyphens (U+00AD) an indicator's series
   // labels carry, as positions in the plain name a reader sees.
   const SHY = "\u00ad";
-  const breakPoints = new Map(/** @type {Indicator[]} */ (fs.readdirSync(path.join(ROOT, "indicators"))
-    .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators))
+  const breakPoints = new Map(definitions()
     .flatMap((ind) => Object.values(ind.series ?? {}).flatMap((l) => LANGS.map((lang) => l[lang])))
     .map((name) => {
       /** @type {number[]} */

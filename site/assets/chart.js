@@ -141,6 +141,10 @@
   }
 
   // ------------------------------------------------------------ helpers
+  // A part of a chart card (".plot", ".legend", ".table-view"): build.mjs writes
+  // every card with all of them, so it is always there.
+  const part = (/** @type {HTMLElement} */ fig, /** @type {string} */ selector) => /** @type {HTMLElement} */ (fig.querySelector(selector));
+
   function tokens() {
     const cs = getComputedStyle(document.documentElement);
     const v = (/** @type {string} */ n) => cs.getPropertyValue(n).trim();
@@ -183,6 +187,7 @@
   const cache = {};
   /** @param {string} id */
   function load(id) {
+    // d3's types don't follow what autoType makes of a row, so they are given here.
     if (!cache[id]) cache[id] = /** @type {Promise<LoadedRow[]>} */ (/** @type {unknown} */ (d3.csv(`${ROOT}data/${id}.csv`, d3.autoType)));
     return cache[id];
   }
@@ -485,7 +490,7 @@
       Plot.axisY({ tickFormat: (d) => label.get(d), tickSize: 0, fill: tk.ink2, label: null }),
     ];
     if (avg != null) {
-      const germany = avg;
+      const germany = avg; // a const, so the text callback below knows it isn't null
       marks.push(Plot.text([avg], { x: (d) => d, frameAnchor: "top", dy: -12, text: () => `${T.germanyAvg}: ${fmt(germany, spec.unit)}`, fill: tk.ink, fontSize: 11 }));
     }
     // Room for the widest value label past the longest bar.
@@ -514,7 +519,7 @@
    *  @param {PlotNode} plotNode
    *  @param {Tokens} tk */
   function attachHover(fig, spec, prep, plotNode, tk) {
-    const wrap = /** @type {HTMLElement} */ (fig.querySelector(".plot"));
+    const wrap = part(fig, ".plot");
     const tip = document.createElement("div");
     tip.className = "tooltip";
     tip.setAttribute("role", "tooltip");
@@ -569,7 +574,7 @@
    *  @param {ChartSpec} spec
    *  @param {ReturnType<typeof latestBars>} res */
   function attachBarHover(fig, spec, res) {
-    const wrap = /** @type {HTMLElement} */ (fig.querySelector(".plot"));
+    const wrap = part(fig, ".plot");
     const tip = document.createElement("div");
     tip.className = "tooltip";
     tip.hidden = true;
@@ -600,7 +605,7 @@
    *  @param {ChartSpec} spec
    *  @param {Prep} prep */
   function renderTable(fig, spec, prep) {
-    const el = /** @type {HTMLElement} */ (fig.querySelector(".table-view"));
+    const el = part(fig, ".table-view");
     /** @type {(string | number)[]} */
     let cols;
     // Each row: its first cell (a year or a Land), then a cell per column with its value, if any.
@@ -742,12 +747,12 @@
    *  @param {HTMLElement} btn */
   function onAction(fig, spec, prep, action, btn) {
     if (action === "table") {
-      const tv = /** @type {HTMLElement} */ (fig.querySelector(".table-view"));
-      const plot = /** @type {HTMLElement} */ (fig.querySelector(".plot"));
+      const tv = part(fig, ".table-view");
+      const plot = part(fig, ".plot");
       const showTable = tv.hidden;
       tv.hidden = !showTable;
       plot.hidden = showTable;
-      /** @type {HTMLElement} */ (fig.querySelector(".legend")).hidden = showTable;
+      part(fig, ".legend").hidden = showTable;
       btn.textContent = showTable ? T.chart : T.table;
       if (showTable) renderTable(fig, spec, prep);
       return;
@@ -783,7 +788,7 @@
   async function render(fig) {
     const spec = SPECS[fig.dataset.chart ?? ""];
     if (!spec) return;
-    const plotEl = /** @type {HTMLElement} */ (fig.querySelector(".plot"));
+    const plotEl = part(fig, ".plot");
     /** @type {LoadedRow[]} */
     let rows;
     try {
@@ -797,13 +802,13 @@
     const width = Math.max(280, plotEl.clientWidth);
 
     // Legend: always for >= 2 series; never for one.
-    const legend = /** @type {HTMLElement} */ (fig.querySelector(".legend"));
+    const legend = part(fig, ".legend");
     const showLegend = spec.chart !== "bar-latest" && prep.labels.length >= 2;
     legend.innerHTML = showLegend
       ? prep.labels.map((l, i) => legendItem(seriesColors(spec, prep, tk)[i], l)).join("") +
         (spec.band ? legendItem(bandColor(spec, prep, tk), spec.band.label) : "")
       : "";
-    legend.hidden = !showLegend || /** @type {HTMLElement} */ (fig.querySelector(".table-view")).hidden === false;
+    legend.hidden = !showLegend || part(fig, ".table-view").hidden === false;
 
     const bars = spec.chart === "bar-latest" ? latestBars(spec, prep, width, tk) : null;
     const res = bars ?? timeChart(spec, prep, width, tk);

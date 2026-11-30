@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-/** @import { BuiltIndicator, BuiltTopicFile, ChartSpec, Lang, Labels, Note, Status, Topic } from "./types.ts" */
+/** @import { BarLength, Baseline, BuiltIndicator, BuiltTopicFile, ChartSpec, Lang, Labels, Note, NoteKind, Status } from "./types.ts" */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { values: opts } = parseArgs({
@@ -47,6 +47,7 @@ for (const t of topics) {
 // ---------------------------------------------------------------- notes
 // A note marks a year (or year range) on an indicator: { year, to_year?, kind, text: { de, en } }.
 // Every note is checked here so a broken one never reaches the site.
+/** @type {NoteKind[]} */
 const NOTE_KINDS = ["break", "event", "data"];
 const TIME_CHARTS = ["line", "area", "bar-time"]; // charts with a year axis to mark
 
@@ -111,6 +112,7 @@ stopOn(topics.flatMap((t) => t.indicators.flatMap(noteErrors)), "broken note(s)"
 
 // ---------------------------------------------------------------- baseline
 // Where a line or bar-time chart's y-axis starts: at zero (the default) or zoomed to the data.
+/** @type {Baseline[]} */
 const BASELINES = ["zero", "data"];
 const baselineProblems = topics.flatMap((t) => t.indicators)
   .filter((ind) => ind.baseline !== undefined && !BASELINES.includes(ind.baseline))
@@ -145,6 +147,7 @@ stopOn(seeAlsoProblems, "broken see_also link(s)");
 // ---------------------------------------------------------------- bar length
 // What a bar-latest chart's bars show: each series' value (the default), or its
 // share of the whole when the series are the parts of one whole (they add up to it).
+/** @type {BarLength[]} */
 const BAR_LENGTHS = ["value", "share"];
 /** @param {BuiltIndicator} ind
  *  @returns {string[]} */

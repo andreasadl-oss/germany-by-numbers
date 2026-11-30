@@ -2,15 +2,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, dataRows, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
+import { buildSite, dataRows, definitions as allDefinitions, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
 /** @import { Browser, Page } from "playwright" */
 /** @import { Site } from "./harness.mjs" */
 /** @import { Indicator, Lang } from "../site/types.ts" */
 
 // Every indicator definition on the real site that has data.
-/** @type {Indicator[]} */
-const definitions = fs.readdirSync(path.join(ROOT, "indicators"))
-  .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators)
+const definitions = allDefinitions()
   .filter((ind) => fs.existsSync(path.join(ROOT, "data", `${ind.id}.csv`)));
 
 /** The largest yearly total of an indicator's charted series, read from its data.

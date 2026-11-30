@@ -2,16 +2,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, dataRows, fixture, found, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
+import { buildSite, dataRows, definitions as allDefinitions, fixture, found, inside, launch, LANGS, overlaps, servedSite, WIDTHS, withPage } from "./harness.mjs";
 /** @import { Browser, Page } from "playwright" */
-/** @import { Site } from "./harness.mjs" */
+/** @import { Box, Site } from "./harness.mjs" */
 /** @import { Indicator, Lang, Note } from "../site/types.ts" */
 
-/** An element's box on the page.
- *  @typedef {{ left: number, right: number, top: number, bottom: number }} Box */
-
-/** @param {string} id */
-const readNotes = (id) => /** @type {Note[]} */ (JSON.parse(fs.readFileSync(path.join(fixture(id).indicators, "fixture.json"), "utf8")).indicators[0].notes);
+/** The notes of a fixture's first indicator.
+ *  @param {string} name */
+const readNotes = (name) => /** @type {Note[]} */ (JSON.parse(fs.readFileSync(path.join(fixture(name).indicators, "fixture.json"), "utf8")).indicators[0].notes);
 
 const NOTES_HEADING = { de: "Hinweise", en: "Notes" };
 const KIND_LABEL = { break: { de: "Bruch in der Reihe", en: "Break in series" }, event: { de: "Ereignis", en: "Event" },
@@ -58,9 +56,6 @@ async function chartNotes(page) {
     return { marks, texts, svg: box(svg) };
   });
 }
-
-const overlaps = (/** @type {Box} */ a, /** @type {Box} */ b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-const inside = (/** @type {Box} */ a, /** @type {Box} */ b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
 
 /** Check one single-indicator page against the notes in its definition.
  *  @param {Page} page
@@ -178,9 +173,7 @@ describe("a break over several years", () => {
 describe("notes on the real site", () => {
   /** @type {Site} */
   let site;
-  const definitions = /** @type {(Indicator & { notes: Note[] })[]} */ (fs.readdirSync(path.join(ROOT, "indicators"))
-    .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators)
-    .filter((ind) => ind.notes?.length));
+  const definitions = /** @type {(Indicator & { notes: Note[] })[]} */ (allDefinitions().filter((ind) => ind.notes?.length));
   before(async () => { site = await servedSite(); });
   after(async () => { await site?.close(); });
 
