@@ -158,11 +158,11 @@ npm test
 ```
 
 `npm run typecheck` runs the TypeScript compiler over the site's code in strict
-mode, without writing any files. The site generator and the chart script are
-TypeScript (Node runs the generator as it is; the build strips the chart script's
-types into `assets/chart.js`); the tests are still JavaScript, typed with JSDoc
-comments. The shared shapes (an indicator, a note, a data row, a chart spec) are
-in `site/types.ts`, and the chart script's page globals in `site/globals.d.ts`.
+mode, without writing any files. The site generator, the chart script and the
+browser tests are all TypeScript: Node runs the generator and the tests as they
+are, and the build strips the chart script's types into `assets/chart.js`. The
+shared shapes (an indicator, a note, a data row, a chart spec) are in
+`site/types.ts`, and the chart script's page globals in `site/globals.d.ts`.
 See [ADR 0002](docs/adr/0002-typescript-without-a-bundler.md).
 
 `npm test` builds the site into a temporary folder, serves it and opens pages
@@ -171,7 +171,7 @@ Tests check only what a reader sees: page text, chart labels and element boxes.
 `npm test` also runs the data pipeline's own tests (`pipeline/test_*.py`, with
 `python3`). They check what the pipeline writes for an indicator from stubbed
 source answers, since no reader sees that step directly.
-They live in `test/`; `test/harness.mjs` has the helpers (`buildSite`, `serve`,
+They live in `test/`; `test/harness.ts` has the helpers (`buildSite`, `serve`,
 `open`), and `test/fixtures/` holds small indicator definitions and data for
 cases the real data can't show. To build from other locations yourself:
 `node site/build.ts --indicators <dir> --data <dir> --out <dir>`.

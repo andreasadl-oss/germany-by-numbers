@@ -18,7 +18,7 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 
 ## Browser
 
-To drive the site in a browser outside `npm test` (QA, screenshots), import `servedSite`, `launch` and `open` from test/harness.mjs; a bare `chromium.launch()` finds no browser in cloud sessions.
+To drive the site in a browser outside `npm test` (QA, screenshots), import `servedSite`, `launch` and `open` from test/harness.ts; a bare `chromium.launch()` finds no browser in cloud sessions.
 
 ## This repository is public
 

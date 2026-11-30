@@ -2,14 +2,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, dataRows, definitions as allDefinitions, fixture, found, inside, launch, LANGS, overlaps, servedSite, WIDTHS, withPage } from "./harness.mjs";
-/** @import { Browser, Page } from "playwright" */
-/** @import { Box, Site } from "./harness.mjs" */
-/** @import { Indicator, Lang, Note } from "../site/types.ts" */
+import { buildSite, dataRows, definitions as allDefinitions, fixture, found, inside, launch, LANGS, overlaps, servedSite, WIDTHS, withPage } from "./harness.ts";
+import type { Browser, Page } from "playwright";
+import type { Box, Site } from "./harness.ts";
+import type { Indicator, Lang, Note, TopicFile } from "../site/types.ts";
 
-/** The notes of a fixture's first indicator.
- *  @param {string} name */
-const readNotes = (name) => /** @type {Note[]} */ (JSON.parse(fs.readFileSync(path.join(fixture(name).indicators, "fixture.json"), "utf8")).indicators[0].notes);
+/** The notes of a fixture's first indicator. */
+const readNotes = (name: string) => (JSON.parse(fs.readFileSync(path.join(fixture(name).indicators, "fixture.json"), "utf8")) as TopicFile).indicators[0].notes as Note[];
 
 const NOTES_HEADING = { de: "Hinweise", en: "Notes" };
 const KIND_LABEL = { break: { de: "Bruch in der Reihe", en: "Break in series" }, event: { de: "Ereignis", en: "Event" },
@@ -38,13 +37,12 @@ describe("the build checks every note", () => {
 
 /** What the chart draws for its notes: every SVG mark whose tooltip (<title>) is a
  *  note, with its shape, whether its stroke is dashed, and its box. Plus every other
- *  text in the SVG, so tests can check that note labels don't overlap them.
- *  @param {Page} page */
-async function chartNotes(page) {
+ *  text in the SVG, so tests can check that note labels don't overlap them. */
+async function chartNotes(page: Page) {
   return page.locator("figure[data-chart] .plot svg").first().evaluate((svg) => {
-    const box = (/** @type {Element} */ el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+    const box = (el: Element) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
     const marks = Array.from(svg.querySelectorAll("title"))
-      .map((t) => ({ el: /** @type {Element} */ (t.parentElement), title: t.textContent ?? "" }))
+      .map((t) => ({ el: (t.parentElement as Element), title: t.textContent ?? "" }))
       .filter(({ el }) => el !== svg)
       .map(({ el, title }) => {
         const dash = getComputedStyle(el).strokeDasharray;
@@ -57,11 +55,8 @@ async function chartNotes(page) {
   });
 }
 
-/** Check one single-indicator page against the notes in its definition.
- *  @param {Page} page
- *  @param {Note[]} notes
- *  @param {Lang} lang */
-async function assertNotesShown(page, notes, lang) {
+/** Check one single-indicator page against the notes in its definition. */
+async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
   // The notes list repeats every note as page text, in year order.
   const list = page.locator("figure").getByRole("region", { name: NOTES_HEADING[lang] });
   const items = await list.getByRole("listitem").allInnerTexts();
@@ -77,7 +72,7 @@ async function assertNotesShown(page, notes, lang) {
   // Note numbers never run together: "6" next to "7" must not read as "67".
   const labels = marks.filter((m) => m.tag === "text");
   const AIR = 2; // px of clear space around each number
-  const padded = (/** @type {Box} */ b) => ({ left: b.left - AIR, right: b.right + AIR, top: b.top, bottom: b.bottom });
+  const padded = (b: Box) => ({ left: b.left - AIR, right: b.right + AIR, top: b.top, bottom: b.bottom });
   labels.forEach((a, i) => labels.slice(i + 1).forEach((b) =>
     assert.ok(!overlaps(padded(a.box), padded(b.box)), `labels "${a.title.split(".")[0]}" and "${b.title.split(".")[0]}" stay apart`)));
   sorted.forEach((n, i) => {
@@ -103,14 +98,12 @@ async function assertNotesShown(page, notes, lang) {
   });
 }
 
-/** @type {Browser} */
-let browser;
+let browser: Browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 describe("notes on a chart", () => {
-  /** @type {Site} */
-  let site;
+  let site: Site;
   const notes = FIXTURE_NOTES;
   before(async () => { site = await servedSite(fixture("notes")); });
   after(async () => { await site?.close(); });
@@ -123,10 +116,10 @@ describe("notes on a chart", () => {
       test(`a band on a line chart spans exactly its years (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/fixture-notes/`, width, async (page) => {
           const { marks } = await chartNotes(page);
-          const ruleAt = (/** @type {number} */ year) => { const n = found(notes.find((n) => n.year === year && !n.to_year), `note at ${year}`); const m = found(marks.find((m) => m.tag === "line" && m.title.includes(n.text[lang])), `rule at ${year}`); return (m.box.left + m.box.right) / 2; };
+          const ruleAt = (year: number) => { const n = found(notes.find((n) => n.year === year && !n.to_year), `note at ${year}`); const m = found(marks.find((m) => m.tag === "line" && m.title.includes(n.text[lang])), `rule at ${year}`); return (m.box.left + m.box.right) / 2; };
           // The single-year rules at two years give the chart's scale.
           const [a, b] = notes.filter((n) => n.kind === "break" && !n.to_year).map((n) => n.year);
-          const x = (/** @type {number} */ year) => ruleAt(a) + ((year - a) * (ruleAt(b) - ruleAt(a))) / (b - a);
+          const x = (year: number) => ruleAt(a) + ((year - a) * (ruleAt(b) - ruleAt(a))) / (b - a);
           const range = found(notes.find((n) => n.to_year), "a note over several years");
           const toYear = found(range.to_year, "its end year");
           const band = found(marks.find((m) => m.tag === "rect" && m.title.includes(range.text[lang])), "its band").box;
@@ -138,8 +131,7 @@ describe("notes on a chart", () => {
 });
 
 describe("a break over several years", () => {
-  /** @type {Site} */
-  let site;
+  let site: Site;
   const notes = readNotes("notes-break-range");
   const firstYear = Number(fs.readFileSync(path.join(fixture("notes-break-range").data, "fixture-break-range.csv"), "utf8").split("\n")[1].split(",")[0]);
   before(async () => { site = await servedSite(fixture("notes-break-range")); });
@@ -162,7 +154,7 @@ describe("a break over several years", () => {
               .filter((r) => !r.querySelector("title") && r.getAttribute("height") && r.getBoundingClientRect().width < 50)
               .map((r) => { const b = r.getBoundingClientRect(); return { left: b.left, right: b.right }; })
               .sort((a, b) => a.left - b.left));
-          const bar = (/** @type {number} */ year) => bars[year - firstYear];
+          const bar = (year: number) => bars[year - firstYear];
           assert.ok(band.left <= bar(range.year).left + 0.5, `the band starts before the ${range.year} bar`);
           assert.ok(band.right >= bar(toYear).right - 0.5, `the band ends after the ${range.to_year} bar`);
         }));
@@ -171,9 +163,8 @@ describe("a break over several years", () => {
 });
 
 describe("notes on the real site", () => {
-  /** @type {Site} */
-  let site;
-  const definitions = /** @type {(Indicator & { notes: Note[] })[]} */ (allDefinitions().filter((ind) => ind.notes?.length));
+  let site: Site;
+  const definitions = allDefinitions().filter((ind) => ind.notes?.length) as (Indicator & { notes: Note[] })[];
   before(async () => { site = await servedSite(); });
   after(async () => { await site?.close(); });
 
@@ -189,8 +180,7 @@ describe("notes on the real site", () => {
 
   // The years at which the source flags a break in the series (Eurostat's "b" flag,
   // or the source's own footnote), each of which needs a break note there.
-  /** @type {Record<string, number[]>} */
-  const FLAGGED_BREAKS = {
+  const FLAGGED_BREAKS: Record<string, number[]> = {
     "poverty-risk": [2005, 2020],
     "early-school-leavers": [2003, 2005, 2008, 2010, 2012, 2014, 2020, 2021, 2024],
     "tertiary-attainment": [1996, 2005, 2010, 2012, 2014, 2020, 2021],
@@ -257,20 +247,19 @@ describe("notes on the real site", () => {
 // The same notes reach the reader in the table view, the tooltip and exported images.
 
 /** The years a note covers: one year, or every year of a range. */
-const noteYears = (/** @type {Note} */ n) => Array.from({ length: (n.to_year ?? n.year) - n.year + 1 }, (_, i) => n.year + i);
-const chart = (/** @type {Page} */ page) => page.locator("figure[data-chart]").first();
+const noteYears = (n: Note) => Array.from({ length: (n.to_year ?? n.year) - n.year + 1 }, (_, i) => n.year + i);
+const chart = (page: Page) => page.locator("figure[data-chart]").first();
 
 /** Switch a chart to its table view. Returns the column headers and the rows: each
- *  with its cell texts and whether all of its text is visible without scrolling.
- *  @param {Page} page */
-async function openTable(page) {
+ *  with its cell texts and whether all of its text is visible without scrolling. */
+async function openTable(page: Page) {
   await chart(page).getByRole("button", { name: /^(Tabelle|Table)$/ }).click();
   const table = chart(page).getByRole("table");
   const header = (await table.getByRole("columnheader").allInnerTexts()).map((h) => h.trim());
   const rows = await table.locator("tbody tr").evaluateAll((trs) => {
-    const view = /** @type {Element} */ (trs[0].closest("figure")).getBoundingClientRect();
+    const view = (trs[0].closest("figure") as Element).getBoundingClientRect();
     return trs.map((el) => {
-      const tr = /** @type {HTMLTableRowElement} */ (el);
+      const tr = el as HTMLTableRowElement;
       const range = document.createRange();
       range.selectNodeContents(tr);
       const box = range.getBoundingClientRect();
@@ -280,18 +269,15 @@ async function openTable(page) {
   return { header, rows };
 }
 
-/** Download the chart as SVG and return the file's text.
- *  @param {Page} page */
-async function exportedSvg(page) {
+/** Download the chart as SVG and return the file's text. */
+async function exportedSvg(page: Page) {
   const [download] = await Promise.all([page.waitForEvent("download"), chart(page).getByRole("button", { name: "SVG" }).click()]);
   return fs.readFileSync(await download.path(), "utf8");
 }
 
 /** Hover the chart at page position x (halfway down) and return the tooltip's text.
- *  Fails if the tooltip sticks out of the chart.
- *  @param {Page} page
- *  @param {number} x */
-async function hoverTooltip(page, x) {
+ *  Fails if the tooltip sticks out of the chart. */
+async function hoverTooltip(page: Page, x: number) {
   const box = found(await chart(page).locator(".plot svg").first().boundingBox(), "the chart's box");
   await page.mouse.move(x, box.y + box.height / 2);
   const tip = chart(page).getByRole("tooltip");
@@ -302,8 +288,7 @@ async function hoverTooltip(page, x) {
 }
 
 describe("notes beyond the chart", () => {
-  /** @type {Site} */
-  let site;
+  let site: Site;
   const notes = FIXTURE_NOTES;
   before(async () => { site = await servedSite(fixture("notes")); });
   after(async () => { await site?.close(); });
@@ -320,9 +305,8 @@ describe("notes beyond the chart", () => {
             const [year, ...marks] = r.cells[0].split(/\s+/);
             return { year: Number(year), marks };
           });
-          const marks = (/** @type {number} */ year) => yearRows.find((r) => r.year === year)?.marks ?? [];
-          /** @type {Set<number>} */
-          const noted = new Set();
+          const marks = (year: number) => yearRows.find((r) => r.year === year)?.marks ?? [];
+          const noted = new Set<number>();
           notes.forEach((n, i) => {
             for (const year of noteYears(n)) {
               noted.add(year);
@@ -338,7 +322,7 @@ describe("notes beyond the chart", () => {
       test(`hovering a noted year shows the note in the tooltip (${lang}, ${name})`, () =>
         withPage(browser, url(), width, async (page) => {
           const { marks } = await chartNotes(page);
-          const centre = (/** @type {Note} */ n) => { const m = found(marks.find((m) => m.title.includes(n.text[lang]) && m.tag !== "text"), `mark of "${n.text[lang]}"`); return (m.box.left + m.box.right) / 2; };
+          const centre = (n: Note) => { const m = found(marks.find((m) => m.title.includes(n.text[lang]) && m.tag !== "text"), `mark of "${n.text[lang]}"`); return (m.box.left + m.box.right) / 2; };
           for (const n of notes) {
             const tip = await hoverTooltip(page, centre(n));
             assert.ok(tip.includes(n.text[lang]), `tooltip at ${n.year} shows "${n.text[lang]}"`);
@@ -363,8 +347,7 @@ describe("notes beyond the chart", () => {
 });
 
 describe("notes in a table wider than the screen", () => {
-  /** @type {Site} */
-  let site;
+  let site: Site;
   const [note] = readNotes("notes-wide");
   before(async () => { site = await servedSite(fixture("notes-wide")); });
   after(async () => { await site?.close(); });
@@ -383,8 +366,7 @@ describe("notes in a table wider than the screen", () => {
 });
 
 describe("an indicator without notes", () => {
-  /** @type {Site} */
-  let site;
+  let site: Site;
   before(async () => { site = await servedSite(fixture("planned")); });
   after(async () => { await site?.close(); });
 
