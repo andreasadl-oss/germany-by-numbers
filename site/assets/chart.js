@@ -1,5 +1,5 @@
 /* Renders every <figure data-chart="id"> on the page with Observable Plot.
- * Chart specs come from window.__CHARTS__ (written by build.mjs); data from data/<id>.csv
+ * Chart specs come from window.__CHARTS__ (written by build.ts); data from data/<id>.csv
  * in tidy form: year,geo,series,value. */
 (function () {
   "use strict";
@@ -141,7 +141,7 @@
   }
 
   // ------------------------------------------------------------ helpers
-  // A part of a chart card (".plot", ".legend", ".table-view"): build.mjs writes
+  // A part of a chart card (".plot", ".legend", ".table-view"): build.ts writes
   // every card with all of them, so it is always there.
   const part = (/** @type {HTMLElement} */ fig, /** @type {string} */ selector) => /** @type {HTMLElement} */ (fig.querySelector(selector));
 
