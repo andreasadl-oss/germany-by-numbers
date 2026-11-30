@@ -1,10 +1,8 @@
 # TypeScript without a bundler: Node strips the types
 
 The site's code (the site generator, the chart script and the browser tests) is
-moving to strictly checked TypeScript, without giving up "no framework, nothing to
-keep upgrading". So there is no bundler and no compile step for the Node code.
-The first step (#67) only adds the strict type check over the code as it is, still
-JavaScript; the points below describe where the migration ends up:
+strictly checked TypeScript, without giving up "no framework, nothing to keep
+upgrading". So there is no bundler and no compile step for the Node code:
 
 - **Node runs `.ts` directly.** Node 22 (used locally and in CI) strips the types
   and runs what is left. Nothing is compiled into an output folder.
@@ -30,10 +28,11 @@ JavaScript; the points below describe where the migration ends up:
 
 ## Migration
 
-The conversion goes file by file, each step leaving `main` green. Until the last
-step, the compiler also checks JavaScript (`allowJs`, `checkJs`): the JavaScript
-files are typed with JSDoc comments, so the type check is strict from the start.
-The last step removes the JavaScript allowance.
+The conversion went file by file, each step leaving `main` green. Until the last
+step, the compiler also checked JavaScript (`allowJs`, `checkJs`), with the
+JavaScript files typed in JSDoc comments, so the type check was strict from the
+start. The last step (#71) removed the JavaScript allowance: the compiler now
+accepts only TypeScript, so no JavaScript source can come back unnoticed.
 
 ## Considered
 
