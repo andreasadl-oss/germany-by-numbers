@@ -152,9 +152,16 @@ Python needs only the standard library.
 ## ✅ Tests
 
 ```bash
+npm run typecheck                 # seconds; no browser
 npx playwright install chromium   # once; cloud sessions already have a browser
 npm test
 ```
+
+`npm run typecheck` runs the TypeScript compiler over the site's code in strict
+mode, without writing any files. The code is still JavaScript, typed with JSDoc
+comments; the shared shapes (an indicator, a note, a data row, a chart spec) are
+in `site/types.ts`, and the chart script's page globals in `site/globals.d.ts`.
+See [ADR 0002](docs/adr/0002-typescript-without-a-bundler.md).
 
 `npm test` builds the site into a temporary folder, serves it and opens pages
 in headless Chromium at a phone width (390 px) and a desktop width (1280 px).

@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { buildSite, fixture, launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.mjs";
+/** @import { Browser } from "playwright" */
+/** @import { Site } from "./harness.mjs" */
 
 // Literal reader-facing wording, so a test fails if the heading quietly returns.
 const COMING_SOON = { de: "In Vorbereitung", en: "Coming soon" };
 const PLANNED = { de: "Ein geplanter Testindikator", en: "A planned test indicator" };
 const PLANNED_SOURCE = { de: "Planungsamt", en: "Planning Office" };
 
+/** @type {Browser} */
 let browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
@@ -32,6 +35,7 @@ describe("the build checks every band", () => {
 });
 
 describe("a site built from a fixture", () => {
+  /** @type {Site} */
   let site;
   before(async () => { site = await servedSite(fixture("planned")); });
   after(async () => { await site?.close(); });
@@ -65,6 +69,7 @@ describe("a site built from a fixture", () => {
 });
 
 describe("the real site", () => {
+  /** @type {Site} */
   let site;
   before(async () => { site = await servedSite(); });
   after(async () => { await site?.close(); });
@@ -73,7 +78,7 @@ describe("the real site", () => {
     for (const lang of LANGS) {
       test(`no topic page has a "Coming soon" section (${lang}, ${name})`, async () => {
         const topics = await withPage(browser, `${site.url}${lang}/`, width, (home) =>
-          home.locator("#topics a").evaluateAll((as) => as.map((a) => a.href))
+          home.locator("#topics a").evaluateAll((as) => as.map((a) => /** @type {HTMLAnchorElement} */ (a).href))
         );
         assert.ok(topics.length > 0, "home page links to the topics");
         for (const url of topics) {

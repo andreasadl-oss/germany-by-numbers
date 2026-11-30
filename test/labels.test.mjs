@@ -3,6 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.mjs";
+/** @import { Browser, Page } from "playwright" */
+/** @import { Site } from "./harness.mjs" */
+/** @import { Indicator } from "../site/types.ts" */
+
+/** An element's box on the page.
+ *  @typedef {{ left: number, right: number, top: number, bottom: number }} Box */
 
 // The full Land name a reader must find in tooltips and tables.
 const MV = { de: "Mecklenburg-Vorpommern", en: "Mecklenburg-Western Pomerania" };
@@ -11,16 +17,17 @@ const MV_SHORT = { de: "Meckl.-Vorpommern", en: "Mecklenburg-W. Pom." };
 const TURNOUT_BY_LAND = "bundestag-turnout-laender";
 
 /** Every text element in every chart's SVG on the page that sticks out of its
- *  SVG's box, as "chart: text". Empty when all chart text fits. */
+ *  SVG's box, as "chart: text". Empty when all chart text fits.
+ *  @param {Page} page */
 async function textOutsideCharts(page) {
   return page.locator("figure[data-chart] .plot svg").evaluateAll((svgs) =>
     svgs
-      .filter((svg) => !svg.parentElement.closest("svg"))
+      .filter((svg) => !svg.parentElement?.closest("svg"))
       .flatMap((svg) => {
         const b = svg.getBoundingClientRect();
-        const chart = svg.closest("figure").dataset.chart;
+        const chart = svg.closest("figure")?.dataset.chart;
         return Array.from(svg.querySelectorAll("text"))
-          .filter((t) => t.textContent.trim())
+          .filter((t) => t.textContent?.trim())
           .filter((t) => {
             const r = t.getBoundingClientRect();
             return r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5;
@@ -35,21 +42,25 @@ async function textOutsideCharts(page) {
  *  directly after a line that ends in a hyphen. `reads` is every way a reader may
  *  read it: a hyphen at a line end is part of the name ("Herz-Kreislauf-" /
  *  "Erkrankungen") or only marks a word broken across lines ("Behandlungs-" /
- *  "komplikationen"). */
+ *  "komplikationen").
+ *  @param {Page} page */
 async function barLabels(page) {
   return page.locator("figure[data-chart] .plot svg").first().evaluate((svg) => {
-    const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+    const box = (/** @type {Element} */ el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
     const labels = Array.from(svg.querySelectorAll("[aria-label='y-axis tick label'] text")).map((t) => {
-      const lines = t.querySelectorAll("tspan").length ? Array.from(t.querySelectorAll("tspan"), (s) => s.textContent) : [t.textContent];
-      const reads = lines.reduce((accs, l) => accs.flatMap((acc) =>
+      const lines = t.querySelectorAll("tspan").length ? Array.from(t.querySelectorAll("tspan"), (s) => s.textContent ?? "") : [t.textContent ?? ""];
+      const reads = lines.reduce((/** @type {string[]} */ accs, l) => accs.flatMap((acc) =>
         !acc ? [l] : acc.endsWith("-") ? [acc + l, acc.slice(0, -1) + l] : [`${acc} ${l}`]), [""]);
-      return { text: t.textContent, lines, read: reads[0], reads, box: box(t) };
+      return { text: t.textContent ?? "", lines, read: reads[0], reads, box: box(t) };
     });
     return { labels, svg: box(svg) };
   }).then(({ labels, svg }) => Object.assign(labels, { svg }));
 }
 
-/** Run `fn(job)` for every job, a few at a time: that keeps a page sweep short. */
+/** Run `fn(job)` for every job, a few at a time: that keeps a page sweep short.
+ *  @template T
+ *  @param {Iterable<T>} jobs
+ *  @param {(job: T) => Promise<unknown>} fn */
 async function inParallel(jobs, fn) {
   const queue = [...jobs];
   await Promise.all(Array.from({ length: 4 }, async () => {
@@ -57,14 +68,16 @@ async function inParallel(jobs, fn) {
   }));
 }
 
-const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+const overlaps = (/** @type {Box} */ a, /** @type {Box} */ b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const inside = (/** @type {Box} */ a, /** @type {Box} */ b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
 
+/** @type {Browser} */
 let browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 describe("chart labels on the real site", () => {
+  /** @type {Site} */
   let site;
   before(async () => { site = await servedSite(); });
   after(async () => { await site?.close(); });
@@ -73,15 +86,17 @@ describe("chart labels on the real site", () => {
     for (const lang of LANGS) {
       test(`no chart text spills outside its chart on any topic or single-indicator page (${lang}, ${name})`, async () => {
         const topics = await withPage(browser, `${site.url}${lang}/`, width, (home) =>
-          home.locator("#topics a").evaluateAll((as) => as.map((a) => a.href))
+          home.locator("#topics a").evaluateAll((as) => as.map((a) => /** @type {HTMLAnchorElement} */ (a).href))
         );
         assert.ok(topics.length > 0, "home page links to the topics");
+        /** @type {Set<string>} */
         const singles = new Set();
+        /** @type {string[]} */
         const problems = [];
         for (const url of topics) {
           await withPage(browser, url, width, async (page) => {
             for (const p of await textOutsideCharts(page)) problems.push(`${url} ${p}`);
-            for (const href of await page.locator(`main a[href*="/${lang}/chart/"]`).evaluateAll((as) => as.map((a) => a.href))) singles.add(href);
+            for (const href of await page.locator(`main a[href*="/${lang}/chart/"]`).evaluateAll((as) => as.map((a) => /** @type {HTMLAnchorElement} */ (a).href))) singles.add(href);
           });
         }
         assert.ok(singles.size > 0, "topic pages link to single-indicator pages");
@@ -109,8 +124,8 @@ describe("chart labels on the real site", () => {
   // Bar and dot charts carry the longest labels (category and Land names), so they
   // are checked at every phone width the spec names as well as on a desktop.
   const BAR_WIDTHS = [320, 360, 390, 1280];
-  const barCharts = fs.readdirSync(path.join(ROOT, "indicators"))
-    .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators)
+  const barCharts = /** @type {Indicator[]} */ (fs.readdirSync(path.join(ROOT, "indicators"))
+    .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators))
     .filter((ind) => ind.chart === "bar-latest")
     .map((ind) => ind.id);
   const barPages = barCharts.flatMap((id) => BAR_WIDTHS.map((width) => ({ id, width })));
@@ -118,6 +133,7 @@ describe("chart labels on the real site", () => {
   for (const lang of LANGS) {
     test(`bar and dot chart row labels stay inside the chart and clear of each other at 320–1280 px (${lang})`, async () => {
       assert.ok(barCharts.length > 0, "the site has bar or dot charts");
+      /** @type {string[]} */
       const problems = [];
       await inParallel(barPages, (job) =>
         withPage(browser, `${site.url}${lang}/chart/${job.id}/`, job.width, async (page) => {
@@ -150,19 +166,23 @@ describe("chart labels on the real site", () => {
   // Where a long word may break: the soft hyphens (U+00AD) an indicator's series
   // labels carry, as positions in the plain name a reader sees.
   const SHY = "\u00ad";
-  const breakPoints = new Map(fs.readdirSync(path.join(ROOT, "indicators"))
-    .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators)
+  const breakPoints = new Map(/** @type {Indicator[]} */ (fs.readdirSync(path.join(ROOT, "indicators"))
+    .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators))
     .flatMap((ind) => Object.values(ind.series ?? {}).flatMap((l) => LANGS.map((lang) => l[lang])))
     .map((name) => {
+      /** @type {number[]} */
       const at = [];
       let plain = "";
       for (const c of name) c === SHY ? at.push(plain.length) : (plain += c);
-      return [plain, at];
+      return /** @type {[string, number[]]} */ ([plain, at]);
     }));
 
   /** Where the drawn lines break a word of `name` with a hyphen the name lacks,
-   *  as positions in `name`; null if the lines don't spell the name. */
+   *  as positions in `name`; null if the lines don't spell the name.
+   *  @param {string[]} lines
+   *  @param {string} name */
   function insertedBreaks(lines, name) {
+    /** @type {number[]} */
     const at = [];
     let p = 0;
     for (const l of lines) {
@@ -176,6 +196,7 @@ describe("chart labels on the real site", () => {
 
   for (const lang of LANGS) {
     test(`a word of a series label too long for its line breaks only where the label marks a break, between the parts of a compound (${lang})`, async () => {
+      /** @type {string[]} */
       const problems = [];
       let checked = 0;
       await inParallel(barPages, (job) =>
@@ -185,7 +206,7 @@ describe("chart labels on the real site", () => {
             const name = l.reads.find((r) => breakPoints.has(r));
             if (!name) continue;
             checked++;
-            if (insertedBreaks(l.lines, name)?.some((i) => !breakPoints.get(name).includes(i))) problems.push(`${job.id} at ${job.width}px: ${JSON.stringify(l.lines)}`);
+            if (insertedBreaks(l.lines, name)?.some((i) => !breakPoints.get(name)?.includes(i))) problems.push(`${job.id} at ${job.width}px: ${JSON.stringify(l.lines)}`);
           }
         }));
       assert.ok(checked > 0, "the bar charts show series labels");
@@ -195,7 +216,7 @@ describe("chart labels on the real site", () => {
 
   // The Germany figure on a Länder chart, as the chart labels it.
   const GERMANY = { de: "Deutschland gesamt", en: "Germany overall" };
-  const chartTexts = (page) => page.locator("figure[data-chart] .plot svg").first().locator("text").allTextContents();
+  const chartTexts = (/** @type {Page} */ page) => page.locator("figure[data-chart] .plot svg").first().locator("text").allTextContents();
 
   for (const lang of LANGS) {
     test(`a Länder rate chart marks the Germany figure on its axis (${lang})`, () =>
@@ -217,6 +238,7 @@ describe("chart labels on the real site", () => {
       withPage(browser, `${site.url}${lang}/chart/${TURNOUT_BY_LAND}/`, WIDTHS.phone, async (page) => {
         const fig = page.locator("figure[data-chart]").first();
         const label = (await barLabels(page)).find((l) => l.text.startsWith("Meckl"));
+        assert.ok(label, "there is a Mecklenburg-Vorpommern label");
         assert.equal(label.text, MV_SHORT[lang], "the phone chart uses the short form, on one line");
 
         // Hover the Mecklenburg-Vorpommern row.

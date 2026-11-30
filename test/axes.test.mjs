@@ -3,14 +3,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { buildSite, dataRows, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
+/** @import { Browser, Page } from "playwright" */
+/** @import { Site } from "./harness.mjs" */
+/** @import { Indicator, Lang } from "../site/types.ts" */
 
 // Every indicator definition on the real site that has data.
+/** @type {Indicator[]} */
 const definitions = fs.readdirSync(path.join(ROOT, "indicators"))
   .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, "indicators", f), "utf8")).indicators)
   .filter((ind) => fs.existsSync(path.join(ROOT, "data", `${ind.id}.csv`)));
 
-/** The largest yearly total of an indicator's charted series, read from its data. */
+/** The largest yearly total of an indicator's charted series, read from its data.
+ *  @param {Indicator} ind */
 function largestStackTotal(ind) {
+  /** @type {Record<number, number>} */
   const totals = {};
   for (const { year, series, value } of dataRows(ind.id)) {
     if (series in ind.series) totals[year] = (totals[year] ?? 0) + value;
@@ -18,14 +24,18 @@ function largestStackTotal(ind) {
   return Math.max(...Object.values(totals));
 }
 
-/** The values on the chart's y-axis, bottom to top. */
+/** The values on the chart's y-axis, bottom to top.
+ *  @param {Page} page
+ *  @param {Lang} lang */
 async function yTicks(page, lang) {
   const texts = await page.locator('figure[data-chart] .plot svg [aria-label="y-axis tick label"] text').allTextContents();
   assert.ok(texts.length >= 2, "the chart has a y-axis with ticks");
   return texts.map((t) => readNumber(t, lang)).sort((a, b) => a - b);
 }
 
+/** @type {Browser} */
 let browser;
+/** @type {Site} */
 let site;
 before(async () => { [browser, site] = await Promise.all([launch(), servedSite()]); });
 after(async () => { await Promise.all([browser?.close(), site?.close()]); });
@@ -81,7 +91,7 @@ describe("stacked shares fit the data", () => {
       test(`${ind.id}: the top y tick is below 100 and above the largest stack (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/${ind.id}/`, width, async (page) => {
           const ticks = await yTicks(page, lang);
-          const top = ticks.at(-1);
+          const top = ticks[ticks.length - 1];
           assert.ok(top < 100, `top tick ${top} is below 100`);
           assert.ok(top >= largestStackTotal(ind), `top tick ${top} covers the largest stack ${largestStackTotal(ind)}`);
           assert.equal(ticks[0], 0, "starts at 0");

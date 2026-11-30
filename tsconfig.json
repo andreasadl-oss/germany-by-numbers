@@ -1,0 +1,20 @@
+{
+  // Type check only: Node runs the code as it is, nothing is compiled (see docs/adr/0002).
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "module": "nodenext",
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "skipLibCheck": true
+  },
+  "include": ["site/**/*", "test/**/*"],
+  "exclude": ["test/fixtures"]
+}
