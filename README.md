@@ -58,7 +58,7 @@ indicators/*.json   what to show: titles (DE/EN), chart type, source, how to fet
 pipeline/fetch.py   downloads each indicator from its official source → data/<id>.csv
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
 site/build.ts       generates the static site → dist/  (no framework)
-site/assets/        chart rendering (Observable Plot), styles
+site/assets/        chart rendering (Observable Plot, chart.ts), styles
 test/               browser tests (Playwright + node:test); test_*.py: Destatis probe (unittest)
 docs/DATA_SOURCES.md  which source is used for what, licences, status, roadmap
 ```
@@ -158,8 +158,10 @@ npm test
 ```
 
 `npm run typecheck` runs the TypeScript compiler over the site's code in strict
-mode, without writing any files. The code is still JavaScript, typed with JSDoc
-comments; the shared shapes (an indicator, a note, a data row, a chart spec) are
+mode, without writing any files. The site generator and the chart script are
+TypeScript (Node runs the generator as it is; the build strips the chart script's
+types into `assets/chart.js`); the tests are still JavaScript, typed with JSDoc
+comments. The shared shapes (an indicator, a note, a data row, a chart spec) are
 in `site/types.ts`, and the chart script's page globals in `site/globals.d.ts`.
 See [ADR 0002](docs/adr/0002-typescript-without-a-bundler.md).
 

@@ -4,6 +4,7 @@
 // Usage: node site/build.ts [--indicators <dir>] [--data <dir>] [--out <dir>]
 // Each location defaults to the repository's own (indicators/, data/, dist/).
 import fs from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -412,9 +413,26 @@ function aboutPage(lang: Lang) {
 
 // ---------------------------------------------------------------- build
 
+// TypeScript source as JavaScript, by Node's own type stripping: each type becomes
+// whitespace, so the code keeps its lines. Node 22 marks it experimental and warns
+// on first use; the build says nothing about it, as the ADR has made the choice.
+function stripTypes(source: string) {
+  const emitWarning = process.emitWarning;
+  process.emitWarning = () => {};
+  try {
+    return stripTypeScriptTypes(source);
+  } finally {
+    process.emitWarning = emitWarning;
+  }
+}
+
+
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
-fs.cpSync(path.join(ROOT, "site/assets"), path.join(DIST, "assets"), { recursive: true });
+// The assets as they are, but the chart script: its TypeScript source is published as
+// the plain classic script assets/chart.js, its types stripped (see docs/adr/0002).
+fs.cpSync(path.join(ROOT, "site/assets"), path.join(DIST, "assets"), { recursive: true, filter: (src) => !src.endsWith(".ts") });
+fs.writeFileSync(path.join(DIST, "assets/chart.js"), stripTypes(fs.readFileSync(path.join(ROOT, "site/assets/chart.ts"), "utf8")));
 fs.mkdirSync(path.join(DIST, "assets/vendor"), { recursive: true });
 fs.copyFileSync(path.join(ROOT, "node_modules/d3/dist/d3.min.js"), path.join(DIST, "assets/vendor/d3.min.js"));
 fs.copyFileSync(path.join(ROOT, "node_modules/@observablehq/plot/dist/plot.umd.min.js"), path.join(DIST, "assets/vendor/plot.umd.min.js"));
