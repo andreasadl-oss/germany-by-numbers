@@ -2,31 +2,26 @@
 // does (legend, lines, table view) and finds the claim there.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.mjs";
-/** @import { Browser, Page } from "playwright" */
-/** @import { PageKind, PlotSvg, Site } from "./harness.mjs" */
-/** @import { Lang } from "../site/types.ts" */
+import { launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.ts";
+import type { Browser, Page } from "playwright";
+import type { PageKind, PlotSvg, Site } from "./harness.ts";
+import type { Lang } from "../site/types.ts";
 
-/** @type {Browser} */
-let browser;
-/** @type {Site} */
-let site;
+let browser: Browser;
+let site: Site;
 before(async () => { [browser, site] = await Promise.all([launch(), servedSite()]); });
 after(async () => { await Promise.all([browser?.close(), site?.close()]); });
 
-/** The chart's table view as { columns, rows: { year: [numbers…] } }.
- *  @param {Page} page
- *  @param {Lang} lang */
-async function table(page, lang) {
+/** The chart's table view as { columns, rows: { year: [numbers…] } }. */
+async function table(page: Page, lang: Lang) {
   await page.locator("figure [data-action=table]").click();
-  const cells = await page.locator("figure .table-view tr").evaluateAll((trs) => trs.map((tr) => Array.from(/** @type {HTMLTableRowElement} */ (tr).cells, (c) => (c.textContent ?? "").trim())));
-  const num = (/** @type {string} */ s) => Number((lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")).replace("−", "-"));
+  const cells = await page.locator("figure .table-view tr").evaluateAll((trs) => trs.map((tr) => Array.from((tr as HTMLTableRowElement).cells, (c) => (c.textContent ?? "").trim())));
+  const num = (s: string) => Number((lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")).replace("−", "-"));
   const [columns, ...body] = cells;
   return { columns, rows: Object.fromEntries(body.map(([year, ...vals]) => [year, vals.map(num)])) };
 }
 
-/** @param {(page: PageKind) => void} fn */
-const pages = (fn) => {
+const pages = (fn: (page: PageKind) => void) => {
   for (const [name, width] of Object.entries(WIDTHS)) for (const lang of LANGS) fn({ name, width, lang });
 };
 
@@ -89,11 +84,11 @@ describe("CO₂ per person: where the imports are", () => {
         assert.ok(Math.abs(consumption - territorial - gap) < 0.11, `2010 (table values rounded to 0.1): net imports ${gap} = ${consumption} − ${territorial}`);
         await page.locator("figure [data-action=table]").click(); // back to the chart
         const shaded = await page.locator("figure .plot svg").first().evaluate((el, [lo, hi]) => {
-          const svg = /** @type {PlotSvg} */ (el);
+          const svg = el as PlotSvg;
           const x = svg.scale("x").apply(2010);
           const y = svg.scale("y");
           const box = svg.getBoundingClientRect();
-          const bandAt = (/** @type {number} */ py) => document.elementsFromPoint(box.left + x, box.top + py).some((el) => el.closest('g[aria-label="area"]'));
+          const bandAt = (py: number) => document.elementsFromPoint(box.left + x, box.top + py).some((el) => el.closest('g[aria-label="area"]'));
           return { inside: bandAt((y.apply(lo) + y.apply(hi)) / 2), above: bandAt(y.apply(hi) - 4), below: bandAt(y.apply(lo) + 4) };
         }, [territorial, consumption]);
         assert.deepEqual(shaded, { inside: true, above: false, below: false });
@@ -105,7 +100,7 @@ describe("CO₂ per person: where the imports are", () => {
         const gap = (await table(page, lang)).rows["2010"][2];
         await page.locator("figure [data-action=table]").click(); // back to the chart
         const svg = page.locator("figure .plot svg").first();
-        const x = await svg.evaluate((el) => /** @type {PlotSvg} */ (el).scale("x").apply(2010));
+        const x = await svg.evaluate((el) => (el as PlotSvg).scale("x").apply(2010));
         await svg.hover({ position: { x, y: 60 } });
         const tip = await page.locator("figure .tooltip").innerText();
         assert.match(tip, /2010/);

@@ -2,39 +2,33 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, dataRows, definitions as allDefinitions, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.mjs";
-/** @import { Browser, Page } from "playwright" */
-/** @import { Site } from "./harness.mjs" */
-/** @import { Indicator, Lang } from "../site/types.ts" */
+import { buildSite, dataRows, definitions as allDefinitions, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.ts";
+import type { Browser, Page } from "playwright";
+import type { Site } from "./harness.ts";
+import type { Indicator, Lang } from "../site/types.ts";
 
 // Every indicator definition on the real site that has data.
 const definitions = allDefinitions()
   .filter((ind) => fs.existsSync(path.join(ROOT, "data", `${ind.id}.csv`)));
 
-/** The largest yearly total of an indicator's charted series, read from its data.
- *  @param {Indicator} ind */
-function largestStackTotal(ind) {
-  /** @type {Record<number, number>} */
-  const totals = {};
+/** The largest yearly total of an indicator's charted series, read from its data. */
+function largestStackTotal(ind: Indicator) {
+  const totals: Record<number, number> = {};
   for (const { year, series, value } of dataRows(ind.id)) {
     if (series in ind.series) totals[year] = (totals[year] ?? 0) + value;
   }
   return Math.max(...Object.values(totals));
 }
 
-/** The values on the chart's y-axis, bottom to top.
- *  @param {Page} page
- *  @param {Lang} lang */
-async function yTicks(page, lang) {
+/** The values on the chart's y-axis, bottom to top. */
+async function yTicks(page: Page, lang: Lang) {
   const texts = await page.locator('figure[data-chart] .plot svg [aria-label="y-axis tick label"] text').allTextContents();
   assert.ok(texts.length >= 2, "the chart has a y-axis with ticks");
   return texts.map((t) => readNumber(t, lang)).sort((a, b) => a - b);
 }
 
-/** @type {Browser} */
-let browser;
-/** @type {Site} */
-let site;
+let browser: Browser;
+let site: Site;
 before(async () => { [browser, site] = await Promise.all([launch(), servedSite()]); });
 after(async () => { await Promise.all([browser?.close(), site?.close()]); });
 

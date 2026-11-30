@@ -1,4 +1,4 @@
-"""Tests for pipeline/fetch.py, run by `npm test` (test/pipeline.test.mjs).
+"""Tests for pipeline/fetch.py, run by `npm test` (test/pipeline.test.ts).
 
 The network is the only thing stubbed: http_get returns small JSON-stat
 documents shaped like Eurostat's answers.
