@@ -1,0 +1,43 @@
+name: Checks
+
+# Checks pull requests against the committed data: no data refresh, no
+# secrets, no Pages deploy. site.yml deploys after the merge; the data
+# refresh runs on its weekly schedule.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s test -p "test_*.py"
+
+  site-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # npm test runs the pipeline's Python tests too; same version as site.yml.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      # Cheap, so it runs first: a type error stops the run before the browser tests.
+      - run: npm run typecheck
+      - name: Browser tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm test

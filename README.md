@@ -206,7 +206,9 @@ python3 -m unittest discover -s test -p "test_*.py"
 `.github/workflows/site.yml` refreshes the data every Monday, commits any
 changes and deploys `dist/` to GitHub Pages at
 <https://deutschland-nach-zahlen.de/>. You can also start it manually
-from the Actions tab. To turn on GitHub Pages, go to repository **Settings → Pages →
+from the Actions tab. Pull requests get the same checks from
+`.github/workflows/ci.yml` (typecheck, browser tests, pipeline tests), run
+against the committed data. To turn on GitHub Pages, go to repository **Settings → Pages →
 Source: GitHub Actions**.
 
 ## 📜 Licence
