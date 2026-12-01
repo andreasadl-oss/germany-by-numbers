@@ -129,25 +129,29 @@
     {
       "id": "unemployment",
       "title": {
-        "de": "Die Erwerbslosenquote hat sich von 2009 bis 2019 mehr als halbiert und ist seitdem wieder gestiegen",
-        "en": "Unemployment fell by more than half from 2009 to 2019 and has risen again since"
+        "de": "Die Erwerbslosenquote hat sich seit ihrem Höchststand 2005 mehr als halbiert, ist aber seit 2019 wieder gestiegen",
+        "en": "Unemployment has more than halved since its 2005 peak, but has risen again since 2019"
       },
       "subtitle": {
-        "de": "Erwerbslose in Prozent der Erwerbspersonen (15–74 Jahre), nach ILO-Definition, Deutschland insgesamt. Eurostats revidierte Reihe beginnt 2009; die unrevidierten Werte reichen bis 1999 zurück, mit dem Höchststand von 11,2 % im Jahr 2005.",
-        "en": "Unemployed people as a share of the labour force (aged 15–74), ILO definition, Germany as a whole. Eurostat's revised series starts in 2009; its unrevised figures go back to 1999 and peak at 11.2 % in 2005."
+        "de": "Erwerbslose in Prozent der Erwerbspersonen (15–74 Jahre), nach ILO-Definition, Deutschland insgesamt. Eurostat hat die Werte für 2009–2020 revidiert; die unrevidierten reichen bis 1999 zurück.",
+        "en": "Unemployed people as a share of the labour force (aged 15–74), ILO definition, Germany as a whole. Eurostat revised the figures for 2009–2020; the unrevised ones go back to 1999."
       },
       "unit": "%",
       "chart": "line",
       "series": {
         "T": {
-          "de": "Insgesamt",
-          "en": "Total"
+          "de": "Revidiert",
+          "en": "Revised"
+        },
+        "T_UNREVISED": {
+          "de": "Unrevidiert",
+          "en": "Unrevised"
         }
       },
       "source": {
         "name": {
-          "de": "Eurostat (une_rt_a), auf Basis der Arbeitskräfteerhebung",
-          "en": "Eurostat (une_rt_a), based on the German Labour Force Survey"
+          "de": "Eurostat (une_rt_a; unrevidiert: lfst_r_lfu3rt), auf Basis der Arbeitskräfteerhebung",
+          "en": "Eurostat (une_rt_a; unrevised: lfst_r_lfu3rt), based on the German Labour Force Survey"
         },
         "url": "https://ec.europa.eu/eurostat/databrowser/view/une_rt_a/default/table",
         "license": "CC BY 4.0"
@@ -162,10 +166,34 @@
         "series_dim": "sex",
         "series_values": [
           "T"
+        ],
+        "add_series": [
+          {
+            "dataset": "lfst_r_lfu3rt",
+            "filters": {
+              "age": "Y15-74",
+              "unit": "PC",
+              "isced11": "TOTAL"
+            },
+            "series_dim": "sex",
+            "series_values": [
+              "T"
+            ],
+            "as": "T_UNREVISED",
+            "to_year": 2020
+          }
         ]
       },
       "see_also": ["unemployment-laender"],
       "notes": [
+        {
+          "year": 2005,
+          "kind": "break",
+          "text": {
+            "de": "Mikrozensus übers ganze Jahr statt in einer Berichtswoche im Frühjahr.",
+            "en": "Survey now runs all year instead of in one week each spring."
+          }
+        },
         {
           "year": 2020,
           "kind": "break",

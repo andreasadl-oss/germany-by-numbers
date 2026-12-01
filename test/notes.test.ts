@@ -199,6 +199,13 @@ describe("notes on the real site", () => {
     assert.ok(unemployment?.notes.some((n) => n.year === 2020 && n.kind === "break"));
   });
 
+  // The unrevised line peaks in 2005, the first year the Mikrozensus ran all year
+  // round rather than in one reference week each spring (Destatis, WISTA 1/2007).
+  test("unemployment has a break note at 2005 (survey all year round)", () => {
+    const unemployment = definitions.find((ind) => ind.id === "unemployment");
+    assert.ok(unemployment?.notes.some((n) => n.year === 2005 && n.kind === "break"));
+  });
+
   test("net migration has a break note over 2008–2010 (population registers cleaned up)", () => {
     const migration = definitions.find((ind) => ind.id === "net-migration");
     assert.ok(migration?.notes.some((n) => n.kind === "break" && n.year === 2008 && n.to_year === 2010));

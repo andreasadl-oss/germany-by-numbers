@@ -150,7 +150,28 @@ def fetch_eurostat(ind: dict) -> list[tuple]:
         raise RuntimeError(f"ambiguous result: several values per year; filter these dimensions: {open_dims}")
     if "deflate" in spec:
         rows += deflated(rows, spec["deflate"])
+    for query in spec.get("add_series", []):
+        rows += added_series(rows, query, spec.get("geo"))
     return rows
+
+
+def added_series(rows: list[tuple], query: dict, geo: str | None) -> list[tuple]:
+    """One series from another Eurostat dataset, named query["as"].
+
+    For a chart that shows the same measure from two datasets side by side,
+    e.g. revised and unrevised figures. query is a Eurostat query for one
+    series (same geos as the indicator), plus "as": the new series' key, and
+    optionally "to_year": the last year to keep.
+    """
+    name = query.get("as")
+    if not isinstance(name, str) or not name or name in {s for _, _, s, _ in rows}:
+        raise RuntimeError(f'add_series: "as" must name a new series, got {name!r}')
+    found = fetch_eurostat({"fetch": {**query, "geo": geo}})
+    names = sorted({s for _, _, s, _ in found})
+    if len(names) != 1:
+        raise RuntimeError(f"add_series {name}: the query must return one series, got {names}")
+    last = query.get("to_year", 9999)
+    return [(y, g, name, v) for y, g, _, v in found if y <= last]
 
 
 def deflated(rows: list[tuple], price_query: dict) -> list[tuple]:

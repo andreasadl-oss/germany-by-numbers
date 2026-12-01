@@ -17,7 +17,12 @@ after(async () => { await Promise.all([browser?.close(), site?.close()]); });
 /** The chart's table view as { columns, rows: { year: [numbers…] } }. */
 async function table(page: Page, lang: Lang) {
   await page.locator("figure [data-action=table]").click();
-  const cells = await page.locator("figure .table-view tr").evaluateAll((trs) => trs.map((tr) => Array.from((tr as HTMLTableRowElement).cells, (c) => (c.textContent ?? "").trim())));
+  // Note rows and the note numbers after a year are left out: they aren't data.
+  const cells = await page.locator("figure .table-view tr:not(.note-row)").evaluateAll((trs) => trs.map((tr) => Array.from((tr as HTMLTableRowElement).cells, (c) => {
+    const copy = c.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".note-ref").forEach((ref) => ref.remove());
+    return (copy.textContent ?? "").trim();
+  })));
   const num = (s: string) => Number((lang === "de" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")).replace("−", "-"));
   const [columns, ...body] = cells;
   return { columns, rows: Object.fromEntries(body.map(([year, ...vals]) => [year, vals.map(num)])) };
@@ -114,9 +119,9 @@ describe("CO₂ per person: where the imports are", () => {
 });
 
 describe("unemployment: the national and the Länder chart", () => {
-  // une_rt_a (national) holds Eurostat's revised figures for Germany, which start in
-  // 2009; lfst_r_lfu3rt (Länder) is computed from the unrevised survey microdata and
-  // goes back further. Each page says so, and links to the other.
+  // une_rt_a holds Eurostat's revised figures for Germany, which start in 2009;
+  // lfst_r_lfu3rt (Länder) is computed from the unrevised survey microdata and goes
+  // back to 1999. The national chart draws both; each page links to the other.
   const LINKS = { unemployment: "unemployment-laender", "unemployment-laender": "unemployment" };
   for (const [from, to] of Object.entries(LINKS)) {
     pages(({ name, width, lang }) =>
@@ -130,17 +135,33 @@ describe("unemployment: the national and the Länder chart", () => {
   // The unrevised series for Germany, from the Länder chart's data.
   const unrevised = fs.readFileSync(path.join(ROOT, "data", "unemployment-laender.csv"), "utf8").trim().split(/\r?\n/).slice(1)
     .map((line) => line.split(",")).filter(([, geo]) => geo === "DE").map(([year, , , value]) => ({ year: Number(year), value: Number(value) }));
-  const peak = unrevised.reduce((a, b) => (b.value > a.value ? b : a));
-  const revisedFrom = Math.min(...dataRows("unemployment").map((r) => r.year));
-  const SAYS = {
-    de: [`Reihe beginnt ${revisedFrom}`, `${String(peak.value).replace(".", ",")} % im Jahr ${peak.year}`],
-    en: [`series starts in ${revisedFrom}`, `${peak.value} % in ${peak.year}`],
-  };
+  const revisedFrom = Math.min(...dataRows("unemployment").filter((r) => r.series === "T").map((r) => r.year));
+  const LINES = { de: ["Revidiert", "Unrevidiert"], en: ["Revised", "Unrevised"] };
+
+  pages(({ name, width, lang }) =>
+    test(`the national chart draws revised and unrevised lines, and its table bears out the title (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/unemployment/`, width, async (page) => {
+        assert.deepEqual(await page.locator("figure .legend .item").allTextContents(), LINES[lang]);
+        assert.equal(await page.locator('figure .plot svg g[aria-label="line"] path').count(), 2, "two lines");
+        const { columns, rows } = await table(page, lang);
+        assert.deepEqual(columns.slice(1), LINES[lang]);
+        // A year's rate: the revised one where there is one, else the unrevised one.
+        const rate = (y: string) => { const [rev, unrev] = rows[y]; return Number.isNaN(rev) ? unrev : rev; };
+        const years = Object.keys(rows).sort();
+        const peak = years.reduce((a, b) => (rate(b) > rate(a) ? b : a));
+        const latest = years[years.length - 1];
+        // The title: "has more than halved since its 2005 peak, but has risen again since 2019".
+        assert.equal(peak, "2005", "the peak year");
+        assert.ok(rate(latest) < rate(peak) / 2, `${latest} (${rate(latest)}) is less than half of ${peak} (${rate(peak)})`);
+        assert.ok(rate(latest) > rate("2019"), `${latest} (${rate(latest)}) is above 2019 (${rate("2019")})`);
+        // The unrevised line carries on only while the two datasets differ.
+        assert.ok(Number.isNaN(rows["2021"][1]), "no unrevised value from 2021 on");
+      })));
+
   for (const lang of LANGS) {
-    test(`the national chart says where its series starts and names the unrevised peak (${lang})`, () =>
+    test(`the national chart says which years Eurostat revised (${lang})`, () =>
       withPage(browser, `${site.url}${lang}/chart/unemployment/`, WIDTHS.desktop, async (page) => {
-        const subtitle = await page.locator("figure .subtitle").innerText();
-        for (const text of SAYS[lang]) assert.ok(subtitle.includes(text), `"${text}" in "${subtitle}"`);
+        assert.match(await page.locator("figure .subtitle").innerText(), new RegExp(`${revisedFrom}–2020`));
       }));
 
     test(`the Länder chart says its Germany figures differ from the national chart for ${revisedFrom}–2020 (${lang})`, () =>
@@ -149,8 +170,13 @@ describe("unemployment: the national and the Länder chart", () => {
       }));
   }
 
+  test("the national chart's unrevised line is the Länder chart's Germany series", () => {
+    const national = new Map(dataRows("unemployment").filter((r) => r.series === "T_UNREVISED").map((r) => [r.year, r.value]));
+    for (const { year, value } of unrevised.filter((r) => r.year <= 2020)) assert.equal(national.get(year), value, `${year}`);
+  });
+
   test("from 2021 on, both charts have the same rate for Germany", () => {
-    const national = new Map(dataRows("unemployment").map((r) => [r.year, r.value]));
+    const national = new Map(dataRows("unemployment").filter((r) => r.series === "T").map((r) => [r.year, r.value]));
     for (const { year, value } of unrevised.filter((r) => r.year >= 2021)) assert.equal(value, national.get(year), `${year}`);
   });
 });

@@ -104,5 +104,56 @@ class EurostatDeflate(unittest.TestCase):
                 fetch.fetch_eurostat(ind)
 
 
+class EurostatAddSeries(unittest.TestCase):
+    def setUp(self):
+        self.answers = {}
+        self.real_get = fetch.http_get
+        fetch.http_get = lambda url: self.answers[urllib.parse.urlparse(url).path.rsplit("/", 1)[-1]]
+
+    def tearDown(self):
+        fetch.http_get = self.real_get
+
+    def unemployment(self, **extra):
+        return {"fetch": {
+            "type": "eurostat", "dataset": "une_rt_a", "filters": {"unit": "PC_ACT"},
+            "series_dim": "sex", "series_values": ["T"],
+            "add_series": [{"dataset": "lfst_r_lfu3rt", "filters": {"unit": "PC"},
+                            "series_dim": "sex", "series_values": ["T"], "as": "T_UNREVISED", **extra}],
+        }}
+
+    def test_adds_a_series_from_another_dataset_under_its_own_name(self):
+        self.answers["une_rt_a"] = jsonstat("sex", {(2009, "T"): 7.3, (2021, "T"): 3.6})
+        self.answers["lfst_r_lfu3rt"] = jsonstat("sex", {(2005, "T"): 11.2, (2009, "T"): 7.8})
+        rows = {(y, g, s): v for y, g, s, v in fetch.fetch_eurostat(self.unemployment())}
+        self.assertEqual(rows, {(2009, "DE", "T"): 7.3, (2021, "DE", "T"): 3.6,
+                                (2005, "DE", "T_UNREVISED"): 11.2, (2009, "DE", "T_UNREVISED"): 7.8})
+
+    def test_leaves_out_years_after_to_year(self):
+        self.answers["une_rt_a"] = jsonstat("sex", {(2021, "T"): 3.6})
+        self.answers["lfst_r_lfu3rt"] = jsonstat("sex", {(2020, "T"): 3.9, (2021, "T"): 3.6})
+        rows = {(y, s) for y, g, s, v in fetch.fetch_eurostat(self.unemployment(to_year=2020))}
+        self.assertEqual(rows, {(2021, "T"), (2020, "T_UNREVISED")})
+
+    def test_stops_when_the_added_query_returns_more_than_one_series(self):
+        self.answers["une_rt_a"] = jsonstat("sex", {(2021, "T"): 3.6})
+        self.answers["lfst_r_lfu3rt"] = jsonstat("sex", {(2020, "T"): 3.9, (2020, "F"): 3.5})
+        ind = self.unemployment()
+        ind["fetch"]["add_series"][0]["series_values"] = ["T", "F"]
+        with self.assertRaisesRegex(RuntimeError, "add_series T_UNREVISED: the query must return one series"):
+            fetch.fetch_eurostat(ind)
+
+    def test_stops_when_the_name_is_missing_or_already_taken(self):
+        self.answers["une_rt_a"] = jsonstat("sex", {(2021, "T"): 3.6})
+        self.answers["lfst_r_lfu3rt"] = jsonstat("sex", {(2020, "T"): 3.9})
+        for name in (None, "T"):
+            ind = self.unemployment()
+            if name is None:
+                del ind["fetch"]["add_series"][0]["as"]
+            else:
+                ind["fetch"]["add_series"][0]["as"] = name
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "add_series: \"as\" must name a new series"):
+                fetch.fetch_eurostat(ind)
+
+
 if __name__ == "__main__":
     unittest.main()
