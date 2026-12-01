@@ -123,6 +123,18 @@ price index is rebased. Name it in `series` to chart it. The fetch stops if the
 query returns more than one price index, or none for the base year in a geo
 the series has (so it works for national series only, as HICP is national).
 
+To draw the same measure from a second Eurostat dataset as a line of its own
+(for example, unrevised figures next to revised ones), add an `add_series`
+query to the indicator's `fetch`:
+
+```json
+"add_series": [{ "dataset": "lfst_r_lfu3rt", "filters": { "unit": "PC" }, "series_dim": "sex", "series_values": ["T"], "as": "T_UNREVISED", "to_year": 2020 }]
+```
+
+`as` is the new series' key (label it in `series`), and `to_year`, if given, is
+the last year kept. The query uses the indicator's geos. The fetch stops if the
+query returns more than one series, or if `as` is missing or already a series.
+
 A `bar-latest` chart whose series are the parts of one whole (they add up to
 it, for example with an `other` series computed from the source's total) can
 add `"bar_length": "share"` (the default is `"value"`). Each bar's length is
