@@ -1,8 +1,10 @@
 // A chart shows what its title claims: each test reads the chart the way a reader
 // does (legend, lines, table view) and finds the claim there.
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.ts";
+import { dataRows, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { PageKind, PlotSvg, Site } from "./harness.ts";
 import type { Lang } from "../site/types.ts";
@@ -109,4 +111,46 @@ describe("CO₂ per person: where the imports are", () => {
         const shown = (await row.locator(".tip-val").innerText()).replace(/\s*t CO₂$/, "");
         assert.equal(Number(lang === "de" ? shown.replace(",", ".") : shown), gap, "the tooltip shows the table's 2010 value");
       })));
+});
+
+describe("unemployment: the national and the Länder chart", () => {
+  // une_rt_a (national) holds Eurostat's revised figures for Germany, which start in
+  // 2009; lfst_r_lfu3rt (Länder) is computed from the unrevised survey microdata and
+  // goes back further. Each page says so, and links to the other.
+  const LINKS = { unemployment: "unemployment-laender", "unemployment-laender": "unemployment" };
+  for (const [from, to] of Object.entries(LINKS)) {
+    pages(({ name, width, lang }) =>
+      test(`the ${from} chart links to the ${to} chart (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/${from}/`, width, async (page) => {
+          const hrefs = await page.locator("figure .see-also a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+          assert.ok(hrefs.some((h) => h.endsWith(`/chart/${to}/`)), `a link to ${to} among ${JSON.stringify(hrefs)}`);
+        })));
+  }
+
+  // The unrevised series for Germany, from the Länder chart's data.
+  const unrevised = fs.readFileSync(path.join(ROOT, "data", "unemployment-laender.csv"), "utf8").trim().split(/\r?\n/).slice(1)
+    .map((line) => line.split(",")).filter(([, geo]) => geo === "DE").map(([year, , , value]) => ({ year: Number(year), value: Number(value) }));
+  const peak = unrevised.reduce((a, b) => (b.value > a.value ? b : a));
+  const revisedFrom = Math.min(...dataRows("unemployment").map((r) => r.year));
+  const SAYS = {
+    de: [`Reihe beginnt ${revisedFrom}`, `${String(peak.value).replace(".", ",")} % im Jahr ${peak.year}`],
+    en: [`series starts in ${revisedFrom}`, `${peak.value} % in ${peak.year}`],
+  };
+  for (const lang of LANGS) {
+    test(`the national chart says where its series starts and names the unrevised peak (${lang})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/unemployment/`, WIDTHS.desktop, async (page) => {
+        const subtitle = await page.locator("figure .subtitle").innerText();
+        for (const text of SAYS[lang]) assert.ok(subtitle.includes(text), `"${text}" in "${subtitle}"`);
+      }));
+
+    test(`the Länder chart says its Germany figures differ from the national chart for ${revisedFrom}–2020 (${lang})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/unemployment-laender/`, WIDTHS.desktop, async (page) => {
+        assert.match(await page.locator("figure .subtitle").innerText(), new RegExp(`${revisedFrom}–2020`));
+      }));
+  }
+
+  test("from 2021 on, both charts have the same rate for Germany", () => {
+    const national = new Map(dataRows("unemployment").map((r) => [r.year, r.value]));
+    for (const { year, value } of unrevised.filter((r) => r.year >= 2021)) assert.equal(value, national.get(year), `${year}`);
+  });
 });

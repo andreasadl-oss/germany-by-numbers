@@ -192,6 +192,13 @@ describe("notes on the real site", () => {
     });
   }
 
+  // Eurostat says Germany's 2020 LFS figures are not direct survey estimates; the
+  // rise from 2019 to 2020 on the unemployment chart is partly that.
+  test("unemployment has a break note at 2020 (new household survey system)", () => {
+    const unemployment = definitions.find((ind) => ind.id === "unemployment");
+    assert.ok(unemployment?.notes.some((n) => n.year === 2020 && n.kind === "break"));
+  });
+
   test("net migration has a break note over 2008–2010 (population registers cleaned up)", () => {
     const migration = definitions.find((ind) => ind.id === "net-migration");
     assert.ok(migration?.notes.some((n) => n.kind === "break" && n.year === 2008 && n.to_year === 2010));

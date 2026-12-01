@@ -133,8 +133,8 @@
         "en": "Unemployment fell by more than half from 2009 to 2019 and has risen again since"
       },
       "subtitle": {
-        "de": "Erwerbslose in Prozent der Erwerbspersonen (15–74 Jahre), nach ILO-Definition, Deutschland insgesamt.",
-        "en": "Unemployed people as a share of the labour force (aged 15–74), ILO definition, Germany as a whole."
+        "de": "Erwerbslose in Prozent der Erwerbspersonen (15–74 Jahre), nach ILO-Definition, Deutschland insgesamt. Eurostats revidierte Reihe beginnt 2009; die unrevidierten Werte reichen bis 1999 zurück, mit dem Höchststand von 11,2 % im Jahr 2005.",
+        "en": "Unemployed people as a share of the labour force (aged 15–74), ILO definition, Germany as a whole. Eurostat's revised series starts in 2009; its unrevised figures go back to 1999 and peak at 11.2 % in 2005."
       },
       "unit": "%",
       "chart": "line",
@@ -163,7 +163,18 @@
         "series_values": [
           "T"
         ]
-      }
+      },
+      "see_also": ["unemployment-laender"],
+      "notes": [
+        {
+          "year": 2020,
+          "kind": "break",
+          "text": {
+            "de": "Neue Haushaltsbefragung: Werte 2020 teils aus anderen Erhebungen geschätzt.",
+            "en": "New household survey: 2020 figures partly estimated from other surveys."
+          }
+        }
+      ]
     },
     {
       "id": "unemployment-laender",
@@ -172,8 +183,8 @@
         "en": "Unemployment is lowest in Bavaria and highest in Berlin"
       },
       "subtitle": {
-        "de": "Erwerbslosenquote je Land (15–74 Jahre) in Prozent, ILO-Definition, neuestes verfügbares Jahr.",
-        "en": "Unemployment rate in each Land (aged 15–74) in percent, ILO definition, latest available year."
+        "de": "Erwerbslosenquote je Land (15–74 Jahre) in Prozent, ILO-Definition, neuestes verfügbares Jahr. Für 2009–2020 ist der Wert für Deutschland hier nicht revidiert und weicht daher von der Grafik für Deutschland ab.",
+        "en": "Unemployment rate in each Land (aged 15–74) in percent, ILO definition, latest available year. For 2009–2020, Germany's rate here is not revised, so it differs from the national chart."
       },
       "unit": "%",
       "chart": "bar-latest",
@@ -205,7 +216,8 @@
           "T"
         ],
         "geo": "laender"
-      }
+      },
+      "see_also": ["unemployment"]
     },
     {
       "id": "government-spending-by-function",
