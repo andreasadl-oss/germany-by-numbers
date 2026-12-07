@@ -60,7 +60,7 @@ pipeline/check.py   checks the CSVs in data/ before they are published (+ _check
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
 site/build.ts       generates the static site → dist/  (no framework)
 site/assets/        chart rendering (Observable Plot, chart.ts), styles
-test/               browser tests (Playwright + node:test); test_*.py: Destatis probe (unittest)
+test/               browser tests (Playwright + node:test)
 docs/DATA_SOURCES.md  which source is used for what, licences, status, roadmap
 ```
 
@@ -174,7 +174,8 @@ and reports what is wrong with it, indicator by indicator. Each finding has a
 severity (`error` or `warning`), a check name and a message. The command prints
 the report, writes it as JSON to `data/_check.json` (next to `_status.json`),
 and exits with status 1 if there is any error. It runs the same locally and in
-CI.
+CI, where every pull request is checked against its base branch's `data/`
+(`.github/workflows/pr.yml`).
 
 These structure checks are errors:
 
@@ -215,11 +216,13 @@ See [ADR 0002](docs/adr/0002-typescript-without-a-bundler.md).
 in headless Chromium at a phone width (390 px) and a desktop width (1280 px).
 Tests check only what a reader sees: page text, chart labels and element boxes.
 `npm test` also runs the data pipeline's own tests (`pipeline/test_*.py`, with
-`python3`). They check what the pipeline writes for an indicator from stubbed
-source answers, and what the data check reports for small fixture folders,
-since no reader sees that step directly. To run only those:
-`python3 -m unittest discover -s pipeline -p "test_*.py"`.
-They live in `test/`; `test/harness.ts` has the helpers (`buildSite`, `serve`,
+`python3`, standard library only). They check what the pipeline writes for an
+indicator from stubbed source answers, what the data check reports for small
+fixture folders, and what the Destatis probe prints from stubbed GENESIS answers,
+since no reader sees those steps directly. They need no network or credentials.
+To run only those: `python3 -m unittest discover -s pipeline -p "test_*.py"`.
+
+The browser tests live in `test/`; `test/harness.ts` has the helpers (`buildSite`, `serve`,
 `open`), and `test/fixtures/` holds small indicator definitions and data for
 cases the real data can't show. To build from other locations yourself:
 `node site/build.ts --indicators <dir> --data <dir> --out <dir>`.
@@ -228,15 +231,6 @@ If Playwright's own Chromium isn't installed, the tests fall back to a shared on
 at `$PLAYWRIGHT_BROWSERS_PATH/chromium` (as in cloud sessions), which may be built
 for a slightly older Playwright version.
 
-The site tests above check only what a reader sees. The Destatis probe
-(`pipeline/destatis_probe.py`) has its own standard-library Python tests, which
-call its functions directly and need no network or credentials. CI runs them
-in a separate job that does not hold back the refresh or the site:
-
-```bash
-python3 -m unittest discover -s test -p "test_*.py"
-```
-
 ## 🚀 Publishing
 
 `.github/workflows/site.yml` refreshes the data every Monday, commits any
@@ -244,6 +238,9 @@ changes and deploys `dist/` to GitHub Pages at
 <https://deutschland-nach-zahlen.de/>. You can also start it manually
 from the Actions tab. To turn on GitHub Pages, go to repository **Settings → Pages →
 Source: GitHub Actions**.
+
+`.github/workflows/pr.yml` guards every pull request: the data check against the
+base branch, `npm run typecheck` and `npm test`. It publishes nothing.
 
 ## 📜 Licence
 

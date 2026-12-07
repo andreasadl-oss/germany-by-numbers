@@ -1,6 +1,7 @@
 """Tests for the read-only Destatis probe's --years option (#18).
 
-Run with: python3 -m unittest discover -s test -p "test_*.py"
+Run by `npm test` (test/pipeline.test.ts), or alone with:
+python3 -m unittest discover -s pipeline -p "test_*.py"
 GENESIS is never called: the probe's call() is replaced by a stub.
 """
 
@@ -12,7 +13,7 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import destatis_probe as probe  # noqa: E402
 
 FFCSV = (
