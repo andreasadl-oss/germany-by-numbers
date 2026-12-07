@@ -15,7 +15,7 @@ const chart = (page: Page) => page.locator("figure[data-chart]").first();
 
 /** The series lines of the first chart on the page, each with its colour and drawn
  *  length, and its dots, each with its colour. Colours as the browser computes them. */
-async function marks(page: Page) {
+async function seriesMarks(page: Page) {
   return chart(page).locator(".plot svg").first().evaluate((svg) => ({
     lines: Array.from(svg.querySelectorAll<SVGPathElement>('[aria-label="line"] path'), (p) => ({ color: getComputedStyle(p).stroke, length: p.getTotalLength() })),
     dots: Array.from(svg.querySelectorAll('[aria-label="dot"] circle'), (c) => ({ color: getComputedStyle(c).fill })),
@@ -36,16 +36,12 @@ describe("every series on a line chart has a visible mark", () => {
     pages(({ name, width, lang }) =>
       test(`${ind.id}: each series is a line or, with no neighbour to join to, a dot (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/${ind.id}/`, width, async (page) => {
-          const { lines, dots } = await marks(page);
+          const { lines, dots } = await seriesMarks(page);
           assert.ok(lines.length > 0, "the chart draws lines");
           const dotColors = new Set(dots.map((d) => d.color));
-          for (const line of lines.filter((l) => l.length === 0)) {
-            assert.ok(dotColors.has(line.color), `the series in ${line.color} has no line, so it has a dot`);
-          }
           const lineless = new Set(lines.filter((l) => l.length === 0).map((l) => l.color));
-          for (const dot of dots) {
-            assert.ok(lineless.has(dot.color), `a dot in ${dot.color} belongs to a series without a line`);
-          }
+          for (const color of lineless) assert.ok(dotColors.has(color), `the series in ${color} has no line, so it has a dot`);
+          for (const dot of dots) assert.ok(lineless.has(dot.color), `a dot in ${dot.color} belongs to a series without a line`);
         })));
   }
 });
@@ -53,7 +49,7 @@ describe("every series on a line chart has a visible mark", () => {
 describe("BSW's only second-votes result (2025, 4.98 %) is drawn", () => {
   /** The chart's dots: page position, and colour as the browser computes it, with the
    *  page position where the chart's scales put 2025 at 4.98 %, and BSW's legend colour. */
-  async function bswDot(page: Page) {
+  async function dotsAndBswTarget(page: Page) {
     const svg = chart(page).locator(".plot svg").first();
     return svg.evaluate((el) => {
       const plot = el as PlotSvg;
@@ -73,7 +69,7 @@ describe("BSW's only second-votes result (2025, 4.98 %) is drawn", () => {
   pages(({ name, width, lang }) =>
     test(`a dot in BSW's colour at 2025, 4.98 % (${lang}, ${name})`, () =>
       withPage(browser, `${site.url}${lang}/chart/${SECOND_VOTES}/`, width, async (page) => {
-        const { at, legend, dots } = await bswDot(page);
+        const { at, legend, dots } = await dotsAndBswTarget(page);
         const color = found(legend, "BSW's legend item");
         const dot = found(dots.find((d) => d.color === color), "a dot in BSW's colour");
         assert.ok(Math.abs(dot.x - at.x) < 1 && Math.abs(dot.y - at.y) < 1, `the dot sits at 2025, 4.98 % (${dot.x},${dot.y} vs ${at.x},${at.y})`);
