@@ -16,6 +16,10 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Commit messages
+
+When you commit an implementation, list in the commit body the verification you ran (the commands and their results), so reviewers who weren't in the session can see it.
+
 ## Browser
 
 To drive the site in a browser outside `npm test` (QA, screenshots), import `servedSite`, `launch` and `open` from test/harness.ts; a bare `chromium.launch()` finds no browser in cloud sessions.
