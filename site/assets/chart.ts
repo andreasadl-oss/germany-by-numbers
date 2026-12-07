@@ -526,7 +526,9 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   // ------------------------------------------------------------ tooltip (line / area / bar-time)
   /** How many screen pixels one unit of the chart's own coordinates takes up. A
    *  chart is drawn at least 280 px wide and shrunk to fit narrower screens, so
-   *  a pointer's offset must be divided by this before it meets a scale. */
+   *  a pointer's offset must be divided by this before it meets a scale. The
+   *  chart shrinks by the same factor both ways (`height: auto` in the CSS), so
+   *  one factor serves x and y. */
   function shownScale(svg: SVGSVGElement, box: DOMRect) {
     const drawn = svg.viewBox.baseVal?.width;
     return drawn ? box.width / drawn : 1;
@@ -552,13 +554,13 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     /** @param ev  the pointer, or the touch */
     function move(ev: { clientX: number }) {
       const box = svg.getBoundingClientRect();
-      const k = shownScale(svg, box);
-      const yr = x.invert((ev.clientX - box.left) / k);
+      const shownPerDrawn = shownScale(svg, box);
+      const yr = x.invert((ev.clientX - box.left) / shownPerDrawn);
       const i = d3.bisectCenter(years, yr);
       const year = years[i];
       const drawnX = x.apply(year);
       if (drawnX == null || isNaN(drawnX)) return;
-      const xpos = drawnX * k;
+      const xpos = drawnX * shownPerDrawn;
       const rows = (byYear.get(year) || []).slice().sort((a, b) => prep.labels.indexOf(a.label) - prep.labels.indexOf(b.label));
       if (!rows.length) return;
       tip.innerHTML =
@@ -598,8 +600,8 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     const svg = (res.node as SVGSVGElement);
     svg.addEventListener("pointermove", (ev) => {
       const box = svg.getBoundingClientRect();
-      const k = shownScale(svg, box);
-      const py = (ev.clientY - box.top) / k;
+      const shownPerDrawn = shownScale(svg, box);
+      const py = (ev.clientY - box.top) / shownPerDrawn;
       const row = res.rows.find((r) => {
         const top = y.apply(r.name);
         return py >= top - (step - y.bandwidth) / 2 && py < top + y.bandwidth + (step - y.bandwidth) / 2;
@@ -608,7 +610,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       tip.innerHTML = `<strong>${row.name}</strong><div class="tip-row"><span>${res.year}</span><span class="tip-val">${res.valueLabel(row)}</span></div>`;
       tip.hidden = false;
       tip.style.left = `${Math.min(ev.clientX - box.left + 12, box.width - tip.offsetWidth - 4)}px`;
-      tip.style.top = `${(y.apply(row.name) + y.bandwidth) * k + 4}px`;
+      tip.style.top = `${(y.apply(row.name) + y.bandwidth) * shownPerDrawn + 4}px`;
     });
     svg.addEventListener("pointerleave", () => (tip.hidden = true));
   }

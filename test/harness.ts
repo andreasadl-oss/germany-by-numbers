@@ -15,6 +15,9 @@ import type { Indicator, Lang, TopicFile } from "../site/types.ts";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const WIDTHS = { phone: 390, desktop: 1280 };
+/** A 320 px phone: narrower than a chart's 280 px minimum drawing width plus the
+ *  page margins, so the chart is shown smaller than it is drawn. */
+export const NARROW = 320;
 export const LANGS: Lang[] = ["de", "en"];
 
 const run = promisify(execFile);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { definitions, inside, launch, LANGS, overlaps, servedSite, WIDTHS, withPage } from "./harness.ts";
+import { definitions, inside, launch, LANGS, NARROW, overlaps, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { Site } from "./harness.ts";
 
@@ -223,9 +223,8 @@ describe("chart labels on the real site", () => {
     }
   }
 
-  // At 320 px the chart is drawn at its 280 px minimum and shown narrower, so
-  // the pointer's screen position and the chart's own coordinates differ.
-  for (const width of [320, WIDTHS.phone]) {
+  // On a narrow phone the pointer's screen position and the chart's own coordinates differ.
+  for (const width of [NARROW, WIDTHS.phone]) {
     test(`hovering beside each bar's label shows that row's Land in the tooltip (${width} px)`, () =>
       withPage(browser, `${site.url}en/chart/population-laender/`, width, async (page) => {
         const labels = await barLabels(page);

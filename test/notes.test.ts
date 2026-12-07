@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, dataRows, definitions as allDefinitions, fixture, found, inside, launch, LANGS, overlaps, scaleDomain, servedSite, WIDTHS, withPage } from "./harness.ts";
+import { buildSite, dataRows, definitions as allDefinitions, fixture, found, inside, launch, LANGS, NARROW, overlaps, scaleDomain, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { Box, Site } from "./harness.ts";
 import type { Indicator, Lang, Note, TopicFile } from "../site/types.ts";
@@ -173,9 +173,8 @@ describe("notes at the first and last data year", () => {
     }
   }
 
-  // At 320 px the chart is drawn at its 280 px minimum and shown narrower, so
-  // the pointer's screen position and the chart's own coordinates differ.
-  for (const [name, width] of Object.entries({ ...WIDTHS, narrow: 320 })) {
+  // On a narrow phone the pointer's screen position and the chart's own coordinates differ.
+  for (const [name, width] of Object.entries({ ...WIDTHS, narrow: NARROW })) {
     for (const lang of LANGS) {
       test(`the tooltip at the first and last year shows those years and their notes (${lang}, ${name})`, () =>
         withPage(browser, url(lang), width, async (page) => {
