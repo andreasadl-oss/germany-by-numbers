@@ -168,14 +168,64 @@ describe("notes on the real site", () => {
   before(async () => { site = await servedSite(); });
   after(async () => { await site?.close(); });
 
-  test("population has a break note at 2011", () => {
+  test("population has a break note at 2011 that gives the size of the Census 2011 correction", () => {
     const population = definitions.find((ind) => ind.id === "population");
-    assert.ok(population?.notes.some((n) => n.year === 2011 && n.kind === "break"));
+    const note = population?.notes.find((n) => n.year === 2011 && n.kind === "break");
+    assert.ok(note, "a break note at 2011");
+    assert.match(note.text.de, /Zensus 2011/);
+    assert.match(note.text.en, /Census 2011/);
+    // Destatis: 80.2 instead of 81.7 million, about 1.5 million fewer.
+    assert.match(note.text.de, /rund 1,5 Mio\./);
+    assert.match(note.text.en, /about 1\.5 million/);
+  });
+
+  // The 2011 note says the census took about 1.5 million off the line. Of the
+  // 2010→2011 drop, natural change and net migration over 2010 explain only a
+  // little; the rest is the correction. If a refresh changes that so it no longer
+  // rounds to 1.5 million, the note is wrong: stop here.
+  test("population's 2010→2011 drop still carries the census correction its note gives", () => {
+    const pop = (year: number) => found(dataRows("population").find((r) => r.year === year && r.series === "JAN"), `population ${year}`).value;
+    const change = (series: string) => found(dataRows("population-change").find((r) => r.year === 2010 && r.series === series), `${series} 2010`).value;
+    const correction = pop(2010) + change("NATGROW") + change("CNMIGRAT") - pop(2011);
+    assert.ok(correction >= 1_450_000 && correction < 1_550_000, `the census correction in 2011 is ${correction}; if the source has revised it, update the 2011 note`);
   });
 
   test("population has a break note at 2023 (the first value on the Census 2022 basis)", () => {
     const population = definitions.find((ind) => ind.id === "population");
     assert.ok(population?.notes.some((n) => n.year === 2023 && n.kind === "break" && /Zensus 2022/.test(n.text.de) && /Census 2022/.test(n.text.en)));
+  });
+
+  test("population's 2023 note gives Destatis' 1.4 million and says why the line barely dips", () => {
+    const population = definitions.find((ind) => ind.id === "population");
+    const note = population?.notes.find((n) => n.year === 2023 && n.kind === "break");
+    assert.ok(note, "a break note at 2023");
+    // Destatis: 82.7 million on 15 May 2022, about 1.4 million fewer than estimated.
+    assert.match(note.text.de, /rund 1,4 Mio\./);
+    assert.match(note.text.en, /about 1\.4 million/);
+    // Record immigration in 2022 offsets most of it, so the line dips only about 0.1 million.
+    assert.match(note.text.de, /Zuwanderung/);
+    assert.match(note.text.en, /immigration/);
+    assert.match(note.text.de, /rund 0,1 Mio\./);
+    assert.match(note.text.en, /about 0\.1 million/);
+    // And it points to the chart where the correction shows up.
+    assert.match(note.text.de, /siehe Nettozuwanderung/);
+    assert.match(note.text.en, /see the net migration chart/);
+  });
+
+  test("no population note still gives the old 1.2 million", () => {
+    const population = definitions.find((ind) => ind.id === "population");
+    for (const note of population?.notes ?? []) {
+      assert.doesNotMatch(note.text.de, /1,2 Mio/);
+      assert.doesNotMatch(note.text.en, /1\.2 million/);
+    }
+  });
+
+  // The 2023 note says the line dips only about 0.1 million there. If a refresh
+  // changes the 2022→2023 step so it no longer rounds to that, the note is wrong.
+  test("population's 2022→2023 step still rounds to the 0.1 million dip its note gives", () => {
+    const pop = (year: number) => found(dataRows("population").find((r) => r.year === year && r.series === "JAN"), `population ${year}`).value;
+    const dip = pop(2022) - pop(2023);
+    assert.ok(dip >= 50_000 && dip < 150_000, `the line dips by ${dip} from 2022 to 2023; if the source has revised it, update the 2023 note`);
   });
 
   // The years at which the source flags a break in the series (Eurostat's "b" flag,

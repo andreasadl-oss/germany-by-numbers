@@ -54,16 +54,16 @@
           "year": 2011,
           "kind": "break",
           "text": {
-            "de": "Zensus 2011: Bevölkerung neu gezählt, Zahlen korrigiert.",
-            "en": "Census 2011: population recounted, figures revised."
+            "de": "Zensus 2011: Bevölkerung neu gezählt, Zahlen um rund 1,5 Mio. nach unten korrigiert (Destatis).",
+            "en": "Census 2011: population recounted, figures revised down by about 1.5 million (Destatis)."
           }
         },
         {
           "year": 2023,
           "kind": "break",
           "text": {
-            "de": "Zensus 2022: Bevölkerung neu gezählt, Zahlen um rund 1,2 Mio. nach unten korrigiert.",
-            "en": "Census 2022: population recounted, figures revised down by about 1.2 million."
+            "de": "Zensus 2022: Am 15. Mai 2022 lebten rund 1,4 Mio. Menschen weniger in Deutschland als bisher angenommen (Destatis). Der Großteil der Korrektur ist als Wanderung 2022 verbucht, wo die Rekord-Zuwanderung ihn weitgehend ausgleicht. Deshalb sinkt die Linie nur um rund 0,1 Mio. (siehe Nettozuwanderung).",
+            "en": "Census 2022: on 15 May 2022, about 1.4 million fewer people lived in Germany than previously estimated (Destatis). Most of the correction is booked as migration in 2022, where record immigration largely offsets it. So the line dips only about 0.1 million (see the net migration chart)."
           }
         }
       ]
