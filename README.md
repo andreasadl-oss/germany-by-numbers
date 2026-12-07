@@ -56,6 +56,7 @@ embedded in another page. Sources and licences:
 ```
 indicators/*.json   what to show: titles (DE/EN), chart type, source, how to fetch it
 pipeline/fetch.py   downloads each indicator from its official source → data/<id>.csv
+pipeline/check.py   checks the CSVs in data/ before they are published (+ _check.json)
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
 site/build.ts       generates the static site → dist/  (no framework)
 site/assets/        chart rendering (Observable Plot, chart.ts), styles
@@ -161,6 +162,39 @@ npm run serve                    # http://localhost:8080
 
 Python needs only the standard library.
 
+## 🔎 Data check
+
+```bash
+npm run check                    # or: python3 pipeline/check.py
+python3 pipeline/check.py --data <dir> --indicators <dir> --previous <dir>
+```
+
+The data check reads every indicator in `indicators/` and its CSV in `data/`,
+and reports what is wrong with it, indicator by indicator. Each finding has a
+severity (`error` or `warning`), a check name and a message. The command prints
+the report, writes it as JSON to `data/_check.json` (next to `_status.json`),
+and exits with status 1 if there is any error. It runs the same locally and in
+CI.
+
+These structure checks are errors:
+
+| Check | What it means |
+|---|---|
+| `file` | the indicator has no CSV |
+| `columns` | the columns aren't exactly `year, geo, series, value` |
+| `geo` | a `geo` is neither `DE` nor a Land code (`DE1`–`DEG`) |
+| `undeclared-series` | the CSV has a series the indicator's `series` doesn't declare |
+| `missing-series` | a series the indicator declares has no rows |
+| `row-count` | the CSV has more than 20 % fewer rows than the file in `--previous` |
+
+`--previous` names a folder with the CSVs as last committed; without it, the
+row-count check is skipped. To compare against the last commit:
+
+```bash
+mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
+python3 pipeline/check.py --previous /tmp/previous/data
+```
+
 ## ✅ Tests
 
 ```bash
@@ -182,7 +216,9 @@ in headless Chromium at a phone width (390 px) and a desktop width (1280 px).
 Tests check only what a reader sees: page text, chart labels and element boxes.
 `npm test` also runs the data pipeline's own tests (`pipeline/test_*.py`, with
 `python3`). They check what the pipeline writes for an indicator from stubbed
-source answers, since no reader sees that step directly.
+source answers, and what the data check reports for small fixture folders,
+since no reader sees that step directly. To run only those:
+`python3 -m unittest discover -s pipeline -p "test_*.py"`.
 They live in `test/`; `test/harness.ts` has the helpers (`buildSite`, `serve`,
 `open`), and `test/fixtures/` holds small indicator definitions and data for
 cases the real data can't show. To build from other locations yourself:
