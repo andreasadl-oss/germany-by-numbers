@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "data": "python3 pipeline/fetch.py",
+    "check": "python3 pipeline/check.py",
     "build": "node site/build.ts",
     "typecheck": "tsc",
     "serve": "npx --yes http-server@14.1.1 dist -p 8080 -c-1",

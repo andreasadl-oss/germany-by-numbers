@@ -29,12 +29,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from indicator_data import LAENDER, load_indicators, write_csv
+
 ROOT = Path(__file__).resolve().parent.parent
 INDICATORS = ROOT / "indicators"
 DATA = ROOT / "data"
-
-LAENDER = ["DE1", "DE2", "DE3", "DE4", "DE5", "DE6", "DE7", "DE8",
-           "DE9", "DEA", "DEB", "DEC", "DED", "DEE", "DEF", "DEG"]
 
 USER_AGENT = "germany-by-numbers data pipeline (open-source, non-commercial)"
 
@@ -402,26 +401,6 @@ FETCHERS = {
 
 # ---------------------------------------------------------------- main
 
-def load_indicators() -> list[dict]:
-    out = []
-    for path in sorted(INDICATORS.glob("*.json")):
-        topic = json.loads(path.read_text(encoding="utf-8"))
-        for ind in topic["indicators"]:
-            ind["topic"] = topic["topic"]["id"]
-            out.append(ind)
-    return out
-
-
-def write_csv(ind_id: str, rows: list[tuple]) -> None:
-    rows = sorted(set(rows), key=lambda r: (r[1], r[2], r[0]))
-    DATA.mkdir(exist_ok=True)
-    with open(DATA / f"{ind_id}.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["year", "geo", "series", "value"])
-        for year, geo, series, value in rows:
-            w.writerow([year, geo, series, f"{value:.10g}"])
-
-
 def main(argv: list[str]) -> int:
     only_source = None
     if "--source" in argv:
@@ -432,7 +411,7 @@ def main(argv: list[str]) -> int:
 
     failures = []
     status = {}
-    for ind in load_indicators():
+    for ind in load_indicators(INDICATORS):
         if wanted and ind["id"] not in wanted:
             continue
         src = ind["fetch"]["type"]
@@ -442,7 +421,7 @@ def main(argv: list[str]) -> int:
             rows = FETCHERS[src](ind)
             if not rows:
                 raise RuntimeError("no rows returned")
-            write_csv(ind["id"], rows)
+            write_csv(DATA / f"{ind['id']}.csv", rows)
             years = [r[0] for r in rows]
             status[ind["id"]] = {"ok": True, "rows": len(rows), "years": [min(years), max(years)]}
             print(f"ok    {ind['id']:40s} {len(rows):5d} rows  {min(years)}–{max(years)}")
