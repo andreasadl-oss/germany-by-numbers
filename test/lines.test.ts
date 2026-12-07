@@ -85,32 +85,38 @@ describe("BSW's only second-votes result (2025, 4.98 %) is drawn", () => {
 });
 
 describe("a line breaks where its series misses a year, and still joins a series sampled less often", () => {
-  /** Each stretch the first chart's line draws without lifting the pen, as the years
-   *  it starts and ends at: [[first, last], …]. Years read off the chart's x scale. */
+  /** Each stretch a line of the first chart draws without lifting the pen (each
+   *  subpath of its path), as the years it starts and ends at: one list per series,
+   *  [[first, last], …], empty for a series drawn as a dot. Years read off the
+   *  chart's x scale. */
   async function runs(page: Page, years: number[]) {
     return chart(page).locator(".plot svg").first().evaluate((el, ys) => {
       const x = (el as PlotSvg).scale("x");
       const yearAt = (px: number) => ys.find((y) => Math.abs(x.apply(y) - px) < 1) ?? NaN;
-      const d = el.querySelector('[aria-label="line"] path')?.getAttribute("d") ?? "";
-      return d.split("M").filter(Boolean).map((part) => {
-        const xs = part.split("L").map((pt) => Number(pt.split(",")[0]));
-        return [yearAt(xs[0]), yearAt(xs[xs.length - 1])];
-      });
+      return Array.from(el.querySelectorAll('[aria-label="line"] path'), (p) =>
+        (p.getAttribute("d") ?? "").split("M").filter(Boolean).map((part) => {
+          const xs = part.split("L").map((pt) => Number(pt.split(",")[0]));
+          return [yearAt(xs[0]), yearAt(xs[xs.length - 1])];
+        }));
     }, years);
   }
 
-  const expected: Record<string, (first: number, last: number) => number[][]> = {
-    "poverty-risk": (first, last) => [[first, 2001], [2005, last]],
-    "early-school-leavers": (first, last) => [[first, 1997], [1999, last]],
-    "tertiary-attainment": (first, last) => [[first, 1997], [1999, last]],
-    "bundestag-turnout": (first, last) => [[first, last]],
+  /** Whether every series of a chart is one stretch (or a lone dot). */
+  const joined = (series: number[][][]) => series.every((r) => r.length <= 1);
+
+  // The gaps in the data as of this change: a Refresh that fills one changes its case.
+  const cases: Record<string, (first: number, last: number) => { what: string; check: (series: number[][][]) => void }> = {
+    "poverty-risk": (first, last) => ({ what: "breaks over 2002–2004", check: (s) => assert.deepEqual(s, [[[first, 2001], [2005, last]]]) }),
+    "early-school-leavers": (first, last) => ({ what: "breaks at 1998", check: (s) => assert.deepEqual(s, [[[first, 1997], [1999, last]]]) }),
+    "tertiary-attainment": (first, last) => ({ what: "breaks at 1998", check: (s) => assert.deepEqual(s, [[[first, 1997], [1999, last]]]) }),
+    "bundestag-turnout": (first, last) => ({ what: "joins every election", check: (s) => assert.deepEqual(s, [[[first, last]]]) }),
+    [SECOND_VOTES]: () => ({ what: "joins every election, each party", check: (s) => assert.ok(s.length > 1 && joined(s), JSON.stringify(s)) }),
   };
-  for (const [id, want] of Object.entries(expected)) {
-    const years = dataRows(id).map((r) => r.year).sort((a, b) => a - b);
+  for (const [id, make] of Object.entries(cases)) {
+    const years = Array.from(new Set(dataRows(id).map((r) => r.year))).sort((a, b) => a - b);
+    const { what, check } = make(years[0], years[years.length - 1]);
     pages(({ name, width, lang }) =>
-      test(`${id}: the line runs ${JSON.stringify(want(years[0], years[years.length - 1]))} (${lang}, ${name})`, () =>
-        withPage(browser, `${site.url}${lang}/chart/${id}/`, width, async (page) => {
-          assert.deepEqual(await runs(page, years), want(years[0], years[years.length - 1]));
-        })));
+      test(`${id}: the line ${what} (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/${id}/`, width, async (page) => check(await runs(page, years)))));
   }
 });

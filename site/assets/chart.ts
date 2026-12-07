@@ -288,20 +288,24 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       .filter(({ note }) => year >= note.year && year <= (note.to_year ?? note.year));
   }
 
+  // Each series' rows, sorted by year, passed through `fn`; the results joined.
+  function bySeries(data: Row[], fn: (sorted: Row[]) => Row[]) {
+    return Array.from(d3.group(data, (d) => d.label).values()).flatMap((rows) => fn(rows.slice().sort((a, b) => a.year - b.year)));
+  }
+
   // A line chart's rows with a gap marked in each series: where the series skips
   // further between two years than it usually steps (its most common step, the
   // shorter on a tie), a row with no value goes in between, and the line breaks
   // there instead of bridging years without data. So an annual series breaks at a
-  // missing year, and one sampled every few years (elections) still joins up.
+  // missing year, and one sampled every few years (elections) still joins up. A
+  // series with one value has no step, so nothing to break.
   function withGaps(data: Row[]) {
-    return Array.from(d3.group(data, (d) => d.label).values()).flatMap((rows) => {
-      const sorted = rows.slice().sort((a, b) => a.year - b.year);
-      const steps = d3.pairs(sorted, (a, b) => b.year - a.year);
-      const counts = d3.rollups(steps, (v) => v.length, (s) => s);
-      const usual = d3.greatest(counts, (a, b) => a[1] - b[1] || b[0] - a[0])?.[0] ?? Infinity;
+    return bySeries(data, (sorted) => {
+      const steps = d3.rollups(d3.pairs(sorted, (a, b) => b.year - a.year), (v) => v.length, (step) => step);
+      const usualStep = d3.greatest(steps, (a, b) => a[1] - b[1] || b[0] - a[0])?.[0] ?? Infinity;
       return sorted.flatMap((d, i) => {
         const next = sorted[i + 1];
-        return next && next.year - d.year > usual ? [d, { ...d, year: d.year + usual, value: NaN }] : [d];
+        return next && next.year - d.year > usualStep ? [d, { ...d, year: d.year + usualStep, value: NaN }] : [d];
       });
     });
   }
@@ -309,11 +313,8 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   // The points a line can't join to another: those whose series has no value in
   // the rows on either side (a line breaks at a missing value).
   function isolatedPoints(data: Row[]) {
-    return Array.from(d3.group(data, (d) => d.label).values()).flatMap((rows) => {
-      const sorted = rows.slice().sort((a, b) => a.year - b.year);
-      const has = (d: Row | undefined) => d != null && Number.isFinite(d.value);
-      return sorted.filter((d, i) => has(d) && !has(sorted[i - 1]) && !has(sorted[i + 1]));
-    });
+    const has = (d: Row | undefined) => d != null && Number.isFinite(d.value);
+    return bySeries(data, (sorted) => sorted.filter((d, i) => has(d) && !has(sorted[i - 1]) && !has(sorted[i + 1])));
   }
 
   // The time axis's domain: the data's first and last year, widened at an end where a
