@@ -1,0 +1,56 @@
+[
+  {
+    "indicator": "inflation", "geo": "DE", "series": "CP00", "year": 2023,
+    "value": 6.0, "tolerance": 0.05,
+    "citation": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2024/01/PD24_020_611.html",
+    "cited": "Destatis press release 020 of 16 January 2024: Harmonised Index of Consumer Prices, +6.0 % in the annual average 2023 (not the national CPI's +5.9 %)"
+  },
+  {
+    "indicator": "inflation", "geo": "DE", "series": "CP00", "year": 2024,
+    "value": 2.5, "tolerance": 0.05,
+    "citation": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2025/01/PD25_020_611.html",
+    "cited": "Destatis press release 020 of 16 January 2025: Harmonised Index of Consumer Prices, +2.5 % in the annual average 2024 (not the national CPI's +2.2 %)"
+  },
+  {
+    "indicator": "electricity-mix", "geo": "DE", "series": "nuclear_electricity", "year": 2022,
+    "value": 34.7, "tolerance": 0.5,
+    "citation": "https://www.destatis.de/DE/Themen/Branchen-Unternehmen/Energie/Erzeugung/Tabellen/bruttostromerzeugung.html",
+    "cited": "Destatis table Bruttostromerzeugung in Deutschland (source AG Energiebilanzen): Kernenergie 2022, 34.7 bn kWh gross. Gross generation, like our source (Ember); Destatis press releases give the smaller net feed-in."
+  },
+  {
+    "indicator": "electricity-mix", "geo": "DE", "series": "wind_electricity", "year": 2023,
+    "value": 141.8, "tolerance": 3.0,
+    "citation": "https://www.destatis.de/DE/Themen/Branchen-Unternehmen/Energie/Erzeugung/Tabellen/bruttostromerzeugung.html",
+    "cited": "Destatis table Bruttostromerzeugung in Deutschland (source AG Energiebilanzen): Windkraft 2023, 141.8 bn kWh gross. The tolerance (about 2 %) allows for Ember's estimate differing slightly from the AG Energiebilanzen balance."
+  },
+  {
+    "indicator": "births-deaths", "geo": "DE", "series": "LBIRTH", "year": 2023,
+    "value": 692989, "tolerance": 500,
+    "citation": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2024/07/PD24_274_12.html",
+    "cited": "Destatis press release 274 of 17 July 2024: 692 989 children born in Germany in 2023"
+  },
+  {
+    "indicator": "births-deaths", "geo": "DE", "series": "DEATH", "year": 2023,
+    "value": 1028206, "tolerance": 500,
+    "citation": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2025/01/PD25_017_126.html",
+    "cited": "Destatis press release 017 of 14 January 2025, table of deaths by year: 1 028 206 deaths in 2023 (final; the January 2024 release's 1.02 million was preliminary)"
+  },
+  {
+    "indicator": "bundestag-turnout", "geo": "DE", "series": "turnout", "year": 2025,
+    "value": 82.5, "tolerance": 0.05,
+    "citation": "https://www.bundeswahlleiterin.de/bundestagswahlen/2025/ergebnisse/bund-99.html",
+    "cited": "Die Bundeswahlleiterin, final result of the 2025 Bundestag election for Germany: Wählende 82.5 %"
+  },
+  {
+    "indicator": "bundestag-second-votes", "geo": "DE", "series": "afd", "year": 2025,
+    "value": 20.8, "tolerance": 0.05,
+    "citation": "https://www.bundeswahlleiterin.de/bundestagswahlen/2025/ergebnisse/bund-99.html",
+    "cited": "Die Bundeswahlleiterin, final result of the 2025 Bundestag election for Germany: AfD 20.8 % of second votes"
+  },
+  {
+    "indicator": "bundestag-second-votes", "geo": "DE", "series": "spd", "year": 2021,
+    "value": 25.7, "tolerance": 0.05,
+    "citation": "https://www.bundeswahlleiterin.de/bundestagswahlen/2021/ergebnisse/bund-99.html",
+    "cited": "Die Bundeswahlleiterin, final result of the 2021 Bundestag election for Germany: SPD 25.7 % of second votes"
+  }
+]

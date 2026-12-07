@@ -57,6 +57,7 @@ embedded in another page. Sources and licences:
 indicators/*.json   what to show: titles (DE/EN), chart type, source, how to fetch it
 pipeline/fetch.py   downloads each indicator from its official source → data/<id>.csv
 pipeline/check.py   checks the CSVs in data/ before they are published (+ _check.json)
+pipeline/reference_figures.json  official figures, with citations, the data must match
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
 site/build.ts       generates the static site → dist/  (no framework)
 site/assets/        chart rendering (Observable Plot, chart.ts), styles
@@ -166,7 +167,7 @@ Python needs only the standard library.
 
 ```bash
 npm run check                    # or: python3 pipeline/check.py
-python3 pipeline/check.py --data <dir> --indicators <dir> --previous <dir>
+python3 pipeline/check.py --data <dir> --indicators <dir> --references <file> --previous <dir>
 ```
 
 The data check reads every indicator in `indicators/` and its CSV in `data/`,
@@ -195,6 +196,48 @@ row-count check is skipped. To compare against the last commit:
 mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
 python3 pipeline/check.py --previous /tmp/previous/data
 ```
+
+### Reference figures
+
+The structure checks compare our data with itself. The reference figures
+compare it with the outside world: `pipeline/reference_figures.json` lists a few
+official figures, each with a citation, and the data must match each one within
+its tolerance. A mismatch is an error with the check name `reference-figure`.
+So is a figure the data can't be checked against, because its indicator isn't
+defined or its year, `geo` or series has no row: an error and not a warning,
+because a figure that quietly stops being checked protects nothing. An
+indicator whose CSV already fails a structure check isn't compared.
+
+Each entry looks like this:
+
+```json
+{
+  "indicator": "inflation", "geo": "DE", "series": "CP00", "year": 2023,
+  "value": 6.0, "tolerance": 0.05,
+  "citation": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2024/01/PD24_020_611.html",
+  "cited": "Destatis press release 020 of 16 January 2024: HICP, +6.0 % in the annual average 2023"
+}
+```
+
+To add one:
+
+- Take the figure from an official publication (a Destatis press release, the
+  Bundeswahlleiterin's results, an official table), never from our own data or
+  from the source the indicator downloads. Prefer figures that are rarely
+  revised: final election results, final counts, past years' price indices.
+- Make sure it measures the same thing as the indicator (for example the
+  harmonised index, not the national CPI; gross, not net, electricity
+  generation). Say in `cited` exactly what was cited, and why the tolerance is
+  as wide as it is if it isn't just rounding.
+- Set `tolerance` in the indicator's unit: half the last published digit for a
+  figure that should match exactly, wider where the source and the publication
+  measure slightly differently.
+- Run `npm run check` and confirm the real `data/` passes.
+
+Each figure is a promise to recheck it when its source revises (for example
+Destatis revising population after a census). When a refresh breaks one, first
+find out whether our data or the official figure changed; if the publication
+was revised, update the entry and its citation.
 
 ## ✅ Tests
 

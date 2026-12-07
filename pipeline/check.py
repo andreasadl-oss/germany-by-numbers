@@ -9,10 +9,12 @@ Standard library only, so it runs the same locally and in CI.
 
 Usage:
     python pipeline/check.py                       # data/ against indicators/
-    python pipeline/check.py --data DIR --indicators DIR --previous DIR
+    python pipeline/check.py --data DIR --indicators DIR --references FILE --previous DIR
 
---previous names a folder with the previously committed CSVs, for the
-row-count check; without it that check is skipped.
+--references names the official reference figures the data must match
+(default pipeline/reference_figures.json). --previous names a folder with the
+previously committed CSVs, for the row-count check; without it that check is
+skipped.
 """
 
 from __future__ import annotations
@@ -29,13 +31,26 @@ REPORT = "_check.json"
 GEOS = {"DE", *LAENDER}
 # The largest share of rows an indicator may lose against the previous file.
 MAX_ROW_DROP = 0.2
+# The check name of every finding about a reference figure.
+REFERENCE = "reference-figure"
 
 
-def check_folder(data: Path, indicators: Path, previous: Path | None) -> list[dict]:
+def check_folder(data: Path, indicators: Path, references: Path, previous: Path | None) -> list[dict]:
     """Every finding for the indicators defined in indicators/, in the CSVs in data/."""
     findings: list[dict] = []
-    for ind in load_indicators(indicators):
-        for name, message in check_indicator(ind, data, previous):
+    figures = json.loads(references.read_text(encoding="utf-8"))
+    defined = load_indicators(indicators)
+    ids = {ind["id"] for ind in defined}
+    for fig in figures:
+        if fig["indicator"] not in ids:
+            findings.append({"severity": "error", "indicator": fig["indicator"], "check": REFERENCE,
+                             "message": f"a reference figure checks an indicator that isn't defined "
+                                        f"({fig['citation']})"})
+    for ind in defined:
+        found = check_indicator(ind, data, previous)
+        if not found:
+            found = check_references(ind, data, [f for f in figures if f["indicator"] == ind["id"]])
+        for name, message in found:
             findings.append({"severity": "error", "indicator": ind["id"],
                              "check": name, "message": message})
     return findings
@@ -74,6 +89,28 @@ def check_indicator(ind: dict, data: Path, previous: Path | None) -> list[tuple[
     return out
 
 
+def check_references(ind: dict, data: Path, figures: list[dict]) -> list[tuple[str, str]]:
+    """The reference figures that one indicator's CSV contradicts, as (check name, message)."""
+    _, rows = read_csv(data / f"{ind['id']}.csv")
+    # Raw text, parsed only for the rows a figure looks up: a bad value elsewhere is no reason to crash.
+    values = {(r["year"], r["geo"], r["series"]): r["value"] for r in rows}
+    out = []
+    for fig in figures:
+        where = f"{fig['year']} {fig['geo']} {fig['series']}"
+        text = values.get((str(fig["year"]), fig["geo"], fig["series"]))
+        try:
+            value = float(text) if text is not None else None
+        except ValueError:
+            out.append((REFERENCE, f"{where} is {text!r}, not a number ({fig['citation']})"))
+            continue
+        if value is None:
+            out.append((REFERENCE, f"no value for {where}, which a reference figure checks ({fig['citation']})"))
+        elif abs(value - fig["value"]) > fig["tolerance"]:
+            out.append((REFERENCE, f"{where} is {value:g}; the reference is "
+                                   f"{fig['value']:g} ± {fig['tolerance']:g} ({fig['citation']})"))
+    return out
+
+
 def print_report(report: dict) -> None:
     findings = report["findings"]
     if not findings:
@@ -93,13 +130,15 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Check the indicator CSVs in a data folder.")
     parser.add_argument("--data", type=Path, default=ROOT / "data")
     parser.add_argument("--indicators", type=Path, default=ROOT / "indicators")
+    parser.add_argument("--references", type=Path, default=ROOT / "pipeline" / "reference_figures.json",
+                        help="the official figures the data must match")
     parser.add_argument("--previous", type=Path, default=None,
                         help="folder with the previously committed CSVs (for the row-count check)")
     args = parser.parse_args(argv)
     if not args.data.is_dir():
         parser.error(f"no data folder {args.data}")
 
-    findings = check_folder(args.data, args.indicators, args.previous)
+    findings = check_folder(args.data, args.indicators, args.references, args.previous)
     report = {
         "errors": sum(f["severity"] == "error" for f in findings),
         "warnings": sum(f["severity"] == "warning" for f in findings),
