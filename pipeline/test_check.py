@@ -137,6 +137,14 @@ class DataCheck(unittest.TestCase):
         self.assertOneError(findings, "electricity", "reference-figure")
         self.assertNotEqual(status, 0)
 
+    def test_a_value_that_is_not_a_number_is_an_error_for_the_figure_that_checks_it(self):
+        rows = [r if r[:3] != (2024, "DE", "wind") else (2024, "DE", "wind", "") for r in ROWS]
+        self.write(self.data, "electricity", [HEADER] + rows)
+        self.cite([self.figure(136.0, 1.0)])
+        status, findings = self.run_check()
+        self.assertOneError(findings, "electricity", "reference-figure")
+        self.assertNotEqual(status, 0)
+
     def test_a_figure_for_an_indicator_that_is_not_defined_is_an_error(self):
         self.cite([self.figure(136.0, 1.0, indicator="electricity-generation")])
         status, findings = self.run_check()

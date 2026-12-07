@@ -31,6 +31,8 @@ REPORT = "_check.json"
 GEOS = {"DE", *LAENDER}
 # The largest share of rows an indicator may lose against the previous file.
 MAX_ROW_DROP = 0.2
+# The check name of every finding about a reference figure.
+REFERENCE = "reference-figure"
 
 
 def check_folder(data: Path, indicators: Path, references: Path, previous: Path | None) -> list[dict]:
@@ -41,7 +43,7 @@ def check_folder(data: Path, indicators: Path, references: Path, previous: Path 
     ids = {ind["id"] for ind in defined}
     for fig in figures:
         if fig["indicator"] not in ids:
-            findings.append({"severity": "error", "indicator": fig["indicator"], "check": "reference-figure",
+            findings.append({"severity": "error", "indicator": fig["indicator"], "check": REFERENCE,
                              "message": f"a reference figure checks an indicator that isn't defined "
                                         f"({fig['citation']})"})
     for ind in defined:
@@ -90,17 +92,22 @@ def check_indicator(ind: dict, data: Path, previous: Path | None) -> list[tuple[
 def check_references(ind: dict, data: Path, figures: list[dict]) -> list[tuple[str, str]]:
     """The reference figures that one indicator's CSV contradicts, as (check name, message)."""
     _, rows = read_csv(data / f"{ind['id']}.csv")
-    values = {(int(r["year"]), r["geo"], r["series"]): float(r["value"]) for r in rows}
+    # Raw text, parsed only for the rows a figure looks up: a bad value elsewhere is no reason to crash.
+    values = {(r["year"], r["geo"], r["series"]): r["value"] for r in rows}
     out = []
     for fig in figures:
         where = f"{fig['year']} {fig['geo']} {fig['series']}"
-        value = values.get((fig["year"], fig["geo"], fig["series"]))
+        text = values.get((str(fig["year"]), fig["geo"], fig["series"]))
+        try:
+            value = float(text) if text is not None else None
+        except ValueError:
+            out.append((REFERENCE, f"{where} is {text!r}, not a number ({fig['citation']})"))
+            continue
         if value is None:
-            out.append(("reference-figure", f"no value for {where}, which a reference figure "
-                                            f"checks ({fig['citation']})"))
+            out.append((REFERENCE, f"no value for {where}, which a reference figure checks ({fig['citation']})"))
         elif abs(value - fig["value"]) > fig["tolerance"]:
-            out.append(("reference-figure", f"{where} is {value:g}; the reference is "
-                                            f"{fig['value']:g} ± {fig['tolerance']:g} ({fig['citation']})"))
+            out.append((REFERENCE, f"{where} is {value:g}; the reference is "
+                                   f"{fig['value']:g} ± {fig['tolerance']:g} ({fig['citation']})"))
     return out
 
 
