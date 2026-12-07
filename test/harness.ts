@@ -15,6 +15,9 @@ import type { Indicator, Lang, TopicFile } from "../site/types.ts";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const WIDTHS = { phone: 390, desktop: 1280 };
+/** A 320 px phone: narrower than a chart's 280 px minimum drawing width plus the
+ *  page margins, so the chart is shown smaller than it is drawn. */
+export const NARROW = 320;
 export const LANGS: Lang[] = ["de", "en"];
 
 const run = promisify(execFile);
@@ -83,6 +86,10 @@ export async function serve(dir: string): Promise<Site> {
 
 /** A chart's SVG as Observable Plot draws it. Tests read positions off its x and y scales. */
 export type PlotSvg = SVGSVGElement & { scale(name: "x" | "y"): { apply(value: unknown): number; domain: number[] } };
+
+/** The domain of a chart's x or y scale, as its plot draws it. */
+export const scaleDomain = (page: Page, axis: "x" | "y"): Promise<number[]> =>
+  page.locator("figure[data-chart] .plot svg").first().evaluate((svg, a) => (svg as PlotSvg).scale(a).domain, axis);
 
 /** A built site being served; see servedSite. */
 export type Site = { url: string; close: () => Promise<void> };

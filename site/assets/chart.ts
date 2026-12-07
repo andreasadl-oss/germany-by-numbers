@@ -238,6 +238,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   // pxPerYear is the plot's horizontal scale. On a bar chart (bars: true) a band runs
   // half a year past its first and last year, so it covers those bars whole.
   const NOTE_GAP = 5;
+  const BAR_NOTE_REACH = 0.5; // years a bar chart's note band reaches past its first and last year
   function noteMarks(notes: NoteSpec[], tk: Tokens, pxPerYear: number, bars: boolean): { under: Markish[], over: Markish[], rows: number } {
     if (!notes.length) return { under: [], over: [], rows: 0 };
     // `row` is set just below.
@@ -251,7 +252,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       rowEnds[row] = x + half;
       n.row = row;
     }
-    const pad = bars ? 0.5 : 0;
+    const pad = bars ? BAR_NOTE_REACH : 0;
     const bands = tagged.flatMap((n) => (n.to_year ? [{ ...n, from: n.year - pad, to: n.to_year + pad }] : []));
     const breaks = tagged.filter((n) => n.style === "break").flatMap((n) => (n.to_year ? [{ ...n, year: n.year - pad }, { ...n, year: n.to_year + pad }] : [n]));
     const dataNotes = tagged.filter((n) => !n.to_year && n.style === "data");
@@ -287,6 +288,71 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       .filter(({ note }) => year >= note.year && year <= (note.to_year ?? note.year));
   }
 
+  // Each series' rows, sorted by year, passed through `fn`; the results joined.
+  function bySeries(data: Row[], fn: (sorted: Row[]) => Row[]) {
+    return Array.from(d3.group(data, (d) => d.label).values()).flatMap((rows) => fn(rows.slice().sort((a, b) => a.year - b.year)));
+  }
+
+  // A line chart's rows with a gap marked in each series: where the series skips
+  // further between two years than it usually steps (its most common step, the
+  // shorter on a tie), a row with no value goes in between, and the line breaks
+  // there instead of bridging years without data. So an annual series breaks at a
+  // missing year, and one sampled every few years (elections) still joins up. A
+  // series with one value has no step, so nothing to break.
+  function withGaps(data: Row[]) {
+    return bySeries(data, (sorted) => {
+      const steps = d3.rollups(d3.pairs(sorted, (a, b) => b.year - a.year), (v) => v.length, (step) => step);
+      const usualStep = d3.greatest(steps, (a, b) => a[1] - b[1] || b[0] - a[0])?.[0] ?? Infinity;
+      return sorted.flatMap((d, i) => {
+        const next = sorted[i + 1];
+        return next && next.year - d.year > usualStep ? [d, { ...d, year: d.year + usualStep, value: NaN }] : [d];
+      });
+    });
+  }
+
+  // The points a line can't join to another: those whose series has no value in
+  // the rows on either side (a line breaks at a missing value).
+  function isolatedPoints(data: Row[]) {
+    const has = (d: Row | undefined) => d != null && Number.isFinite(d.value);
+    return bySeries(data, (sorted) => sorted.filter((d, i) => has(d) && !has(sorted[i - 1]) && !has(sorted[i + 1])));
+  }
+
+  // The time axis's domain: the data's first and last year, widened at an end where a
+  // note sits on that year (its year or to_year), so the note's rule is drawn inside
+  // the plot, not on its edge. On a bar chart (bars: true) a note's marks reach
+  // BAR_NOTE_REACH past its years, so that end widens by that much more.
+  function yearDomain(data: Row[], notes: NoteSpec[], bars: boolean): [number, number] {
+    const [first, last] = (d3.extent(data, (d) => d.year) as [number, number]);
+    const pad = 0.5 + (bars ? BAR_NOTE_REACH : 0);
+    const hasNoteAt = (year: number) => notes.some((n) => n.year === year || n.to_year === year);
+    return [hasNoteAt(first) ? first - pad : first, hasNoteAt(last) ? last + pad : last];
+  }
+
+  // The y domain of an axis from zero whose data dips only a sliver below it (corporate
+  // income tax's −0.43 bn € against 1,000 bn €): left to nice rounding, the axis would
+  // run a whole tick step down (to −100), suggesting something large is negative. Less
+  // than a quarter of a step below zero, it stays a sliver: from twice the dip up to
+  // the nice top, so 0 is the lowest tick. A quarter, not a half: net migration's
+  // −53,556 is just over half its 100,000 step and is part of the story. Undefined for
+  // data that doesn't dip below zero, or dips further, which the y scale's own nice
+  // rounding handles.
+  function barelyNegativeDomain(ymin: number, ymax: number): [number, number] | undefined {
+    if (ymin >= 0 || ymax <= 0) return undefined;
+    // The same rounding as the y scale's nice: true, which nices to d3's default of ten
+    // ticks whatever the axis's ticks option draws.
+    const step = d3.tickStep(...(d3.scaleLinear().domain([ymin, ymax]).nice().domain() as [number, number]), 10);
+    if (-ymin >= step / 4) return undefined;
+    return [2 * ymin, d3.scaleLinear().domain([0, ymax]).nice().domain()[1]];
+  }
+
+  // How far a stacked area reaches below and above zero: Plot stacks a year's negative
+  // values down from zero and its positive values up from it.
+  function stackExtent(data: Row[]): [number, number] {
+    const years = Array.from(d3.group(data, (d) => d.year).values());
+    const sum = (rows: Row[], keep: (v: number) => boolean) => d3.sum(rows, (d) => (keep(d.value) ? d.value : 0));
+    return [d3.min(years, (rows) => sum(rows, (v) => v < 0)) as number, d3.max(years, (rows) => sum(rows, (v) => v > 0)) as number];
+  }
+
   // ------------------------------------------------------------ chart forms
   // The data is never empty (a chart is built only for an indicator with data), so
   // its minimum, maximum and extent are numbers.
@@ -306,8 +372,9 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     // Room for the longest series name at the line ends (offset + label + air).
     const marginRight = direct ? (d3.max(labels, (l) => textWidth(l)) as number) + 12 : 16;
     // The plot's scale, estimated with the narrowest left margin.
-    const [firstYear, lastYear] = (d3.extent(data, (d) => d.year) as [number, number]);
-    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, lastYear - firstYear), spec.chart === "bar-time");
+    const bars = spec.chart === "bar-time";
+    const xDomain = yearDomain(data, spec.notes || [], bars);
+    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, xDomain[1] - xDomain[0]), bars);
     const marginTop = TOP + NOTE_ROW * notes.rows;
     const ymax = (d3.max(data, (d) => d.value) as number);
     // Start at zero unless the indicator opts out with baseline "data" (zoomed to
@@ -320,6 +387,11 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     if (isArea && spec.unit === "%") {
       const largestStack = (d3.max(d3.rollup(data, (v) => d3.sum(v, (d) => d.value), (d) => d.year).values()) as number);
       yDomain = largestStack >= 95 ? [0, 100] : d3.scaleLinear().domain([0, largestStack]).nice(yTicks).domain();
+    } else if (zero) {
+      // A stacked area reaches from the year's negative values summed to its
+      // positive ones summed.
+      const [reachLo, reachHi] = isArea ? stackExtent(data) : [ymin, ymax];
+      yDomain = barelyNegativeDomain(reachLo, reachHi);
     }
     // Nudge end labels apart so they never overlap (min 14px between them).
     if (direct && last.length > 1) {
@@ -332,6 +404,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       }
       last.splice(0, last.length, ...sorted);
     }
+    const lineRows = spec.chart === "line" ? withGaps(data) : data;
     const marks: Markish[] = [
       Plot.gridY({ stroke: tk.grid, strokeOpacity: 1 }),
       ...notes.under,
@@ -340,7 +413,11 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
         ? Plot.areaY(data, { x: "year", y: "value", fill: "label", order: labels, stroke: tk.surface, strokeWidth: 1, curve: "linear" })
         : spec.chart === "bar-time"
         ? Plot.rectY(data, { x1: (d) => d.year - 0.42, x2: (d) => d.year + 0.42, y: "value", fill: "label", rx: 2 })
-        : Plot.lineY(data, { x: "year", y: "value", stroke: "label", strokeWidth: 2, curve: "linear" }),
+        : Plot.lineY(lineRows, { x: "year", y: "value", stroke: "label", strokeWidth: 2, curve: "linear" }),
+      // A line draws nothing for a point with no neighbour to join to (a series with
+      // one value, or one year between two gaps), so such a point is a dot in its
+      // series' colour.
+      spec.chart === "line" ? Plot.dot(isolatedPoints(lineRows), { x: "year", y: "value", fill: "label", r: 3.5 }) : null,
       // Only draw (and so only include) zero when the axis starts there; an
       // invisible rule at 0 would still stretch a zoomed axis down to 0.
       zero ? Plot.ruleY([0], { stroke: ymin < 0 || isArea || spec.chart === "bar-time" ? tk.axis : "none" }) : null,
@@ -356,7 +433,8 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       marginRight,
       marginTop,
       style: { background: "transparent", color: tk.muted, fontSize: "12px", fontFamily: "inherit" },
-      x: { label: null, tickFormat: (d) => String(d), ticks: Math.max(3, Math.floor(width / 90)), domain: d3.extent(data, (d) => d.year) },
+      // Ticks at whole years only, also when the domain ends at a half year.
+      x: { label: null, tickFormat: (d) => String(d), ticks: d3.ticks(xDomain[0], xDomain[1], Math.max(3, Math.floor(width / 90))).filter(Number.isInteger), domain: xDomain },
       y: { label: null, tickFormat: axisFormat(spec.unit), ticks: yTicks, nice: !yDomain, zero, ...(yDomain ? { domain: yDomain } : {}) },
       color: { domain: labels, range },
       marks,
@@ -467,6 +545,16 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   }
 
   // ------------------------------------------------------------ tooltip (line / area / bar-time)
+  /** How many screen pixels one unit of the chart's own coordinates takes up. A
+   *  chart is drawn at least 280 px wide and shrunk to fit narrower screens, so
+   *  a pointer's offset must be divided by this before it meets a scale. The
+   *  chart shrinks by the same factor both ways (`height: auto` in the CSS), so
+   *  one factor serves x and y. */
+  function shownScale(svg: SVGSVGElement, box: DOMRect) {
+    const drawn = svg.viewBox.baseVal?.width;
+    return drawn ? box.width / drawn : 1;
+  }
+
   function attachHover(fig: HTMLElement, spec: ChartSpec, prep: Prep, plotNode: PlotNode, tk: Tokens) {
     const wrap = part(fig, ".plot");
     const tip = document.createElement("div");
@@ -487,12 +575,13 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     /** @param ev  the pointer, or the touch */
     function move(ev: { clientX: number }) {
       const box = svg.getBoundingClientRect();
-      const px = ev.clientX - box.left;
-      const yr = x.invert(px);
+      const shownPerDrawn = shownScale(svg, box);
+      const yr = x.invert((ev.clientX - box.left) / shownPerDrawn);
       const i = d3.bisectCenter(years, yr);
       const year = years[i];
-      const xpos = x.apply(year);
-      if (xpos == null || isNaN(xpos)) return;
+      const drawnX = x.apply(year);
+      if (drawnX == null || isNaN(drawnX)) return;
+      const xpos = drawnX * shownPerDrawn;
       const rows = (byYear.get(year) || []).slice().sort((a, b) => prep.labels.indexOf(a.label) - prep.labels.indexOf(b.label));
       if (!rows.length) return;
       tip.innerHTML =
@@ -532,7 +621,8 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     const svg = (res.node as SVGSVGElement);
     svg.addEventListener("pointermove", (ev) => {
       const box = svg.getBoundingClientRect();
-      const py = ev.clientY - box.top;
+      const shownPerDrawn = shownScale(svg, box);
+      const py = (ev.clientY - box.top) / shownPerDrawn;
       const row = res.rows.find((r) => {
         const top = y.apply(r.name);
         return py >= top - (step - y.bandwidth) / 2 && py < top + y.bandwidth + (step - y.bandwidth) / 2;
@@ -541,7 +631,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       tip.innerHTML = `<strong>${row.name}</strong><div class="tip-row"><span>${res.year}</span><span class="tip-val">${res.valueLabel(row)}</span></div>`;
       tip.hidden = false;
       tip.style.left = `${Math.min(ev.clientX - box.left + 12, box.width - tip.offsetWidth - 4)}px`;
-      tip.style.top = `${y.apply(row.name) + y.bandwidth + 4}px`;
+      tip.style.top = `${(y.apply(row.name) + y.bandwidth) * shownPerDrawn + 4}px`;
     });
     svg.addEventListener("pointerleave", () => (tip.hidden = true));
   }
