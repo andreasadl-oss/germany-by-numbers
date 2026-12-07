@@ -21,6 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The data bot pushes with a deploy key, which may bypass the ruleset
+          # on main (required checks). Without the secret, the default token is used.
+          ssh-key: ${{ secrets.DATA_BOT_DEPLOY_KEY }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
