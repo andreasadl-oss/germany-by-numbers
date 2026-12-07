@@ -287,6 +287,16 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       .filter(({ note }) => year >= note.year && year <= (note.to_year ?? note.year));
   }
 
+  // The points a line can't join to another: those whose series has no value in
+  // the rows on either side (a line breaks at a missing value).
+  function isolated(data: Row[]) {
+    return Array.from(d3.group(data, (d) => d.label).values()).flatMap((rows) => {
+      const sorted = rows.slice().sort((a, b) => a.year - b.year);
+      const has = (d: Row | undefined) => d != null && Number.isFinite(d.value);
+      return sorted.filter((d, i) => has(d) && !has(sorted[i - 1]) && !has(sorted[i + 1]));
+    });
+  }
+
   // ------------------------------------------------------------ chart forms
   // The data is never empty (a chart is built only for an indicator with data), so
   // its minimum, maximum and extent are numbers.
@@ -341,6 +351,9 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
         : spec.chart === "bar-time"
         ? Plot.rectY(data, { x1: (d) => d.year - 0.42, x2: (d) => d.year + 0.42, y: "value", fill: "label", rx: 2 })
         : Plot.lineY(data, { x: "year", y: "value", stroke: "label", strokeWidth: 2, curve: "linear" }),
+      // A line draws nothing for a point with no neighbour to join to (a series with
+      // one value, say), so such a point is a dot in its series' colour.
+      !isArea && spec.chart !== "bar-time" ? Plot.dot(isolated(data), { x: "year", y: "value", fill: "label", r: 3.5 }) : null,
       // Only draw (and so only include) zero when the axis starts there; an
       // invisible rule at 0 would still stretch a zoomed axis down to 0.
       zero ? Plot.ruleY([0], { stroke: ymin < 0 || isArea || spec.chart === "bar-time" ? tk.axis : "none" }) : null,
