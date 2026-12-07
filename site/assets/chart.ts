@@ -309,6 +309,28 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     return [hasNoteAt(first) ? first - pad : first, hasNoteAt(last) ? last + pad : last];
   }
 
+  // The y domain of an axis from zero whose data dips only a sliver below it (corporate
+  // income tax's −0.43 bn € against 1,000 bn €): left to nice rounding, the axis would
+  // run a whole tick step down (to −100), suggesting something large is negative. Less
+  // than a quarter of a step below zero, it stays a sliver: from twice the dip up to
+  // the nice top, so 0 is the lowest tick. Undefined for data that doesn't dip below
+  // zero, or dips further, which the y scale's own nice rounding handles.
+  function barelyNegativeDomain(ymin: number, ymax: number): [number, number] | undefined {
+    if (ymin >= 0 || ymax <= 0) return undefined;
+    // The same rounding as the y scale's nice: true (d3's default of ten ticks).
+    const step = d3.tickStep(...(d3.scaleLinear().domain([ymin, ymax]).nice().domain() as [number, number]), 10);
+    if (-ymin >= step / 4) return undefined;
+    return [2 * ymin, d3.scaleLinear().domain([0, ymax]).nice().domain()[1]];
+  }
+
+  // How far a stacked area reaches below and above zero: Plot stacks a year's negative
+  // values down from zero and its positive values up from it.
+  function stackExtent(data: Row[]): [number, number] {
+    const years = Array.from(d3.group(data, (d) => d.year).values());
+    const sum = (rows: Row[], keep: (v: number) => boolean) => d3.sum(rows, (d) => (keep(d.value) ? d.value : 0));
+    return [d3.min(years, (rows) => sum(rows, (v) => v < 0)) as number, d3.max(years, (rows) => sum(rows, (v) => v > 0)) as number];
+  }
+
   // ------------------------------------------------------------ chart forms
   // The data is never empty (a chart is built only for an indicator with data), so
   // its minimum, maximum and extent are numbers.
@@ -343,6 +365,11 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     if (isArea && spec.unit === "%") {
       const largestStack = (d3.max(d3.rollup(data, (v) => d3.sum(v, (d) => d.value), (d) => d.year).values()) as number);
       yDomain = largestStack >= 95 ? [0, 100] : d3.scaleLinear().domain([0, largestStack]).nice(yTicks).domain();
+    } else if (zero) {
+      // A stacked area reaches from the year's negative values summed to its
+      // positive ones summed.
+      const [lo, hi] = isArea ? stackExtent(data) : [ymin, ymax];
+      yDomain = barelyNegativeDomain(lo, hi);
     }
     // Nudge end labels apart so they never overlap (min 14px between them).
     if (direct && last.length > 1) {
