@@ -32,7 +32,9 @@ class DataCheck(unittest.TestCase):
         self.indicators = self.root / "indicators"
         self.data = self.root / "data"
         self.previous = self.root / "previous"
+        self.references = self.root / "reference-figures.json"
         self.indicators.mkdir()
+        self.cite([])
         self.define("electricity", {"wind": "Wind", "solar": "Solar"})
         self.write(self.data, "electricity", [HEADER] + ROWS)
 
@@ -48,8 +50,18 @@ class DataCheck(unittest.TestCase):
         with open(folder / f"{ind_id}.csv", "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerows(rows)
 
+    def cite(self, figures: list[dict]) -> None:
+        self.references.write_text(json.dumps(figures), encoding="utf-8")
+
+    def figure(self, value: float, tolerance: float, **where) -> dict:
+        """A reference figure for electricity, wind, DE, 2024 unless where says otherwise."""
+        return {"indicator": "electricity", "geo": "DE", "series": "wind", "year": 2024, **where,
+                "value": value, "tolerance": tolerance,
+                "citation": "https://www.destatis.de/example", "cited": "a press release"}
+
     def run_check(self, previous: bool = False) -> tuple[int, list[dict]]:
-        args = [sys.executable, str(CHECK), "--data", str(self.data), "--indicators", str(self.indicators)]
+        args = [sys.executable, str(CHECK), "--data", str(self.data), "--indicators", str(self.indicators),
+                "--references", str(self.references)]
         if previous:
             args += ["--previous", str(self.previous)]
         done = subprocess.run(args, capture_output=True, text=True)
@@ -105,6 +117,30 @@ class DataCheck(unittest.TestCase):
         self.write(self.previous, "electricity", [HEADER] + ROWS + older)  # 16 rows; now 8
         status, findings = self.run_check(previous=True)
         self.assertOneError(findings, "electricity", "row-count")
+        self.assertNotEqual(status, 0)
+
+    def test_a_figure_off_by_more_than_its_tolerance_is_an_error(self):
+        self.cite([self.figure(130.0, 5.0)])  # the data says 136.0
+        status, findings = self.run_check()
+        self.assertOneError(findings, "electricity", "reference-figure")
+        self.assertNotEqual(status, 0)
+
+    def test_a_figure_within_its_tolerance_gives_no_finding(self):
+        self.cite([self.figure(135.0, 2.0)])  # the data says 136.0
+        status, findings = self.run_check()
+        self.assertEqual(findings, [])
+        self.assertEqual(status, 0)
+
+    def test_a_figure_whose_year_is_missing_from_the_data_is_an_error(self):
+        self.cite([self.figure(120.0, 5.0, year=2020)])
+        status, findings = self.run_check()
+        self.assertOneError(findings, "electricity", "reference-figure")
+        self.assertNotEqual(status, 0)
+
+    def test_a_figure_for_an_indicator_that_is_not_defined_is_an_error(self):
+        self.cite([self.figure(136.0, 1.0, indicator="electricity-generation")])
+        status, findings = self.run_check()
+        self.assertOneError(findings, "electricity-generation", "reference-figure")
         self.assertNotEqual(status, 0)
 
 
