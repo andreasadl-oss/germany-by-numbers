@@ -181,7 +181,7 @@ These structure checks are errors:
 | Check | What it means |
 |---|---|
 | `file` | the indicator has no CSV |
-| `columns` | the columns aren't exactly `year, geo, series, value` |
+| `columns` | the columns aren't exactly `year, geo, series, value`, or a row has more or fewer fields |
 | `geo` | a `geo` is neither `DE` nor a Land code (`DE1`–`DEG`) |
 | `undeclared-series` | the CSV has a series the indicator's `series` doesn't declare |
 | `missing-series` | a series the indicator declares has no rows |

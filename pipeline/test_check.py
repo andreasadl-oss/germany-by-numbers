@@ -15,8 +15,8 @@ from pathlib import Path
 
 CHECK = Path(__file__).resolve().parent / "check.py"
 
+HEADER = ("year", "geo", "series", "value")
 ROWS = [
-    ("year", "geo", "series", "value"),
     (2023, "DE", "wind", 140.0), (2024, "DE", "wind", 136.0),
     (2023, "DE", "solar", 62.0), (2024, "DE", "solar", 72.0),
     (2023, "DE1", "wind", 4.0), (2024, "DE1", "wind", 4.2),
@@ -34,7 +34,7 @@ class DataCheck(unittest.TestCase):
         self.previous = self.root / "previous"
         self.indicators.mkdir()
         self.define("electricity", {"wind": "Wind", "solar": "Solar"})
-        self.write(self.data, "electricity", ROWS)
+        self.write(self.data, "electricity", [HEADER] + ROWS)
 
     # ---------------------------------------------------------------- fixtures
 
@@ -65,25 +65,31 @@ class DataCheck(unittest.TestCase):
     # ---------------------------------------------------------------- tests
 
     def test_a_clean_folder_passes_with_no_findings(self):
-        self.write(self.previous, "electricity", ROWS)
+        self.write(self.previous, "electricity", [HEADER] + ROWS)
         status, findings = self.run_check(previous=True)
         self.assertEqual(findings, [])
         self.assertEqual(status, 0)
 
     def test_a_wrong_column_is_an_error(self):
-        self.write(self.data, "electricity", [("year", "geo", "series", "amount")] + ROWS[1:])
+        self.write(self.data, "electricity", [("year", "geo", "series", "amount")] + ROWS)
+        status, findings = self.run_check()
+        self.assertOneError(findings, "electricity", "columns")
+        self.assertNotEqual(status, 0)
+
+    def test_a_row_with_missing_fields_is_an_error(self):
+        self.write(self.data, "electricity", [HEADER] + ROWS + [(2025,)])
         status, findings = self.run_check()
         self.assertOneError(findings, "electricity", "columns")
         self.assertNotEqual(status, 0)
 
     def test_an_unknown_geo_code_is_an_error(self):
-        self.write(self.data, "electricity", ROWS + [(2024, "DE11", "wind", 1.0)])
+        self.write(self.data, "electricity", [HEADER] + ROWS + [(2024, "DE11", "wind", 1.0)])
         status, findings = self.run_check()
         self.assertOneError(findings, "electricity", "geo")
         self.assertNotEqual(status, 0)
 
     def test_a_series_the_indicator_does_not_declare_is_an_error(self):
-        self.write(self.data, "electricity", ROWS + [(2024, "DE", "coal", 80.0)])
+        self.write(self.data, "electricity", [HEADER] + ROWS + [(2024, "DE", "coal", 80.0)])
         status, findings = self.run_check()
         self.assertOneError(findings, "electricity", "undeclared-series")
         self.assertNotEqual(status, 0)
@@ -95,8 +101,8 @@ class DataCheck(unittest.TestCase):
         self.assertNotEqual(status, 0)
 
     def test_far_fewer_rows_than_the_previous_file_is_an_error(self):
-        older = [(year - 2, geo, series, value) for year, geo, series, value in ROWS[1:]]
-        self.write(self.previous, "electricity", ROWS + older)  # 16 rows; now 8
+        older = [(year - 2, geo, series, value) for year, geo, series, value in ROWS]
+        self.write(self.previous, "electricity", [HEADER] + ROWS + older)  # 16 rows; now 8
         status, findings = self.run_check(previous=True)
         self.assertOneError(findings, "electricity", "row-count")
         self.assertNotEqual(status, 0)

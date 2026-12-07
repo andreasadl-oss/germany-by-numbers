@@ -31,12 +31,13 @@ GEOS = {"DE", *LAENDER}
 MAX_ROW_DROP = 0.2
 
 
-def check(data: Path, indicators: Path, previous: Path | None) -> list[dict]:
+def check_folder(data: Path, indicators: Path, previous: Path | None) -> list[dict]:
+    """Every finding for the indicators defined in indicators/, in the CSVs in data/."""
     findings: list[dict] = []
     for ind in load_indicators(indicators):
-        for check_name, message in check_indicator(ind, data, previous):
+        for name, message in check_indicator(ind, data, previous):
             findings.append({"severity": "error", "indicator": ind["id"],
-                             "check": check_name, "message": message})
+                             "check": name, "message": message})
     return findings
 
 
@@ -48,26 +49,33 @@ def check_indicator(ind: dict, data: Path, previous: Path | None) -> list[tuple[
     columns, rows = read_csv(path)
     if columns != COLUMNS:
         return [("columns", f"columns are {', '.join(columns)}; expected {', '.join(COLUMNS)}")]
+    # csv fills a short row's missing fields with None and keeps a long row's extras under None.
+    ragged = [i + 2 for i, r in enumerate(rows) if None in r or None in r.values()]
+    if ragged:
+        lines = ", ".join(map(str, ragged[:5])) + (" …" if len(ragged) > 5 else "")
+        return [("columns", f"{len(ragged)} row(s) without exactly {len(COLUMNS)} fields, at line {lines}")]
     out = []
     unknown = sorted({r["geo"] for r in rows} - GEOS)
     if unknown:
         out.append(("geo", f"unknown geo codes: {', '.join(unknown)} (expected DE or a Land, DE1–DEG)"))
-    undeclared = sorted({r["series"] for r in rows} - set(ind["series"]))
+    series = {r["series"] for r in rows}
+    undeclared = sorted(series - set(ind["series"]))
     if undeclared:
         out.append(("undeclared-series", f"series not declared in the indicator: {', '.join(undeclared)}"))
-    missing = [s for s in ind["series"] if s not in {r["series"] for r in rows}]
+    missing = [s for s in ind["series"] if s not in series]
     if missing:
         out.append(("missing-series", f"declared series without data: {', '.join(missing)}"))
-    before = previous / path.name if previous else None
-    if before and before.exists():
-        _, old_rows = read_csv(before)
+    previous_file = previous / path.name if previous else None
+    if previous_file and previous_file.exists():
+        _, old_rows = read_csv(previous_file)
         if len(rows) < len(old_rows) * (1 - MAX_ROW_DROP):
             out.append(("row-count", f"{len(rows)} rows, down from {len(old_rows)} "
                                      f"(more than {MAX_ROW_DROP:.0%} fewer)"))
     return out
 
 
-def print_report(findings: list[dict]) -> None:
+def print_report(report: dict) -> None:
+    findings = report["findings"]
     if not findings:
         print("Data check: no findings.")
         return
@@ -78,8 +86,7 @@ def print_report(findings: list[dict]) -> None:
         print(ind_id)
         for f in found:
             print(f"  {f['severity']:7s} {f['check']:18s} {f['message']}")
-    errors = sum(f["severity"] == "error" for f in findings)
-    print(f"\nData check: {errors} error(s), {len(findings) - errors} warning(s).")
+    print(f"\nData check: {report['errors']} error(s), {report['warnings']} warning(s).")
 
 
 def main(argv: list[str]) -> int:
@@ -89,14 +96,16 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--previous", type=Path, default=None,
                         help="folder with the previously committed CSVs (for the row-count check)")
     args = parser.parse_args(argv)
+    if not args.data.is_dir():
+        parser.error(f"no data folder {args.data}")
 
-    findings = check(args.data, args.indicators, args.previous)
-    print_report(findings)
+    findings = check_folder(args.data, args.indicators, args.previous)
     report = {
         "errors": sum(f["severity"] == "error" for f in findings),
         "warnings": sum(f["severity"] == "warning" for f in findings),
         "findings": findings,
     }
+    print_report(report)
     (args.data / REPORT).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return 1 if report["errors"] else 0
 
