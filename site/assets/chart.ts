@@ -238,6 +238,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   // pxPerYear is the plot's horizontal scale. On a bar chart (bars: true) a band runs
   // half a year past its first and last year, so it covers those bars whole.
   const NOTE_GAP = 5;
+  const BAR_NOTE_REACH = 0.5; // years a bar chart's note band reaches past its first and last year
   function noteMarks(notes: NoteSpec[], tk: Tokens, pxPerYear: number, bars: boolean): { under: Markish[], over: Markish[], rows: number } {
     if (!notes.length) return { under: [], over: [], rows: 0 };
     // `row` is set just below.
@@ -251,7 +252,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       rowEnds[row] = x + half;
       n.row = row;
     }
-    const pad = bars ? 0.5 : 0;
+    const pad = bars ? BAR_NOTE_REACH : 0;
     const bands = tagged.flatMap((n) => (n.to_year ? [{ ...n, from: n.year - pad, to: n.to_year + pad }] : []));
     const breaks = tagged.filter((n) => n.style === "break").flatMap((n) => (n.to_year ? [{ ...n, year: n.year - pad }, { ...n, year: n.to_year + pad }] : [n]));
     const dataNotes = tagged.filter((n) => !n.to_year && n.style === "data");
@@ -299,13 +300,13 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
 
   // The time axis's domain: the data's first and last year, widened at an end where a
   // note sits on that year (its year or to_year), so the note's rule is drawn inside
-  // the plot, not on its edge. On a bar chart (bars: true) a note's marks reach half a
-  // year past its years (see noteMarks), so that end widens by a whole year.
+  // the plot, not on its edge. On a bar chart (bars: true) a note's marks reach
+  // BAR_NOTE_REACH past its years, so that end widens by that much more.
   function yearDomain(data: Row[], notes: NoteSpec[], bars: boolean): [number, number] {
     const [first, last] = (d3.extent(data, (d) => d.year) as [number, number]);
-    const pad = bars ? 1 : 0.5;
-    const at = (year: number) => notes.some((n) => n.year === year || n.to_year === year);
-    return [at(first) ? first - pad : first, at(last) ? last + pad : last];
+    const pad = 0.5 + (bars ? BAR_NOTE_REACH : 0);
+    const hasNoteAt = (year: number) => notes.some((n) => n.year === year || n.to_year === year);
+    return [hasNoteAt(first) ? first - pad : first, hasNoteAt(last) ? last + pad : last];
   }
 
   // ------------------------------------------------------------ chart forms
@@ -327,8 +328,9 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     // Room for the longest series name at the line ends (offset + label + air).
     const marginRight = direct ? (d3.max(labels, (l) => textWidth(l)) as number) + 12 : 16;
     // The plot's scale, estimated with the narrowest left margin.
-    const xDomain = yearDomain(data, spec.notes || [], spec.chart === "bar-time");
-    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, xDomain[1] - xDomain[0]), spec.chart === "bar-time");
+    const bars = spec.chart === "bar-time";
+    const xDomain = yearDomain(data, spec.notes || [], bars);
+    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, xDomain[1] - xDomain[0]), bars);
     const marginTop = TOP + NOTE_ROW * notes.rows;
     const ymax = (d3.max(data, (d) => d.value) as number);
     // Start at zero unless the indicator opts out with baseline "data" (zoomed to

@@ -7,8 +7,8 @@ import type { Browser, Page } from "playwright";
 import type { Box, PlotSvg, Site } from "./harness.ts";
 import type { Indicator, Lang, Note, TopicFile } from "../site/types.ts";
 
-/** The notes of a fixture's first indicator. */
-const readNotes = (name: string) => (JSON.parse(fs.readFileSync(path.join(fixture(name).indicators, "fixture.json"), "utf8")) as TopicFile).indicators[0].notes as Note[];
+/** The notes of a fixture's indicator (its first, unless `index` says otherwise). */
+const readNotes = (name: string, index = 0) => (JSON.parse(fs.readFileSync(path.join(fixture(name).indicators, "fixture.json"), "utf8")) as TopicFile).indicators[index].notes as Note[];
 
 const NOTES_HEADING = { de: "Hinweise", en: "Notes" };
 const KIND_LABEL = { break: { de: "Bruch in der Reihe", en: "Break in series" }, event: { de: "Ereignis", en: "Event" },
@@ -57,6 +57,9 @@ async function chartNotes(page: Page) {
     return { marks, texts, svg: box(svg), plot };
   });
 }
+
+/** The chart's x domain: [first, last], in years. */
+const xDomain = (page: Page) => page.locator("figure[data-chart] .plot svg").first().evaluate((svg) => (svg as PlotSvg).scale("x").domain);
 
 /** Check one single-indicator page against the notes in its definition. */
 async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
@@ -154,9 +157,8 @@ describe("notes at the first and last data year", () => {
 
       test(`widen the x-axis by half a year at each end, with ticks at whole years only (${lang}, ${name})`, () =>
         withPage(browser, url(lang), width, async (page) => {
-          const svg = page.locator("figure[data-chart] .plot svg").first();
-          assert.deepEqual(await svg.evaluate((el) => (el as PlotSvg).scale("x").domain), [1999.5, 2010.5]);
-          const ticks = await svg.locator('[aria-label="x-axis tick label"] text').allTextContents();
+          assert.deepEqual(await xDomain(page), [1999.5, 2010.5]);
+          const ticks = await page.locator('figure[data-chart] .plot svg [aria-label="x-axis tick label"] text').allTextContents();
           assert.ok(ticks.length >= 2, "the x-axis has ticks");
           for (const t of ticks) assert.match(t, /^\d{4}$/, `tick "${t}" is a whole year`);
         }));
@@ -165,13 +167,24 @@ describe("notes at the first and last data year", () => {
         withPage(browser, url(lang), width, async (page) => {
           const { marks, plot } = await chartNotes(page);
           // At each edge of the plot, and on each note's rule.
-          const rule = (n: Note) => { const m = found(marks.find((m) => m.tag === "line" && m.title.includes(n.text[lang])), `rule of "${n.text[lang]}"`); return (m.box.left + m.box.right) / 2; };
+          const rule = (n: Note) => {
+            const m = found(marks.find((m) => m.tag === "line" && m.title.includes(n.text[lang])), `rule of "${n.text[lang]}"`);
+            return (m.box.left + m.box.right) / 2;
+          };
           const [first, last] = notes;
           for (const [x, n] of [[plot.left + 1, first], [rule(first), first], [rule(last), last], [plot.right - 1, last]] as const) {
             const tip = await hoverTooltip(page, x);
             assert.ok(tip.startsWith(String(n.year)), `the tooltip at x ${x.toFixed(1)} shows ${n.year}`);
             assert.ok(tip.includes(n.text[lang]), `the tooltip at x ${x.toFixed(1)} shows "${n.text[lang]}"`);
           }
+        }));
+
+      // On a bar chart a break over several years has its dashed rules half a year
+      // past its years, so the axis widens by a whole year there.
+      test(`on a bar chart are drawn inside the plot too (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/fixture-bar-notes-at-edges/`, width, async (page) => {
+          assert.deepEqual(await xDomain(page), [1999, 2011]);
+          await assertNotesShown(page, readNotes("notes-at-edges", 1), lang);
         }));
     }
   }
@@ -184,8 +197,7 @@ describe("a chart with no note at its first or last year", () => {
 
   test("keeps its x-axis at its data years", () =>
     withPage(browser, `${site.url}en/chart/fixture-ready/`, WIDTHS.desktop, async (page) => {
-      const domain = await page.locator("figure[data-chart] .plot svg").first().evaluate((el) => (el as PlotSvg).scale("x").domain);
-      assert.deepEqual(domain, [2000, 2004]);
+      assert.deepEqual(await xDomain(page), [2000, 2004]);
     }));
 });
 
