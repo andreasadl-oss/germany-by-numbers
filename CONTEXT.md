@@ -29,7 +29,7 @@ The shaded gap between two series of a line chart, with its own name, e.g. "Net 
 _Avoid_: area, range
 
 **Note**:
-A marker on an indicator at a year (or year range) with a short bilingual explanation; its kind is *break* (the source changed method or definition), *event* (something real happened) or *data* (the source's figure for that year is counted differently from the rest of the series or from the source's other publications, so it isn't comparable).
+A short bilingual explanation attached to a year (or year range) of an indicator. A time chart marks it on its year axis; a latest-year bar chart has no year axis, so there it appears only in the notes list and against its year in the table view. Its kind is *break* (the source changed method or definition), *event* (something real happened) or *data* (the source's figure for that year is counted differently from the rest of the series or from the source's other publications, so it isn't comparable).
 _Avoid_: annotation, footnote
 
 **Source**:
