@@ -8,6 +8,8 @@ import type { Site } from "./harness.ts";
 const MV = { de: "Mecklenburg-Vorpommern", en: "Mecklenburg-Western Pomerania" };
 // Its short form, as the spec gives it.
 const MV_SHORT = { de: "Meckl.-Vorpommern", en: "Mecklenburg-W. Pom." };
+// Every Land the phone chart shortens, short form → full name (en).
+const SHORTENED_EN: Record<string, string> = { [MV_SHORT.en]: MV.en, "N. Rhine-Westphalia": "North Rhine-Westphalia" };
 const TURNOUT_BY_LAND = "bundestag-turnout-laender";
 
 /** Every text element in every chart's SVG on the page that sticks out of its
@@ -219,6 +221,27 @@ describe("chart labels on the real site", () => {
           assert.deepEqual(mv.lines.length ? mv.lines : [mv.text], [MV_SHORT[lang]]);
         }));
     }
+  }
+
+  // At 320 px the chart is drawn at its 280 px minimum and shown narrower, so
+  // the pointer's screen position and the chart's own coordinates differ.
+  for (const width of [320, WIDTHS.phone]) {
+    test(`hovering beside each bar's label shows that row's Land in the tooltip (${width} px)`, () =>
+      withPage(browser, `${site.url}en/chart/population-laender/`, width, async (page) => {
+        const labels = await barLabels(page);
+        assert.ok(labels.length >= 16, "the chart has a row per Land");
+        const tip = page.locator("figure[data-chart] .tooltip").first();
+        const wrong: string[] = [];
+        for (const l of labels) {
+          await page.mouse.move(l.box.right + 40, (l.box.top + l.box.bottom) / 2);
+          await tip.waitFor({ state: "visible" });
+          const shown = await tip.locator("strong").innerText();
+          // The tooltip gives the full name where the label shortens it.
+          const names = SHORTENED_EN[l.read] ? [SHORTENED_EN[l.read]] : l.reads;
+          if (!names.includes(shown)) wrong.push(`${l.read} → ${shown}`);
+        }
+        assert.deepEqual(wrong, []);
+      }));
   }
 
   for (const lang of LANGS) {

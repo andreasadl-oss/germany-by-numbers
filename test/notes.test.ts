@@ -163,6 +163,20 @@ describe("notes at the first and last data year", () => {
           for (const t of ticks) assert.match(t, /^\d{4}$/, `tick "${t}" is a whole year`);
         }));
 
+      // On a bar chart a break over several years has its dashed rules half a year
+      // past its years, so the axis widens by a whole year there.
+      test(`on a bar chart are drawn inside the plot too (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/fixture-bar-notes-at-edges/`, width, async (page) => {
+          assert.deepEqual(await xDomain(page), [1999, 2011]);
+          await assertNotesShown(page, readNotes("notes-at-edges", 1), lang);
+        }));
+    }
+  }
+
+  // At 320 px the chart is drawn at its 280 px minimum and shown narrower, so
+  // the pointer's screen position and the chart's own coordinates differ.
+  for (const [name, width] of Object.entries({ ...WIDTHS, narrow: 320 })) {
+    for (const lang of LANGS) {
       test(`the tooltip at the first and last year shows those years and their notes (${lang}, ${name})`, () =>
         withPage(browser, url(lang), width, async (page) => {
           const { marks, plot } = await chartNotes(page);
@@ -176,15 +190,10 @@ describe("notes at the first and last data year", () => {
             const tip = await hoverTooltip(page, x);
             assert.ok(tip.startsWith(String(n.year)), `the tooltip at x ${x.toFixed(1)} shows ${n.year}`);
             assert.ok(tip.includes(n.text[lang]), `the tooltip at x ${x.toFixed(1)} shows "${n.text[lang]}"`);
+            const cross = found(await chart(page).locator(".crosshair").boundingBox(), "the crosshair's box");
+            const at = rule(n);
+            assert.ok(Math.abs(cross.x + cross.width / 2 - at) < 1.5, `the crosshair stands on ${n.year} (at ${(cross.x + cross.width / 2).toFixed(1)}, not ${at.toFixed(1)})`);
           }
-        }));
-
-      // On a bar chart a break over several years has its dashed rules half a year
-      // past its years, so the axis widens by a whole year there.
-      test(`on a bar chart are drawn inside the plot too (${lang}, ${name})`, () =>
-        withPage(browser, `${site.url}${lang}/chart/fixture-bar-notes-at-edges/`, width, async (page) => {
-          assert.deepEqual(await xDomain(page), [1999, 2011]);
-          await assertNotesShown(page, readNotes("notes-at-edges", 1), lang);
         }));
     }
   }
