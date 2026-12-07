@@ -1,6 +1,6 @@
 # Germany by Numbers
 
-See `CONTEXT.md` for the domain glossary and `README.md` for an overview.
+See `CONTEXT.md` for the domain glossary, `README.md` for an overview and `CODING_STANDARDS.md` for the house rules.
 
 ## Agent skills
 

@@ -1,0 +1,44 @@
+name: Check pull request
+
+# A guard for every pull request: the data check, the typecheck and the tests,
+# so a change is checked before it reaches main. Publishes nothing.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Cheap, so it runs first. The base branch's data/ is the previous data,
+      # for the row-count check.
+      - name: Data check against the base branch
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive FETCH_HEAD data | tar -x -C "$RUNNER_TEMP/base"
+          python pipeline/check.py --previous "$RUNNER_TEMP/base/data"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+      - run: npm ci
+      - run: npm run typecheck
+      # Also runs the pipeline's Python tests (test/pipeline.test.ts).
+      - name: Tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm test
