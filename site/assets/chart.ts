@@ -313,11 +313,14 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   // income tax's −0.43 bn € against 1,000 bn €): left to nice rounding, the axis would
   // run a whole tick step down (to −100), suggesting something large is negative. Less
   // than a quarter of a step below zero, it stays a sliver: from twice the dip up to
-  // the nice top, so 0 is the lowest tick. Undefined for data that doesn't dip below
-  // zero, or dips further, which the y scale's own nice rounding handles.
+  // the nice top, so 0 is the lowest tick. A quarter, not a half: net migration's
+  // −53,556 is just over half its 100,000 step and is part of the story. Undefined for
+  // data that doesn't dip below zero, or dips further, which the y scale's own nice
+  // rounding handles.
   function barelyNegativeDomain(ymin: number, ymax: number): [number, number] | undefined {
     if (ymin >= 0 || ymax <= 0) return undefined;
-    // The same rounding as the y scale's nice: true (d3's default of ten ticks).
+    // The same rounding as the y scale's nice: true, which nices to d3's default of ten
+    // ticks whatever the axis's ticks option draws.
     const step = d3.tickStep(...(d3.scaleLinear().domain([ymin, ymax]).nice().domain() as [number, number]), 10);
     if (-ymin >= step / 4) return undefined;
     return [2 * ymin, d3.scaleLinear().domain([0, ymax]).nice().domain()[1]];
@@ -368,8 +371,8 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     } else if (zero) {
       // A stacked area reaches from the year's negative values summed to its
       // positive ones summed.
-      const [lo, hi] = isArea ? stackExtent(data) : [ymin, ymax];
-      yDomain = barelyNegativeDomain(lo, hi);
+      const [reachLo, reachHi] = isArea ? stackExtent(data) : [ymin, ymax];
+      yDomain = barelyNegativeDomain(reachLo, reachHi);
     }
     // Nudge end labels apart so they never overlap (min 14px between them).
     if (direct && last.length > 1) {

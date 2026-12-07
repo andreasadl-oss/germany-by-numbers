@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, dataRows, definitions as allDefinitions, fixture, found, inside, launch, LANGS, overlaps, servedSite, WIDTHS, withPage } from "./harness.ts";
+import { buildSite, dataRows, definitions as allDefinitions, fixture, found, inside, launch, LANGS, overlaps, scaleDomain, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
-import type { Box, PlotSvg, Site } from "./harness.ts";
+import type { Box, Site } from "./harness.ts";
 import type { Indicator, Lang, Note, TopicFile } from "../site/types.ts";
 
 /** The notes of a fixture's indicator (its first, unless `index` says otherwise). */
@@ -59,7 +59,7 @@ async function chartNotes(page: Page) {
 }
 
 /** The chart's x domain: [first, last], in years. */
-const xDomain = (page: Page) => page.locator("figure[data-chart] .plot svg").first().evaluate((svg) => (svg as PlotSvg).scale("x").domain);
+const xDomain = (page: Page) => scaleDomain(page, "x");
 
 /** Check one single-indicator page against the notes in its definition. */
 async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, dataRows, definitions as allDefinitions, fixture, launch, pages, readNumber, ROOT, servedSite, withPage } from "./harness.ts";
+import { buildSite, dataRows, definitions as allDefinitions, fixture, launch, pages, readNumber, ROOT, scaleDomain, servedSite, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
-import type { PlotSvg, Site } from "./harness.ts";
+import type { Site } from "./harness.ts";
 import type { Indicator, Lang } from "../site/types.ts";
 
 // Every indicator definition on the real site that has data.
@@ -26,9 +26,6 @@ async function yTicks(page: Page, lang: Lang) {
   assert.ok(texts.length >= 2, "the chart has a y-axis with ticks");
   return texts.map((t) => readNumber(t, lang)).sort((a, b) => a - b);
 }
-
-/** The chart's y scale domain, bottom to top. */
-const yDomain = (page: Page) => page.locator("figure[data-chart] .plot svg").first().evaluate((svg) => (svg as PlotSvg).scale("y").domain);
 
 /** The smallest value an indicator's data holds. */
 const dataMin = (id: string) => Math.min(...dataRows(id).map((d) => d.value));
@@ -115,7 +112,7 @@ describe("a value just below zero doesn't stretch the y-axis a whole tick step d
         const min = dataMin("tax-revenue-by-tax");
         assert.ok(min < 0 && min > -1, `the data dips just below zero (${min})`);
         assert.equal((await yTicks(page, lang))[0], 0, "the lowest tick is 0");
-        const [lo] = await yDomain(page);
+        const [lo] = await scaleDomain(page, "y");
         assert.ok(lo > -100, `the axis stops above −100 (at ${lo})`);
         assert.ok(lo <= min, `the axis reaches ${min} (at ${lo})`);
       })));
@@ -127,7 +124,7 @@ describe("a value just below zero doesn't stretch the y-axis a whole tick step d
       test(`${id}: the axis still runs down to ${lowest} (${lang}, ${name})`, () =>
         withPage(browser, `${site.url}${lang}/chart/${id}/`, width, async (page) => {
           assert.ok(dataMin(id) > lowest, `the data stays above ${lowest}`);
-          assert.equal((await yDomain(page))[0], lowest);
+          assert.equal((await scaleDomain(page, "y"))[0], lowest);
         })));
   }
 });
