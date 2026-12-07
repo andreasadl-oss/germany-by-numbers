@@ -297,6 +297,17 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     });
   }
 
+  // The time axis's domain: the data's first and last year, widened at an end where a
+  // note sits on that year (its year or to_year), so the note's rule is drawn inside
+  // the plot, not on its edge. On a bar chart (bars: true) a note's marks reach half a
+  // year past its years (see noteMarks), so that end widens by a whole year.
+  function yearDomain(data: Row[], notes: NoteSpec[], bars: boolean): [number, number] {
+    const [first, last] = (d3.extent(data, (d) => d.year) as [number, number]);
+    const pad = bars ? 1 : 0.5;
+    const at = (year: number) => notes.some((n) => n.year === year || n.to_year === year);
+    return [at(first) ? first - pad : first, at(last) ? last + pad : last];
+  }
+
   // ------------------------------------------------------------ chart forms
   // The data is never empty (a chart is built only for an indicator with data), so
   // its minimum, maximum and extent are numbers.
@@ -316,8 +327,8 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     // Room for the longest series name at the line ends (offset + label + air).
     const marginRight = direct ? (d3.max(labels, (l) => textWidth(l)) as number) + 12 : 16;
     // The plot's scale, estimated with the narrowest left margin.
-    const [firstYear, lastYear] = (d3.extent(data, (d) => d.year) as [number, number]);
-    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, lastYear - firstYear), spec.chart === "bar-time");
+    const xDomain = yearDomain(data, spec.notes || [], spec.chart === "bar-time");
+    const notes = noteMarks(spec.notes || [], tk, (width - MIN_LEFT - marginRight) / Math.max(1, xDomain[1] - xDomain[0]), spec.chart === "bar-time");
     const marginTop = TOP + NOTE_ROW * notes.rows;
     const ymax = (d3.max(data, (d) => d.value) as number);
     // Start at zero unless the indicator opts out with baseline "data" (zoomed to
@@ -369,7 +380,8 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       marginRight,
       marginTop,
       style: { background: "transparent", color: tk.muted, fontSize: "12px", fontFamily: "inherit" },
-      x: { label: null, tickFormat: (d) => String(d), ticks: Math.max(3, Math.floor(width / 90)), domain: d3.extent(data, (d) => d.year) },
+      // Ticks at whole years only, also when the domain ends at a half year.
+      x: { label: null, tickFormat: (d) => String(d), ticks: d3.ticks(xDomain[0], xDomain[1], Math.max(3, Math.floor(width / 90))).filter(Number.isInteger), domain: xDomain },
       y: { label: null, tickFormat: axisFormat(spec.unit), ticks: yTicks, nice: !yDomain, zero, ...(yDomain ? { domain: yDomain } : {}) },
       color: { domain: labels, range },
       marks,

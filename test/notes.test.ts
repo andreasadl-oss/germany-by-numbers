@@ -4,7 +4,7 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { buildSite, dataRows, definitions as allDefinitions, fixture, found, inside, launch, LANGS, overlaps, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
-import type { Box, Site } from "./harness.ts";
+import type { Box, PlotSvg, Site } from "./harness.ts";
 import type { Indicator, Lang, Note, TopicFile } from "../site/types.ts";
 
 /** The notes of a fixture's first indicator. */
@@ -51,7 +51,10 @@ async function chartNotes(page: Page) {
         return { title, tag: el.tagName, dashed: first > 2, dotted: first > 0 && first <= 2, box: box(el) };
       });
     const texts = Array.from(svg.querySelectorAll("text")).filter((t) => !t.querySelector("title")).map((t) => ({ text: t.textContent ?? "", box: box(t) }));
-    return { marks, texts, svg: box(svg) };
+    // The plot area's left and right edges: where the horizontal grid lines run.
+    const grid = Array.from(svg.querySelectorAll('[aria-label="y-grid"] line'), box);
+    const plot = { left: Math.min(...grid.map((b) => b.left)), right: Math.max(...grid.map((b) => b.right)) };
+    return { marks, texts, svg: box(svg), plot };
   });
 }
 
@@ -68,7 +71,14 @@ async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
     assert.ok(items[i].includes(KIND_LABEL[n.kind][lang]), `item ${i + 1} names its kind "${KIND_LABEL[n.kind][lang]}"`);
   });
 
-  const { marks, texts, svg } = await chartNotes(page);
+  const { marks, texts, svg, plot } = await chartNotes(page);
+  // A note's rule is drawn inside the plot, clear of its edges (and so of the y-axis),
+  // even at the first or last data year.
+  const EDGE = 3; // px
+  for (const m of marks.filter((m) => m.tag === "line")) {
+    const x = (m.box.left + m.box.right) / 2;
+    assert.ok(x >= plot.left + EDGE && x <= plot.right - EDGE, `the rule of "${m.title}" (x ${x.toFixed(1)}) is inside the plot (${plot.left.toFixed(1)}–${plot.right.toFixed(1)})`);
+  }
   // Note numbers never run together: "6" next to "7" must not read as "67".
   const labels = marks.filter((m) => m.tag === "text");
   const AIR = 2; // px of clear space around each number
@@ -128,6 +138,55 @@ describe("notes on a chart", () => {
         }));
     }
   }
+});
+
+describe("notes at the first and last data year", () => {
+  let site: Site;
+  const notes = readNotes("notes-at-edges");
+  const url = (lang: Lang) => `${site.url}${lang}/chart/fixture-notes-at-edges/`;
+  before(async () => { site = await servedSite(fixture("notes-at-edges")); });
+  after(async () => { await site?.close(); });
+
+  for (const [name, width] of Object.entries(WIDTHS)) {
+    for (const lang of LANGS) {
+      test(`are drawn inside the plot and listed below the chart (${lang}, ${name})`, () =>
+        withPage(browser, url(lang), width, (page) => assertNotesShown(page, notes, lang)));
+
+      test(`widen the x-axis by half a year at each end, with ticks at whole years only (${lang}, ${name})`, () =>
+        withPage(browser, url(lang), width, async (page) => {
+          const svg = page.locator("figure[data-chart] .plot svg").first();
+          assert.deepEqual(await svg.evaluate((el) => (el as PlotSvg).scale("x").domain), [1999.5, 2010.5]);
+          const ticks = await svg.locator('[aria-label="x-axis tick label"] text').allTextContents();
+          assert.ok(ticks.length >= 2, "the x-axis has ticks");
+          for (const t of ticks) assert.match(t, /^\d{4}$/, `tick "${t}" is a whole year`);
+        }));
+
+      test(`the tooltip at the first and last year shows those years and their notes (${lang}, ${name})`, () =>
+        withPage(browser, url(lang), width, async (page) => {
+          const { marks, plot } = await chartNotes(page);
+          // At each edge of the plot, and on each note's rule.
+          const rule = (n: Note) => { const m = found(marks.find((m) => m.tag === "line" && m.title.includes(n.text[lang])), `rule of "${n.text[lang]}"`); return (m.box.left + m.box.right) / 2; };
+          const [first, last] = notes;
+          for (const [x, n] of [[plot.left + 1, first], [rule(first), first], [rule(last), last], [plot.right - 1, last]] as const) {
+            const tip = await hoverTooltip(page, x);
+            assert.ok(tip.startsWith(String(n.year)), `the tooltip at x ${x.toFixed(1)} shows ${n.year}`);
+            assert.ok(tip.includes(n.text[lang]), `the tooltip at x ${x.toFixed(1)} shows "${n.text[lang]}"`);
+          }
+        }));
+    }
+  }
+});
+
+describe("a chart with no note at its first or last year", () => {
+  let site: Site;
+  before(async () => { site = await servedSite(fixture("planned")); });
+  after(async () => { await site?.close(); });
+
+  test("keeps its x-axis at its data years", () =>
+    withPage(browser, `${site.url}en/chart/fixture-ready/`, WIDTHS.desktop, async (page) => {
+      const domain = await page.locator("figure[data-chart] .plot svg").first().evaluate((el) => (el as PlotSvg).scale("x").domain);
+      assert.deepEqual(domain, [2000, 2004]);
+    }));
 });
 
 describe("a break over several years", () => {

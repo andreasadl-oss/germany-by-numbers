@@ -1,0 +1,23 @@
+{
+  "topic": {
+    "id": "fixture-topic",
+    "order": 1,
+    "title": { "de": "Testthema", "en": "Test topic" },
+    "intro": { "de": "Ein Thema nur für Tests.", "en": "A topic used only by tests." }
+  },
+  "indicators": [
+    {
+      "id": "fixture-notes-at-edges",
+      "title": { "de": "Ein Testindikator mit Hinweisen am ersten und letzten Jahr", "en": "A test indicator with notes at its first and last year" },
+      "subtitle": { "de": "Werte von 2000 bis 2010.", "en": "Values from 2000 to 2010." },
+      "unit": "",
+      "chart": "line",
+      "series": { "A": { "de": "Reihe A", "en": "Series A" } },
+      "source": { "name": "Fixture Office", "url": "https://example.org/notes-at-edges", "license": "CC BY 4.0" },
+      "notes": [
+        { "year": 2000, "kind": "event", "text": { "de": "Etwas im ersten Jahr", "en": "Something in the first year" } },
+        { "year": 2010, "kind": "data", "text": { "de": "Ein Hinweis zum letzten Jahr", "en": "A note on the last year" } }
+      ]
+    }
+  ]
+}
