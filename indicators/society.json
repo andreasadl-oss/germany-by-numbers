@@ -62,8 +62,8 @@
           "year": 2023,
           "kind": "break",
           "text": {
-            "de": "Zensus 2022: Am 15. Mai 2022 lebten rund 1,4 Mio. Menschen weniger in Deutschland als bisher angenommen (Destatis). Der Großteil der Korrektur ist als Wanderung 2022 verbucht, wo die Rekord-Zuwanderung ihn weitgehend ausgleicht. Deshalb sinkt die Linie nur um rund 0,1 Mio. (siehe Nettozuwanderung).",
-            "en": "Census 2022: on 15 May 2022, about 1.4 million fewer people lived in Germany than previously estimated (Destatis). Most of the correction is booked as migration in 2022, where record immigration largely offsets it. So the line dips only about 0.1 million (see the net migration chart)."
+            "de": "Zensus 2022: Am 15. Mai 2022 lebten rund 1,4 Mio. Menschen weniger in Deutschland als angenommen (Destatis). Der Großteil der Korrektur ist als Wanderung 2022 verbucht und wird von der Rekord-Zuwanderung aufgewogen; die Linie sinkt nur um rund 0,1 Mio. (siehe Diagramm Nettozuwanderung).",
+            "en": "Census 2022: on 15 May 2022, about 1.4 million fewer people lived in Germany than estimated (Destatis). Most of the correction is booked as migration in 2022 and offset by record immigration; the line dips only about 0.1 million (see the net migration chart)."
           }
         }
       ]
