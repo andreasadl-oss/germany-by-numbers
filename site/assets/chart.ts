@@ -288,6 +288,24 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       .filter(({ note }) => year >= note.year && year <= (note.to_year ?? note.year));
   }
 
+  // A line chart's rows with a gap marked in each series: where the series skips
+  // further between two years than it usually steps (its most common step, the
+  // shorter on a tie), a row with no value goes in between, and the line breaks
+  // there instead of bridging years without data. So an annual series breaks at a
+  // missing year, and one sampled every few years (elections) still joins up.
+  function withGaps(data: Row[]) {
+    return Array.from(d3.group(data, (d) => d.label).values()).flatMap((rows) => {
+      const sorted = rows.slice().sort((a, b) => a.year - b.year);
+      const steps = d3.pairs(sorted, (a, b) => b.year - a.year);
+      const counts = d3.rollups(steps, (v) => v.length, (s) => s);
+      const usual = d3.greatest(counts, (a, b) => a[1] - b[1] || b[0] - a[0])?.[0] ?? Infinity;
+      return sorted.flatMap((d, i) => {
+        const next = sorted[i + 1];
+        return next && next.year - d.year > usual ? [d, { ...d, year: d.year + usual, value: NaN }] : [d];
+      });
+    });
+  }
+
   // The points a line can't join to another: those whose series has no value in
   // the rows on either side (a line breaks at a missing value).
   function isolatedPoints(data: Row[]) {
@@ -385,6 +403,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       }
       last.splice(0, last.length, ...sorted);
     }
+    const lineRows = spec.chart === "line" ? withGaps(data) : data;
     const marks: Markish[] = [
       Plot.gridY({ stroke: tk.grid, strokeOpacity: 1 }),
       ...notes.under,
@@ -393,10 +412,11 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
         ? Plot.areaY(data, { x: "year", y: "value", fill: "label", order: labels, stroke: tk.surface, strokeWidth: 1, curve: "linear" })
         : spec.chart === "bar-time"
         ? Plot.rectY(data, { x1: (d) => d.year - 0.42, x2: (d) => d.year + 0.42, y: "value", fill: "label", rx: 2 })
-        : Plot.lineY(data, { x: "year", y: "value", stroke: "label", strokeWidth: 2, curve: "linear" }),
+        : Plot.lineY(lineRows, { x: "year", y: "value", stroke: "label", strokeWidth: 2, curve: "linear" }),
       // A line draws nothing for a point with no neighbour to join to (a series with
-      // one value, say), so such a point is a dot in its series' colour.
-      spec.chart === "line" ? Plot.dot(isolatedPoints(data), { x: "year", y: "value", fill: "label", r: 3.5 }) : null,
+      // one value, or one year between two gaps), so such a point is a dot in its
+      // series' colour.
+      spec.chart === "line" ? Plot.dot(isolatedPoints(lineRows), { x: "year", y: "value", fill: "label", r: 3.5 }) : null,
       // Only draw (and so only include) zero when the axis starts there; an
       // invisible rule at 0 would still stretch a zoomed axis down to 0.
       zero ? Plot.ruleY([0], { stroke: ymin < 0 || isArea || spec.chart === "bar-time" ? tk.axis : "none" }) : null,

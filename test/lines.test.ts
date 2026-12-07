@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { definitions as allDefinitions, found, launch, pages, ROOT, servedSite, withPage } from "./harness.ts";
+import { dataRows, definitions as allDefinitions, found, launch, pages, ROOT, servedSite, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { PlotSvg, Site } from "./harness.ts";
 
@@ -82,4 +82,35 @@ describe("BSW's only second-votes result (2025, 4.98 %) is drawn", () => {
       const svg = fs.readFileSync(await download.path(), "utf8");
       assert.match(svg, /aria-label="dot"[^]*?<circle/, "the export has the dot");
     }));
+});
+
+describe("a line breaks where its series misses a year, and still joins a series sampled less often", () => {
+  /** Each stretch the first chart's line draws without lifting the pen, as the years
+   *  it starts and ends at: [[first, last], …]. Years read off the chart's x scale. */
+  async function runs(page: Page, years: number[]) {
+    return chart(page).locator(".plot svg").first().evaluate((el, ys) => {
+      const x = (el as PlotSvg).scale("x");
+      const yearAt = (px: number) => ys.find((y) => Math.abs(x.apply(y) - px) < 1) ?? NaN;
+      const d = el.querySelector('[aria-label="line"] path')?.getAttribute("d") ?? "";
+      return d.split("M").filter(Boolean).map((part) => {
+        const xs = part.split("L").map((pt) => Number(pt.split(",")[0]));
+        return [yearAt(xs[0]), yearAt(xs[xs.length - 1])];
+      });
+    }, years);
+  }
+
+  const expected: Record<string, (first: number, last: number) => number[][]> = {
+    "poverty-risk": (first, last) => [[first, 2001], [2005, last]],
+    "early-school-leavers": (first, last) => [[first, 1997], [1999, last]],
+    "tertiary-attainment": (first, last) => [[first, 1997], [1999, last]],
+    "bundestag-turnout": (first, last) => [[first, last]],
+  };
+  for (const [id, want] of Object.entries(expected)) {
+    const years = dataRows(id).map((r) => r.year).sort((a, b) => a - b);
+    pages(({ name, width, lang }) =>
+      test(`${id}: the line runs ${JSON.stringify(want(years[0], years[years.length - 1]))} (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/${id}/`, width, async (page) => {
+          assert.deepEqual(await runs(page, years), want(years[0], years[years.length - 1]));
+        })));
+  }
 });
