@@ -187,9 +187,9 @@ describe("unemployment: the national and the Länder chart", () => {
 describe("primary energy by source names its accounting method", () => {
   const METHOD = { de: /Substitutionsmethode/, en: /substitution method/ };
   for (const lang of LANGS) {
-    for (const [where, path] of [["chart page", `chart/primary-energy-mix/`], ["Energy & climate topic page", `energy/`]]) {
+    for (const [where, pagePath] of [["chart page", `chart/primary-energy-mix/`], ["Energy & climate topic page", `energy/`]]) {
       test(`the subtitle on the ${where} names the substitution method (${lang})`, () =>
-        withPage(browser, `${site.url}${lang}/${path}`, WIDTHS.phone, async (page) => {
+        withPage(browser, `${site.url}${lang}/${pagePath}`, WIDTHS.phone, async (page) => {
           assert.match(await page.locator("figure#primary-energy-mix .subtitle").innerText(), METHOD[lang]);
         }));
     }

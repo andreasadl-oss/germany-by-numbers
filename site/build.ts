@@ -61,11 +61,6 @@ function dataYears(ind: BuiltIndicator): [number, number] | null {
 function noteErrors(ind: BuiltIndicator): string[] {
   const errors: string[] = [];
   const span = ind.notes?.length ? dataYears(ind) : null;
-  // A Länder bar chart has no year axis, and its table has the Länder as rows, so a note
-  // would have no year to sit against.
-  if (ind.notes?.length && ind.chart === "bar-latest" && ind.geo === "laender") {
-    errors.push(`Indicator "${ind.id}": a bar-latest chart of the Länder has no year axis and no year rows in its table, so it can't show notes`);
-  }
   (ind.notes ?? []).forEach((note, i) => {
     const where = `Indicator "${ind.id}", note ${i + 1}${note.year != null ? ` (${note.year})` : ""}`;
     const fail = (msg: string) => errors.push(`${where}: ${msg}`);

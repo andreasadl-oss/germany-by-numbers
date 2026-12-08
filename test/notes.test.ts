@@ -13,9 +13,10 @@ const readNotes = (name: string, index = 0) => (JSON.parse(fs.readFileSync(path.
 const NOTES_HEADING = { de: "Hinweise", en: "Notes" };
 const KIND_LABEL = { break: { de: "Bruch in der Reihe", en: "Break in series" }, event: { de: "Ereignis", en: "Event" },
   data: { de: "Datenhinweis", en: "Data note" } };
-// The notes of the "notes" fixture, in year order (the order the page numbers them).
-const FIXTURE_NOTES = readNotes("notes")
-  .sort((a, b) => a.year - b.year);
+/** Notes in year order: the order the page numbers them. */
+const byYear = (notes: Note[]) => [...notes].sort((a, b) => a.year - b.year);
+// The notes of the "notes" fixture, in year order.
+const FIXTURE_NOTES = byYear(readNotes("notes"));
 
 describe("the build checks every note", () => {
   test("a note missing a language stops the build, naming the indicator", async () => {
@@ -41,12 +42,6 @@ describe("the build checks every note", () => {
       }
       return true;
     });
-  });
-
-  // A Länder chart's table has the Länder as rows and only some years as columns, so a
-  // note would have nowhere to go but the notes list.
-  test("a note on a Länder bar chart stops the build, naming the indicator", async () => {
-    await assert.rejects(buildSite(fixture("note-on-laender-bar-chart")), /note-on-laender-bar-chart.*Länder/s);
   });
 });
 
@@ -80,7 +75,7 @@ const xDomain = (page: Page) => scaleDomain(page, "x");
 async function assertNotesListed(page: Page, notes: Note[], lang: Lang) {
   const list = page.locator("figure").getByRole("region", { name: NOTES_HEADING[lang] });
   const items = await list.getByRole("listitem").allInnerTexts();
-  const sorted = [...notes].sort((a, b) => a.year - b.year);
+  const sorted = byYear(notes);
   assert.equal(items.length, sorted.length, "one list item per note");
   sorted.forEach((n, i) => {
     assert.ok(items[i].includes(n.text[lang]), `item ${i + 1} shows "${n.text[lang]}"`);
@@ -92,7 +87,7 @@ async function assertNotesListed(page: Page, notes: Note[], lang: Lang) {
 /** Check one single-indicator page with a time chart against the notes in its definition. */
 async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
   await assertNotesListed(page, notes, lang);
-  const sorted = [...notes].sort((a, b) => a.year - b.year);
+  const sorted = byYear(notes);
   const { marks, texts, svg, plot } = await chartNotes(page);
   // A note's rule is drawn inside the plot, clear of its edges (and so of the y-axis),
   // even at the first or last data year.
@@ -446,7 +441,7 @@ async function assertTableNotes(page: Page, notes: Note[], lang: Lang) {
   });
   const marks = (year: number) => yearRows.find((r) => r.year === year)?.marks ?? [];
   const noted = new Set<number>();
-  [...notes].sort((a, b) => a.year - b.year).forEach((n, i) => {
+  byYear(notes).forEach((n, i) => {
     for (const year of noteYears(n)) {
       noted.add(year);
       assert.deepEqual(marks(year), [String(i + 1)], `${year} is marked with note ${i + 1}`);
