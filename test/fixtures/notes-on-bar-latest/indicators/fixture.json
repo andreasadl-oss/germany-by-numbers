@@ -1,0 +1,23 @@
+{
+  "topic": {
+    "id": "fixture-topic",
+    "order": 1,
+    "title": { "de": "Testthema", "en": "Test topic" },
+    "intro": { "de": "Ein Thema nur für Tests.", "en": "A topic used only by tests." }
+  },
+  "indicators": [
+    {
+      "id": "fixture-bar-latest-notes",
+      "title": { "de": "Ein Balkendiagramm mit Hinweisen", "en": "A bar chart with notes" },
+      "subtitle": { "de": "Werte von 2000 bis 2004, neuestes Jahr.", "en": "Values from 2000 to 2004, latest year." },
+      "unit": "",
+      "chart": "bar-latest",
+      "series": { "A": { "de": "Reihe A", "en": "Series A" }, "B": { "de": "Reihe B", "en": "Series B" } },
+      "source": { "name": "Fixture Office", "url": "https://example.org/notes", "license": "CC BY 4.0" },
+      "notes": [
+        { "year": 2004, "kind": "data", "text": { "de": "Wert vorläufig", "en": "Provisional value" } },
+        { "year": 2001, "to_year": 2002, "kind": "event", "text": { "de": "Eine Krise", "en": "A crisis" } }
+      ]
+    }
+  ]
+}

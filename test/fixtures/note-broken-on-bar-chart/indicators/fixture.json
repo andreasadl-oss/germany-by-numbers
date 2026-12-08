@@ -1,0 +1,24 @@
+{
+  "topic": {
+    "id": "fixture-topic",
+    "order": 1,
+    "title": { "de": "Testthema", "en": "Test topic" },
+    "intro": { "de": "Ein Thema nur für Tests.", "en": "A topic used only by tests." }
+  },
+  "indicators": [
+    {
+      "id": "note-broken-on-bar-chart",
+      "title": { "de": "Ein Testindikator mit kaputten Hinweisen", "en": "A test indicator with broken notes" },
+      "subtitle": { "de": "Werte von 2000 bis 2002.", "en": "Values from 2000 to 2002." },
+      "unit": "",
+      "chart": "bar-latest",
+      "series": { "A": { "de": "Reihe A", "en": "Series A" } },
+      "source": { "name": "Fixture Office", "url": "https://example.org/ready", "license": "CC BY 4.0" },
+      "notes": [
+        { "year": 2000, "kind": "event", "text": { "de": "Nur Deutsch" } },
+        { "year": 2001, "kind": "revision", "text": { "de": "Etwas", "en": "Something" } },
+        { "year": 2009, "kind": "event", "text": { "de": "Etwas", "en": "Something" } }
+      ]
+    }
+  ]
+}

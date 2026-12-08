@@ -13,9 +13,10 @@ const readNotes = (name: string, index = 0) => (JSON.parse(fs.readFileSync(path.
 const NOTES_HEADING = { de: "Hinweise", en: "Notes" };
 const KIND_LABEL = { break: { de: "Bruch in der Reihe", en: "Break in series" }, event: { de: "Ereignis", en: "Event" },
   data: { de: "Datenhinweis", en: "Data note" } };
-// The notes of the "notes" fixture, in year order (the order the page numbers them).
-const FIXTURE_NOTES = readNotes("notes")
-  .sort((a, b) => a.year - b.year);
+/** Notes in year order: the order the page numbers them. */
+const byYear = (notes: Note[]) => [...notes].sort((a, b) => a.year - b.year);
+// The notes of the "notes" fixture, in year order.
+const FIXTURE_NOTES = byYear(readNotes("notes"));
 
 describe("the build checks every note", () => {
   test("a note missing a language stops the build, naming the indicator", async () => {
@@ -30,8 +31,17 @@ describe("the build checks every note", () => {
     await assert.rejects(buildSite(fixture("note-year-out-of-range")), /note-year-out-of-range.*2007/s);
   });
 
-  test("a note on a chart without a time axis stops the build, naming the indicator", async () => {
-    await assert.rejects(buildSite(fixture("note-on-bar-chart")), /note-on-bar-chart.*bar-latest/s);
+  test("a note on a latest-year bar chart builds", async () => {
+    fs.rmSync(await buildSite(fixture("notes-on-bar-latest")), { recursive: true });
+  });
+
+  test("a broken note on a latest-year bar chart stops the build, naming each problem", async () => {
+    await assert.rejects(buildSite(fixture("note-broken-on-bar-chart")), (err: Error) => {
+      for (const problem of [/note 1 \(2000\): text\.en is missing/, /note 2 \(2001\): kind "revision"/, /note 3 \(2009\): year 2009 is outside/]) {
+        assert.match(err.message, new RegExp(`note-broken-on-bar-chart.*${problem.source}`, "s"));
+      }
+      return true;
+    });
   });
 });
 
@@ -61,19 +71,23 @@ async function chartNotes(page: Page) {
 /** The chart's x domain: [first, last], in years. */
 const xDomain = (page: Page) => scaleDomain(page, "x");
 
-/** Check one single-indicator page against the notes in its definition. */
-async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
-  // The notes list repeats every note as page text, in year order.
+/** Check that the notes list below the chart repeats every note as page text, in year order. */
+async function assertNotesListed(page: Page, notes: Note[], lang: Lang) {
   const list = page.locator("figure").getByRole("region", { name: NOTES_HEADING[lang] });
   const items = await list.getByRole("listitem").allInnerTexts();
-  const sorted = [...notes].sort((a, b) => a.year - b.year);
+  const sorted = byYear(notes);
   assert.equal(items.length, sorted.length, "one list item per note");
   sorted.forEach((n, i) => {
     assert.ok(items[i].includes(n.text[lang]), `item ${i + 1} shows "${n.text[lang]}"`);
     assert.ok(items[i].includes(n.to_year ? `${n.year}–${n.to_year}` : String(n.year)), `item ${i + 1} shows its year`);
     assert.ok(items[i].includes(KIND_LABEL[n.kind][lang]), `item ${i + 1} names its kind "${KIND_LABEL[n.kind][lang]}"`);
   });
+}
 
+/** Check one single-indicator page with a time chart against the notes in its definition. */
+async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
+  await assertNotesListed(page, notes, lang);
+  const sorted = byYear(notes);
   const { marks, texts, svg, plot } = await chartNotes(page);
   // A note's rule is drawn inside the plot, clear of its edges (and so of the y-axis),
   // even at the first or last data year.
@@ -362,6 +376,11 @@ describe("notes on the real site", () => {
     assert.ok(revenueSpending?.notes.some((n) => n.year === 1995 && n.kind === "event" && /Treuhand/.test(n.text.de) && /Treuhand/.test(n.text.en)));
   });
 
+  test("government spending by function carries the same 1995 Treuhand note as revenue and spending (#25)", () => {
+    const note = (id: string) => found(definitions.find((ind) => ind.id === id)?.notes.find((n) => n.year === 1995), `${id}'s 1995 note`);
+    assert.deepEqual(note("government-spending-by-function"), note("government-revenue-expenditure"));
+  });
+
   test("tax revenue by tax marks 2004 and 2006, where GENESIS differs from Destatis's tax revenue report (#18)", () => {
     const byTax = definitions.find((ind) => ind.id === "tax-revenue-by-tax");
     for (const year of [2004, 2006]) {
@@ -373,8 +392,13 @@ describe("notes on the real site", () => {
   for (const ind of definitions) {
     for (const [name, width] of Object.entries(WIDTHS)) {
       for (const lang of LANGS) {
-        test(`${ind.id} shows its notes on the chart and in the notes list (${lang}, ${name})`, () =>
-          withPage(browser, `${site.url}${lang}/chart/${ind.id}/`, width, (page) => assertNotesShown(page, ind.notes, lang)));
+        if (ind.chart === "bar-latest") {
+          test(`${ind.id} shows its notes in the notes list and the table, not on the bars (${lang}, ${name})`, () =>
+            withPage(browser, `${site.url}${lang}/chart/${ind.id}/`, width, (page) => assertBarNotesShown(page, ind.notes, lang)));
+        } else {
+          test(`${ind.id} shows its notes on the chart and in the notes list (${lang}, ${name})`, () =>
+            withPage(browser, `${site.url}${lang}/chart/${ind.id}/`, width, (page) => assertNotesShown(page, ind.notes, lang)));
+        }
       }
     }
   }
@@ -406,6 +430,29 @@ async function openTable(page: Page) {
   return { header, rows };
 }
 
+/** Check that the table view marks each noted year with its note's number, shows each
+ *  note's text once and readable without scrolling sideways, and marks no other year. */
+async function assertTableNotes(page: Page, notes: Note[], lang: Lang) {
+  const { rows } = await openTable(page);
+  // A year row starts with the year, followed by the numbers of its notes.
+  const yearRows = rows.filter((r) => /^\d{4}\b/.test(r.cells[0])).map((r) => {
+    const [year, ...marks] = r.cells[0].split(/\s+/);
+    return { year: Number(year), marks };
+  });
+  const marks = (year: number) => yearRows.find((r) => r.year === year)?.marks ?? [];
+  const noted = new Set<number>();
+  byYear(notes).forEach((n, i) => {
+    for (const year of noteYears(n)) {
+      noted.add(year);
+      assert.deepEqual(marks(year), [String(i + 1)], `${year} is marked with note ${i + 1}`);
+    }
+    const text = rows.filter((r) => r.cells.join(" ").includes(n.text[lang]));
+    assert.equal(text.length, 1, `"${n.text[lang]}" is shown once`);
+    assert.ok(text[0].visible, `"${n.text[lang]}" is readable without scrolling sideways`);
+  });
+  for (const r of yearRows) if (!noted.has(r.year)) assert.deepEqual(r.marks, [], `${r.year} is not marked`);
+}
+
 /** Download the chart as SVG and return the file's text. */
 async function exportedSvg(page: Page) {
   const [download] = await Promise.all([page.waitForEvent("download"), chart(page).getByRole("button", { name: "SVG" }).click()]);
@@ -435,26 +482,7 @@ describe("notes beyond the chart", () => {
       const url = () => `${site.url}${lang}/chart/fixture-notes/`;
 
       test(`the table view marks noted years and shows the note text (${lang}, ${name})`, () =>
-        withPage(browser, url(), width, async (page) => {
-          const { rows } = await openTable(page);
-          // A year row starts with the year, followed by the numbers of its notes.
-          const yearRows = rows.filter((r) => /^\d{4}\b/.test(r.cells[0])).map((r) => {
-            const [year, ...marks] = r.cells[0].split(/\s+/);
-            return { year: Number(year), marks };
-          });
-          const marks = (year: number) => yearRows.find((r) => r.year === year)?.marks ?? [];
-          const noted = new Set<number>();
-          notes.forEach((n, i) => {
-            for (const year of noteYears(n)) {
-              noted.add(year);
-              assert.deepEqual(marks(year), [String(i + 1)], `${year} is marked with note ${i + 1}`);
-            }
-            const text = rows.filter((r) => r.cells.join(" ").includes(n.text[lang]));
-            assert.equal(text.length, 1, `"${n.text[lang]}" is shown once`);
-            assert.ok(text[0].visible, `"${n.text[lang]}" is readable without scrolling sideways`);
-          });
-          for (const r of yearRows) if (!noted.has(r.year)) assert.deepEqual(r.marks, [], `${r.year} is not marked`);
-        }));
+        withPage(browser, url(), width, (page) => assertTableNotes(page, notes, lang)));
 
       test(`hovering a noted year shows the note in the tooltip (${lang}, ${name})`, () =>
         withPage(browser, url(), width, async (page) => {
@@ -474,6 +502,39 @@ describe("notes beyond the chart", () => {
         }));
 
       test(`the exported SVG lists the notes (${lang}, ${name})`, () =>
+        withPage(browser, url(), width, async (page) => {
+          const svg = await exportedSvg(page);
+          assert.ok(svg.includes(`>${NOTES_HEADING[lang]}<`), "has a Notes heading");
+          for (const n of notes) assert.ok(svg.includes(n.text[lang]), `contains "${n.text[lang]}"`);
+        }));
+    }
+  }
+});
+
+/** Check a latest-year bar chart's page against its notes: they are in the notes list
+ *  and the table view, and nothing is drawn for them on the bars, which have no year axis. */
+async function assertBarNotesShown(page: Page, notes: Note[], lang: Lang) {
+  await assertNotesListed(page, notes, lang);
+  const { marks } = await chartNotes(page);
+  for (const n of notes) assert.ok(!marks.some((m) => m.title.includes(n.text[lang])), `nothing on the bars is marked "${n.text[lang]}"`);
+  await assertTableNotes(page, notes, lang);
+}
+
+describe("notes on a latest-year bar chart", () => {
+  let site: Site;
+  // One note at the year the bars show, one over two earlier years.
+  const notes = readNotes("notes-on-bar-latest");
+  before(async () => { site = await servedSite(fixture("notes-on-bar-latest")); });
+  after(async () => { await site?.close(); });
+
+  for (const [name, width] of Object.entries(WIDTHS)) {
+    for (const lang of LANGS) {
+      const url = () => `${site.url}${lang}/chart/fixture-bar-latest-notes/`;
+
+      test(`are listed below the chart and in the table view, not drawn on the bars (${lang}, ${name})`, () =>
+        withPage(browser, url(), width, (page) => assertBarNotesShown(page, notes, lang)));
+
+      test(`are in the exported SVG (${lang}, ${name})`, () =>
         withPage(browser, url(), width, async (page) => {
           const svg = await exportedSvg(page);
           assert.ok(svg.includes(`>${NOTES_HEADING[lang]}<`), "has a Notes heading");

@@ -140,8 +140,8 @@
         "en": "Fossil fuels still dominate Germany's energy use"
       },
       "subtitle": {
-        "de": "Anteil am Primärenergieverbrauch nach Quelle, in Prozent, seit 1965. Strom ist nur ein Teil davon – Wärme und Verkehr gehören dazu.",
-        "en": "Share of primary energy consumption by source, in percent, since 1965. Electricity is only one part – heating and transport are included too."
+        "de": "Anteil am Primärenergieverbrauch nach Quelle, in Prozent, seit 1965, nach der Substitutionsmethode: Strom aus Erneuerbaren und Kernkraft zählt wie die fossilen Brennstoffe, die er ersetzt. Strom ist nur ein Teil davon – Wärme und Verkehr gehören dazu.",
+        "en": "Share of primary energy consumption by source, in percent, since 1965, using the substitution method: electricity from renewables and nuclear counts as the fossil fuel it replaces. Electricity is only one part – heating and transport are included too."
       },
       "unit": "%",
       "chart": "area",

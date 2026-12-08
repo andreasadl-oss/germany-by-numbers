@@ -8,7 +8,7 @@ import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import type { BarLength, Baseline, Bilingual, BuiltIndicator, ChartKind, BuiltTopicFile, ChartSpec, Lang, Labels, Note, NoteKind, Status } from "./types.ts";
+import type { BarLength, Baseline, Bilingual, BuiltIndicator, BuiltTopicFile, ChartSpec, Lang, Labels, Note, NoteKind, Status } from "./types.ts";
 
 /** site/config.json: the site's name, tagline, licence and repository. */
 type SiteConfig = { name: Bilingual; tagline: Bilingual; repo: string; license: string; licenseUrl: Bilingual };
@@ -46,9 +46,10 @@ for (const t of topics) {
 
 // ---------------------------------------------------------------- notes
 // A note marks a year (or year range) on an indicator: { year, to_year?, kind, text: { de, en } }.
-// Every note is checked here so a broken one never reaches the site.
+// Every note is checked here so a broken one never reaches the site. A time chart draws
+// its notes on the year axis; a latest-year bar chart has none, so its notes show only
+// in the notes list and against their years in the table view.
 const NOTE_KINDS: NoteKind[] = ["break", "event", "data"];
-const TIME_CHARTS: ChartKind[] = ["line", "area", "bar-time"]; // charts with a year axis to mark
 
 function dataYears(ind: BuiltIndicator): [number, number] | null {
   const file = path.join(DATA, `${ind.id}.csv`);
@@ -60,9 +61,6 @@ function dataYears(ind: BuiltIndicator): [number, number] | null {
 function noteErrors(ind: BuiltIndicator): string[] {
   const errors: string[] = [];
   const span = ind.notes?.length ? dataYears(ind) : null;
-  if (ind.notes?.length && !TIME_CHARTS.includes(ind.chart)) {
-    errors.push(`Indicator "${ind.id}": a ${ind.chart} chart has no year axis, so it can't show notes`);
-  }
   (ind.notes ?? []).forEach((note, i) => {
     const where = `Indicator "${ind.id}", note ${i + 1}${note.year != null ? ` (${note.year})` : ""}`;
     const fail = (msg: string) => errors.push(`${where}: ${msg}`);

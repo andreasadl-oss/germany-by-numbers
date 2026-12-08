@@ -180,3 +180,18 @@ describe("unemployment: the national and the Länder chart", () => {
     for (const { year, value } of unrevised.filter((r) => r.year >= 2021)) assert.equal(value, national.get(year), `${year}`);
   });
 });
+
+// OWID's *_share_energy series use the substitution method, which counts electricity
+// from renewables and nuclear as the fossil fuel it replaces. German energy balances
+// give a lower renewables share, so the chart has to say which method it uses (#24).
+describe("primary energy by source names its accounting method", () => {
+  const METHOD = { de: /Substitutionsmethode/, en: /substitution method/ };
+  for (const lang of LANGS) {
+    for (const [where, pagePath] of [["chart page", `chart/primary-energy-mix/`], ["Energy & climate topic page", `energy/`]]) {
+      test(`the subtitle on the ${where} names the substitution method (${lang})`, () =>
+        withPage(browser, `${site.url}${lang}/${pagePath}`, WIDTHS.phone, async (page) => {
+          assert.match(await page.locator("figure#primary-energy-mix .subtitle").innerText(), METHOD[lang]);
+        }));
+    }
+  }
+});
