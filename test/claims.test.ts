@@ -198,7 +198,7 @@ describe("primary energy by source names its accounting method", () => {
 
 // Read from the definitions and data, without a browser (#89).
 describe("recorded crime counts the same offences in every year", () => {
-  const crime = () => definitions().find((ind) => ind.id === "recorded-crime")!;
+  const crime = () => found(definitions().find((ind) => ind.id === "recorded-crime"), "recorded-crime");
 
   // Eurostat's metadata (crim_sims) defines Germany's ICCS0502 as PKS key 3***00,
   // theft without aggravating circumstances: 1.31 million cases in 2009. Its 2008
@@ -215,8 +215,9 @@ describe("recorded crime counts the same offences in every year", () => {
   });
 });
 
+// Read from the definitions and data, without a browser (#89).
 describe("greenhouse gases by sector: the fall since 1990", () => {
-  const ghg = () => definitions().find((ind) => ind.id === "ghg-by-sector")!;
+  const ghg = () => found(definitions().find((ind) => ind.id === "ghg-by-sector"), "ghg-by-sector");
 
   test("the data starts in 1990, the base year of the CO₂ charts and of Germany's climate targets", () => {
     assert.equal(Math.min(...dataRows("ghg-by-sector").map((r) => r.year)), 1990);
