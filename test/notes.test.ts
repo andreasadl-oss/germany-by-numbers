@@ -381,12 +381,34 @@ describe("notes on the real site", () => {
     assert.deepEqual(note("government-spending-by-function"), note("government-revenue-expenditure"));
   });
 
-  test("tax revenue by tax marks 2004 and 2006, where GENESIS differs from Destatis's tax revenue report (#18)", () => {
+  test("tax revenue by tax marks 2004 as a data note, where GENESIS differs from Destatis's tax revenue report (#18)", () => {
     const byTax = definitions.find((ind) => ind.id === "tax-revenue-by-tax");
-    for (const year of [2004, 2006]) {
-      assert.ok(byTax?.notes.some((n) => n.year === year && n.kind === "data" && /Destatis/.test(n.text.de) && /Destatis/.test(n.text.en)),
-        `a data note at ${year} naming Destatis's report`);
-    }
+    assert.ok(byTax?.notes.some((n) => n.year === 2004 && n.kind === "data" && /Destatis/.test(n.text.de) && /Destatis/.test(n.text.en)),
+      "a data note at 2004 naming Destatis's report");
+  });
+
+  // Only in 2006 does table 71211-0001 count wage tax before child benefit is paid
+  // out of it, so the stack jumps there and falls back in 2007 (#89).
+  test("tax revenue by tax marks 2006 as a break that names child benefit and Destatis's €488 bn total (#89)", () => {
+    const note = found(definitions.find((ind) => ind.id === "tax-revenue-by-tax")?.notes.find((n) => n.year === 2006), "a 2006 note");
+    assert.equal(note.kind, "break");
+    assert.match(note.text.de, /Kindergeld/);
+    assert.match(note.text.en, /child benefit/);
+    assert.match(note.text.de, /488 Mrd\. €/);
+    assert.match(note.text.en, /€488 bn/);
+  });
+
+  // The 2006 note says wage tax there is about €35 bn too high. If a refresh
+  // changes that (2006 against the mean of its neighbours), the note is wrong.
+  test("tax revenue by tax's 2006 wage tax still stands about €35 bn above its neighbours", () => {
+    const wage = (year: number) => found(dataRows("tax-revenue-by-tax").find((r) => r.year === year && r.series === "wage"), `wage tax ${year}`).value;
+    const excess = wage(2006) - (wage(2005) + wage(2007)) / 2;
+    assert.ok(excess >= 30 && excess < 40, `2006 wage tax is ${excess.toFixed(1)} bn above its neighbours; if the source has fixed it, update or remove the 2006 note`);
+  });
+
+  test("population change carries net migration's break notes, since it stacks the same figures (#89)", () => {
+    const breaks = (id: string) => found(definitions.find((ind) => ind.id === id), id).notes.filter((n) => n.kind === "break");
+    assert.deepEqual(breaks("population-change"), breaks("net-migration"));
   });
 
   for (const ind of definitions) {

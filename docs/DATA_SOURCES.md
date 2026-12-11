@@ -11,6 +11,8 @@ planned, no fetcher yet.
 > cannot reach Eurostat). Failures and their API error messages are recorded
 > in `data/_status.json`. Eurostat's national series start in 1991 because its
 > "DE" means West Germany before then (see `docs/adr/0001-unified-germany-only.md`).
+> The exception is greenhouse gases (`env_air_gge`), which starts in 1990: it
+> republishes Germany's UNFCCC inventory, whose 1990 base year covers unified Germany.
 
 ## Principles
 

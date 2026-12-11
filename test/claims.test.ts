@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { dataRows, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.ts";
+import { dataRows, definitions, found, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { PageKind, PlotSvg, Site } from "./harness.ts";
 import type { Lang } from "../site/types.ts";
@@ -194,4 +194,47 @@ describe("primary energy by source names its accounting method", () => {
         }));
     }
   }
+});
+
+// Read from the definitions and data, without a browser (#89).
+describe("recorded crime counts the same offences in every year", () => {
+  const crime = () => definitions().find((ind) => ind.id === "recorded-crime")!;
+
+  // Eurostat's metadata (crim_sims) defines Germany's ICCS0502 as PKS key 3***00,
+  // theft without aggravating circumstances: 1.31 million cases in 2009. Its 2008
+  // figure, 2.05 million, doesn't fit that definition, and Eurostat gives no reason.
+  test("the chart starts in 2009, the first year Eurostat's theft figure fits its definition", () => {
+    assert.equal(Math.min(...dataRows("recorded-crime").map((r) => r.year)), 2009);
+    assert.equal(crime().fetch?.from_year, 2009);
+  });
+
+  // ICCS0501 for Germany is all theft under aggravating circumstances from premises
+  // (banks, offices, shops, cellars, dwellings…), not only home burglary.
+  test("burglary is labelled as burglary of any premises in both languages, not home burglary", () => {
+    assert.deepEqual(crime().series.ICCS0501, { de: "Einbruch", en: "Burglary" });
+  });
+});
+
+describe("greenhouse gases by sector: the fall since 1990", () => {
+  const ghg = () => definitions().find((ind) => ind.id === "ghg-by-sector")!;
+
+  test("the data starts in 1990, the base year of the CO₂ charts and of Germany's climate targets", () => {
+    assert.equal(Math.min(...dataRows("ghg-by-sector").map((r) => r.year)), 1990);
+  });
+
+  // The title says "more than N %": the fall from 1990 to the latest year is at least N % and under N + 5 %.
+  test("the title's year and percentage match the data", () => {
+    const rows = dataRows("ghg-by-sector");
+    const total = (year: number) => rows.filter((r) => r.year === year).reduce((sum, r) => sum + r.value, 0);
+    const latest = Math.max(...rows.map((r) => r.year));
+    const fall = (1 - total(latest) / total(1990)) * 100;
+    const { de, en } = ghg().title;
+    const enMatch = found(en.match(/by more than (\d+)% since (\d{4})/), "the English title's claim");
+    const deMatch = found(de.match(/seit (\d{4}) um mehr als (\d+) %/), "the German title's claim");
+    assert.equal(enMatch[2], "1990");
+    assert.equal(deMatch[1], "1990");
+    assert.equal(enMatch[1], deMatch[2], "both titles give the same percentage");
+    const claimed = Number(enMatch[1]);
+    assert.ok(fall >= claimed && fall < claimed + 5, `emissions fell ${fall.toFixed(1)} % from 1990 to ${latest}; the title says more than ${claimed} %`);
+  });
 });

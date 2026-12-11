@@ -547,10 +547,10 @@
         },
         {
           "year": 2006,
-          "kind": "data",
+          "kind": "break",
           "text": {
-            "de": "Lohnsteuer hier rund 35 Mrd. €, andere Steuern rund 2,6 Mrd. € über dem Destatis-Steuerhaushalt (dort nach Kindergeld).",
-            "en": "Wage tax here about €35 bn, other taxes about €2.6 bn above Destatis's tax revenue report (net of child benefit there)."
+            "de": "Nur 2006 zählt die Tabelle die Lohnsteuer vor Abzug des Kindergelds, in allen anderen Jahren danach. Die Lohnsteuer liegt daher rund 35 Mrd. € zu hoch; kein echter Anstieg. Andere Steuern liegen rund 2,6 Mrd. € über dem Destatis-Steuerhaushalt, der für 2006 insgesamt rund 488 Mrd. € ausweist.",
+            "en": "Only for 2006 does the table count wage tax before child benefit is paid out of it; every other year is after. Wage tax is therefore about €35 bn too high: not a real rise. Other taxes are about €2.6 bn above Destatis's tax revenue report, which gives about €488 bn in total for 2006."
           }
         }
       ]
