@@ -10,21 +10,29 @@ Standard library only, so it runs the same locally and in CI.
 Usage:
     python pipeline/check.py                       # data/ against indicators/
     python pipeline/check.py --data DIR --indicators DIR --references FILE --previous DIR
+    python pipeline/check.py --previous DIR --keep-last-good [--fail INDICATOR]
 
 --references names the official reference figures the data must match
 (default pipeline/reference_figures.json). --previous names a folder with the
 previously committed CSVs, for the row-count check; without it that check is
 skipped.
+
+--keep-last-good rejects the new data of every indicator with an error: it puts
+back the indicator's CSV and refresh status entry from --previous (or removes
+them if there were none), and lists the indicator under "rejected" in the
+report. The refresh workflow runs it between the fetch and the commit.
+--fail fails one indicator on purpose, to try out that reject path.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
-from indicator_data import COLUMNS, LAENDER, load_indicators, read_csv
+from indicator_data import COLUMNS, LAENDER, load_indicators, read_csv, read_status, write_status
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = "_check.json"
@@ -33,10 +41,16 @@ GEOS = {"DE", *LAENDER}
 MAX_ROW_DROP = 0.2
 # The check name of every finding about a reference figure.
 REFERENCE = "reference-figure"
+# The check name of the error --fail adds.
+ON_PURPOSE = "on-purpose"
 
 
-def check_folder(data: Path, indicators: Path, references: Path, previous: Path | None) -> list[dict]:
-    """Every finding for the indicators defined in indicators/, in the CSVs in data/."""
+def check_folder(data: Path, indicators: Path, references: Path, previous: Path | None,
+                 fail: str | None = None) -> list[dict]:
+    """Every finding for the indicators defined in indicators/, in the CSVs in data/.
+
+    fail names an indicator to fail on purpose, to try out what happens to rejected data.
+    """
     findings: list[dict] = []
     figures = json.loads(references.read_text(encoding="utf-8"))
     defined = load_indicators(indicators)
@@ -50,6 +64,8 @@ def check_folder(data: Path, indicators: Path, references: Path, previous: Path 
         found = check_indicator(ind, data, previous)
         if not found:
             found = check_references(ind, data, [f for f in figures if f["indicator"] == ind["id"]])
+        if ind["id"] == fail:
+            found.append((ON_PURPOSE, "failed on purpose (--fail), to try out the reject path"))
         for name, message in found:
             findings.append({"severity": "error", "indicator": ind["id"],
                              "check": name, "message": message})
@@ -111,6 +127,32 @@ def check_references(ind: dict, data: Path, figures: list[dict]) -> list[tuple[s
     return out
 
 
+def keep_last_good(data: Path, previous: Path, ids: list[str]) -> None:
+    """Put back the previous CSV and refresh status entry of each indicator in ids.
+
+    An indicator without a previous CSV loses its new one, and its status entry.
+    A fetch error recorded in this run's status stays, so a fetch failure isn't lost.
+    """
+    for ind_id in ids:
+        old = previous / f"{ind_id}.csv"
+        if old.exists():
+            shutil.copyfile(old, data / old.name)
+        else:
+            (data / old.name).unlink(missing_ok=True)
+    if not ids:
+        return
+    status, old_status = read_status(data), read_status(previous)
+    for ind_id in ids:
+        fetch_error = status.get(ind_id, {}).get("last_error")
+        status.pop(ind_id, None)
+        if ind_id in old_status:
+            # An earlier run's fetch error isn't this run's.
+            status[ind_id] = {k: v for k, v in old_status[ind_id].items() if k != "last_error"}
+        if fetch_error:
+            status.setdefault(ind_id, {})["last_error"] = fetch_error
+    write_status(data, status)
+
+
 def print_report(report: dict) -> None:
     findings = report["findings"]
     if not findings:
@@ -124,6 +166,8 @@ def print_report(report: dict) -> None:
         for f in found:
             print(f"  {f['severity']:7s} {f['check']:18s} {f['message']}")
     print(f"\nData check: {report['errors']} error(s), {report['warnings']} warning(s).")
+    if report.get("rejected"):
+        print(f"Rejected, kept the last good data: {', '.join(report['rejected'])}")
 
 
 def main(argv: list[str]) -> int:
@@ -134,16 +178,30 @@ def main(argv: list[str]) -> int:
                         help="the official figures the data must match")
     parser.add_argument("--previous", type=Path, default=None,
                         help="folder with the previously committed CSVs (for the row-count check)")
+    parser.add_argument("--fail", metavar="INDICATOR", default=None,
+                        help="fail this indicator on purpose, to try out the reject path")
+    parser.add_argument("--keep-last-good", action="store_true",
+                        help="put back the --previous file of every indicator with an error")
     args = parser.parse_args(argv)
     if not args.data.is_dir():
         parser.error(f"no data folder {args.data}")
 
-    findings = check_folder(args.data, args.indicators, args.references, args.previous)
+    defined = {ind["id"] for ind in load_indicators(args.indicators)}
+    if args.fail and args.fail not in defined:
+        parser.error(f"--fail names no defined indicator: {args.fail}")
+    if args.keep_last_good and not args.previous:
+        parser.error("--keep-last-good needs --previous")
+
+    findings = check_folder(args.data, args.indicators, args.references, args.previous, args.fail)
     report = {
         "errors": sum(f["severity"] == "error" for f in findings),
         "warnings": sum(f["severity"] == "warning" for f in findings),
         "findings": findings,
     }
+    if args.keep_last_good:
+        report["rejected"] = sorted({f["indicator"] for f in findings
+                                     if f["severity"] == "error" and f["indicator"] in defined})
+        keep_last_good(args.data, args.previous, report["rejected"])
     print_report(report)
     (args.data / REPORT).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return 1 if report["errors"] else 0

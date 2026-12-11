@@ -29,7 +29,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from indicator_data import LAENDER, load_indicators, write_csv
+from indicator_data import LAENDER, load_indicators, read_status, write_csv, write_status
 
 ROOT = Path(__file__).resolve().parent.parent
 INDICATORS = ROOT / "indicators"
@@ -431,16 +431,14 @@ def main(argv: list[str]) -> int:
             print(f"FAIL  {ind['id']:40s} {exc}", file=sys.stderr)
 
     # Keep a record of when each indicator was last refreshed successfully.
-    status_path = DATA / "_status.json"
-    previous = json.loads(status_path.read_text()) if status_path.exists() else {}
+    previous = read_status(DATA)
     today = time.strftime("%Y-%m-%d")
     for k, v in status.items():
         if v["ok"]:
             previous[k] = {"updated": today, "rows": v["rows"], "years": v["years"]}
         else:
             previous.setdefault(k, {})["last_error"] = v["error"]
-    DATA.mkdir(exist_ok=True)
-    status_path.write_text(json.dumps(previous, indent=2, sort_keys=True) + "\n")
+    write_status(DATA, previous)
 
     if failures:
         print(f"\n{len(failures)} indicator(s) failed: {', '.join(failures)}", file=sys.stderr)

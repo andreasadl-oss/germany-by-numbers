@@ -59,9 +59,9 @@ class DataCheck(unittest.TestCase):
                 "value": value, "tolerance": tolerance,
                 "citation": "https://www.destatis.de/example", "cited": "a press release"}
 
-    def run_check(self, previous: bool = False) -> tuple[int, list[dict]]:
+    def run_check(self, previous: bool = False, extra: tuple = ()) -> tuple[int, list[dict]]:
         args = [sys.executable, str(CHECK), "--data", str(self.data), "--indicators", str(self.indicators),
-                "--references", str(self.references)]
+                "--references", str(self.references), *extra]
         if previous:
             args += ["--previous", str(self.previous)]
         done = subprocess.run(args, capture_output=True, text=True)
@@ -150,6 +150,70 @@ class DataCheck(unittest.TestCase):
         status, findings = self.run_check()
         self.assertOneError(findings, "electricity-generation", "reference-figure")
         self.assertNotEqual(status, 0)
+
+    def test_failing_an_indicator_on_purpose_is_an_error(self):
+        status, findings = self.run_check(extra=("--fail", "electricity"))
+        self.assertOneError(findings, "electricity", "on-purpose")
+        self.assertNotEqual(status, 0)
+
+    def test_keeping_last_good_puts_back_the_previous_file_of_an_indicator_with_an_error(self):
+        self.define("population", {"total": "Total"})
+        self.write(self.data, "population", [HEADER, (2024, "DE", "total", 84.7)])
+        self.write(self.previous, "population", [HEADER, (2023, "DE", "total", 84.4)])
+        self.write(self.previous, "electricity", [HEADER] + ROWS[:6] + [(2023, "DE1", "solar", 15.0)] + ROWS[7:])
+        good = (self.previous / "electricity.csv").read_text(encoding="utf-8")
+        fresh = (self.data / "population.csv").read_text(encoding="utf-8")
+        self.write(self.data, "electricity", [HEADER] + ROWS + [(2024, "DE11", "wind", 1.0)])
+
+        status, findings = self.run_check(True, extra=("--keep-last-good",))
+
+        self.assertOneError(findings, "electricity", "geo")
+        self.assertNotEqual(status, 0)
+        self.assertEqual((self.data / "electricity.csv").read_text(encoding="utf-8"), good)
+        self.assertEqual((self.data / "population.csv").read_text(encoding="utf-8"), fresh)
+        report = json.loads((self.data / "_check.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["rejected"], ["electricity"])
+
+    def test_keeping_last_good_puts_back_the_previous_status_of_an_indicator_with_an_error(self):
+        self.define("population", {"total": "Total"})
+        self.write(self.data, "population", [HEADER, (2024, "DE", "total", 84.7)])
+        self.write(self.previous, "population", [HEADER, (2023, "DE", "total", 84.4)])
+        self.write(self.previous, "electricity", [HEADER] + ROWS)
+        old = {"electricity": {"updated": "2026-01-05", "rows": 8, "years": [2023, 2024]},
+               "population": {"updated": "2026-01-05", "rows": 1, "years": [2023, 2023]}}
+        new = {"electricity": {"updated": "2026-02-02", "rows": 9, "years": [2023, 2024]},
+               "population": {"updated": "2026-02-02", "rows": 1, "years": [2024, 2024]}}
+        (self.previous / "_status.json").write_text(json.dumps(old), encoding="utf-8")
+        (self.data / "_status.json").write_text(json.dumps(new), encoding="utf-8")
+        self.write(self.data, "electricity", [HEADER] + ROWS + [(2024, "DE11", "wind", 1.0)])
+
+        self.run_check(True, extra=("--keep-last-good",))
+
+        status = json.loads((self.data / "_status.json").read_text(encoding="utf-8"))
+        self.assertEqual(status, {"electricity": old["electricity"], "population": new["population"]})
+
+    def test_keeping_last_good_removes_the_file_of_an_indicator_with_an_error_and_no_previous_file(self):
+        self.previous.mkdir()
+        self.write(self.data, "electricity", [HEADER] + ROWS + [(2024, "DE11", "wind", 1.0)])
+        (self.data / "_status.json").write_text(json.dumps(
+            {"electricity": {"updated": "2026-02-02", "rows": 9, "years": [2023, 2024]}}), encoding="utf-8")
+
+        status, findings = self.run_check(True, extra=("--keep-last-good",))
+
+        self.assertOneError(findings, "electricity", "geo")
+        self.assertFalse((self.data / "electricity.csv").exists())
+        self.assertEqual(json.loads((self.data / "_status.json").read_text(encoding="utf-8")), {})
+
+    def test_keeping_last_good_keeps_the_fetch_error_of_an_indicator_with_an_error(self):
+        self.write(self.previous, "electricity", [HEADER] + ROWS)
+        old = {"electricity": {"updated": "2026-01-05", "rows": 8, "years": [2023, 2024]}}
+        new = {"electricity": {**old["electricity"], "last_error": "GET https://example.org failed"}}
+        (self.previous / "_status.json").write_text(json.dumps(old), encoding="utf-8")
+        (self.data / "_status.json").write_text(json.dumps(new), encoding="utf-8")
+
+        self.run_check(True, extra=("--keep-last-good", "--fail", "electricity"))
+
+        self.assertEqual(json.loads((self.data / "_status.json").read_text(encoding="utf-8")), new)
 
 
 if __name__ == "__main__":

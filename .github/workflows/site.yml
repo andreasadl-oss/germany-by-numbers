@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "17 4 * * 1" # every Monday 04:17 UTC
   workflow_dispatch:
+    inputs:
+      fail_indicator:
+        description: "Fail the data check on purpose for this indicator id, to try out the reject path"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -32,15 +37,45 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Fetch data from official sources
+      - name: Keep the committed data for the data check
         if: github.event_name != 'push'
-        # A failing source keeps its last good CSV; the run continues.
+        run: cp -r data "$RUNNER_TEMP/previous"
+
+      - name: Fetch data from official sources
+        id: fetch
+        if: github.event_name != 'push'
+        # A failing source keeps its last good CSV; the run continues. Each failure is
+        # recorded as last_error in data/_status.json, and this step shows as failed.
+        continue-on-error: true
         env:
           # Optional; see docs/DESTATIS_SETUP.md. Empty if the secrets are not set.
           DESTATIS_TOKEN: ${{ secrets.DESTATIS_TOKEN }}
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASSWORD: ${{ secrets.DESTATIS_PASSWORD }}
-        run: python pipeline/fetch.py || echo "::warning::Some indicators failed to refresh - see log above"
+        run: python pipeline/fetch.py
+
+      - name: Check data, keep the last good file of each indicator with an error
+        id: check
+        if: github.event_name != 'push'
+        # The findings, and the rejected indicators, are in data/_check.json (not committed).
+        # The step shows as failed when there is an error; the other indicators are still published.
+        continue-on-error: true
+        env:
+          FAIL_INDICATOR: ${{ inputs.fail_indicator }}
+        run: |
+          set +e  # write the summary even when the check finds an error
+          python pipeline/check.py --previous "$RUNNER_TEMP/previous" --keep-last-good \
+            ${FAIL_INDICATOR:+--fail "$FAIL_INDICATOR"} | tee "$RUNNER_TEMP/check.txt"
+          status=${PIPESTATUS[0]}
+          { echo '### Data check'; echo '```'; cat "$RUNNER_TEMP/check.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Stop if the data check didn't finish
+        if: github.event_name != 'push'
+        # The check writes data/_check.json last, after putting back rejected files. Without
+        # it (a crash, or a fail_indicator that names no indicator) the data is unchecked:
+        # publish nothing.
+        run: test -f data/_check.json || { echo "::error::The data check didn't finish; nothing is published"; exit 1; }
 
       - name: Commit refreshed data
         if: github.event_name != 'push'
