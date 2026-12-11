@@ -18,6 +18,22 @@ const byYear = (notes: Note[]) => [...notes].sort((a, b) => a.year - b.year);
 // The notes of the "notes" fixture, in year order.
 const FIXTURE_NOTES = byYear(readNotes("notes"));
 
+/** Notes as the page numbers them: notes of one kind with the same text share a
+ *  number and a line in the notes list, numbered in year order of their first note. */
+function numbered(notes: Note[]) {
+  const groups: { number: number; notes: Note[] }[] = [];
+  const same = (a: Note, b: Note) => a.kind === b.kind && a.text.de === b.text.de && a.text.en === b.text.en;
+  for (const n of byYear(notes)) {
+    const group = groups.find((g) => same(g.notes[0], n));
+    if (group) group.notes.push(n);
+    else groups.push({ number: groups.length + 1, notes: [n] });
+  }
+  return { groups, numberOf: (n: Note) => (groups.find((g) => g.notes.includes(n)) as { number: number }).number };
+}
+
+/** A note's years as the page writes them: "2005" or "2001–2003". */
+const when = (n: Note) => (n.to_year ? `${n.year}–${n.to_year}` : String(n.year));
+
 describe("the build checks every note", () => {
   test("a note missing a language stops the build, naming the indicator", async () => {
     await assert.rejects(buildSite(fixture("note-missing-language")), /note-missing-language.*\ben\b/s);
@@ -75,11 +91,11 @@ const xDomain = (page: Page) => scaleDomain(page, "x");
 async function assertNotesListed(page: Page, notes: Note[], lang: Lang) {
   const list = page.locator("figure").getByRole("region", { name: NOTES_HEADING[lang] });
   const items = await list.getByRole("listitem").allInnerTexts();
-  const sorted = byYear(notes);
-  assert.equal(items.length, sorted.length, "one list item per note");
-  sorted.forEach((n, i) => {
+  const { groups } = numbered(notes);
+  assert.equal(items.length, groups.length, "one list item per note, or per notes that share a text");
+  groups.forEach(({ notes: [n, ...more] }, i) => {
     assert.ok(items[i].includes(n.text[lang]), `item ${i + 1} shows "${n.text[lang]}"`);
-    assert.ok(items[i].includes(n.to_year ? `${n.year}–${n.to_year}` : String(n.year)), `item ${i + 1} shows its year`);
+    for (const m of [n, ...more]) assert.ok(items[i].includes(when(m)), `item ${i + 1} shows ${when(m)}`);
     assert.ok(items[i].includes(KIND_LABEL[n.kind][lang]), `item ${i + 1} names its kind "${KIND_LABEL[n.kind][lang]}"`);
   });
 }
@@ -88,6 +104,7 @@ async function assertNotesListed(page: Page, notes: Note[], lang: Lang) {
 async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
   await assertNotesListed(page, notes, lang);
   const sorted = byYear(notes);
+  const { groups, numberOf } = numbered(notes);
   const { marks, texts, svg, plot } = await chartNotes(page);
   // A note's rule is drawn inside the plot, clear of its edges (and so of the y-axis),
   // even at the first or last data year.
@@ -102,9 +119,10 @@ async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
   const padded = (b: Box) => ({ left: b.left - AIR, right: b.right + AIR, top: b.top, bottom: b.bottom });
   labels.forEach((a, i) => labels.slice(i + 1).forEach((b) =>
     assert.ok(!overlaps(padded(a.box), padded(b.box)), `labels "${a.title.split(".")[0]}" and "${b.title.split(".")[0]}" stay apart`)));
-  sorted.forEach((n, i) => {
-    // A mark's tooltip starts with its note's number, so notes that share a text stay apart.
-    const own = marks.filter((m) => m.title.startsWith(`${i + 1}. `) && m.title.includes(n.text[lang]));
+  sorted.forEach((n) => {
+    // A mark's tooltip starts with its note's number, so notes that share only a text
+    // (of another kind) stay apart.
+    const own = marks.filter((m) => m.title.startsWith(`${numberOf(n)}. `) && m.title.includes(n.text[lang]));
     const rule = own.find((m) => m.tag === "line");
     const band = own.find((m) => m.tag === "rect");
     if (n.kind === "break" && n.to_year) {
@@ -117,12 +135,16 @@ async function assertNotesShown(page: Page, notes: Note[], lang: Lang) {
     else if (n.kind === "data") assert.ok(rule?.dotted, `"${n.text[lang]}" is a dotted rule`);
     else if (n.to_year) assert.ok(band, `"${n.text[lang]}" is a shaded band`);
     else assert.ok(rule && !rule.dashed && !rule.dotted, `"${n.text[lang]}" is a solid rule`);
-
-    const label = own.find((m) => m.tag === "text");
-    assert.ok(label, `"${n.text[lang]}" has a label on the chart`);
-    assert.ok(inside(label.box, svg), `label ${i + 1} is inside the chart`);
-    for (const t of texts) assert.ok(!overlaps(label.box, t.box), `label ${i + 1} does not overlap "${t.text}"`);
   });
+  // Each note has its number on the chart, at its year: notes that share one have it once each.
+  for (const { number, notes: shared } of groups) {
+    const own = marks.filter((m) => m.tag === "text" && m.title.startsWith(`${number}. `));
+    assert.equal(own.length, shared.length, `note ${number} ("${shared[0].text[lang]}") has a label at each of its ${shared.length} year(s)`);
+    for (const label of own) {
+      assert.ok(inside(label.box, svg), `label ${number} is inside the chart`);
+      for (const t of texts) assert.ok(!overlaps(label.box, t.box), `label ${number} does not overlap "${t.text}"`);
+    }
+  }
 }
 
 let browser: Browser;
@@ -153,6 +175,37 @@ describe("notes on a chart", () => {
           assert.ok(Math.abs(band.left - x(range.year)) < 1, `the band starts at ${range.year}`);
           assert.ok(Math.abs(band.right - x(toYear)) < 1, `the band ends at ${range.to_year}`);
         }));
+    }
+  }
+});
+
+describe("notes of one kind that share a text", () => {
+  let site: Site;
+  const notes = readNotes("notes-shared-text");
+  const url = (lang: Lang) => `${site.url}${lang}/chart/fixture-notes-shared-text/`;
+  before(async () => { site = await servedSite(fixture("notes-shared-text")); });
+  after(async () => { await site?.close(); });
+
+  for (const [name, width] of Object.entries(WIDTHS)) {
+    for (const lang of LANGS) {
+      test(`share one number on the chart and one line in the notes list (${lang}, ${name})`, async () => {
+        await withPage(browser, url(lang), width, async (page) => {
+          const items = await page.locator("figure").getByRole("region", { name: NOTES_HEADING[lang] }).getByRole("listitem").allInnerTexts();
+          const flagged = { de: "Von der Quelle gekennzeichnet", en: "Flagged by the source" }[lang];
+          // Three breaks share a text; the 2006 break and the 2009 event (same text, other kind) don't.
+          assert.deepEqual(items.map((i) => i.trim()), [
+            `2002, 2004, 2008 ${KIND_LABEL.break[lang]}: ${flagged}`,
+            `2006 ${KIND_LABEL.break[lang]}: ${{ de: "Neue Zählweise", en: "New counting method" }[lang]}`,
+            `2009 ${KIND_LABEL.event[lang]}: ${flagged}`,
+          ]);
+          const labels = (await chartNotes(page)).marks.filter((m) => m.tag === "text").sort((a, b) => a.box.left - b.box.left).map((m) => m.title.split(".")[0]);
+          assert.deepEqual(labels, ["1", "1", "2", "1", "3"], "the chart numbers 2002, 2004, 2006, 2008 and 2009");
+          await assertNotesShown(page, notes, lang);
+        });
+      });
+
+      test(`the table view marks each shared year with the shared number and shows the text once (${lang}, ${name})`, () =>
+        withPage(browser, url(lang), width, (page) => assertTableNotes(page, notes, lang)));
     }
   }
 });
@@ -329,6 +382,20 @@ describe("notes on the real site", () => {
     });
   }
 
+  // Eurostat flags these breaks without saying what changed: one line names them all (#90).
+  const UNEXPLAINED: Record<string, string> = { "early-school-leavers": "2003, 2005, 2008, 2010, 2012, 2024", "tertiary-attainment": "1996, 2005, 2010, 2012" };
+  for (const [id, years] of Object.entries(UNEXPLAINED)) {
+    for (const lang of LANGS) {
+      test(`${id} lists the breaks Eurostat doesn't explain on one line, saying so (${lang})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/${id}/`, WIDTHS.desktop, async (page) => {
+          const items = await chart(page).getByRole("region", { name: NOTES_HEADING[lang] }).getByRole("listitem").allInnerTexts();
+          const line = found(items.find((i) => i.startsWith(`${years} `)), `a line for ${years}`);
+          assert.match(line, lang === "de" ? /ohne .*was sich geändert hat/ : /without saying what changed/);
+          assert.ok(!items.some((i) => /Quelldaten gekennzeichnet|Flagged by Eurostat in the source data/.test(i)), "no note just says Eurostat flags it");
+        }));
+    }
+  }
+
   // Eurostat says Germany's 2020 LFS figures are not direct survey estimates; the
   // rise from 2019 to 2020 on the unemployment chart is partly that.
   test("unemployment has a break note at 2020 (new household survey system)", () => {
@@ -376,6 +443,15 @@ describe("notes on the real site", () => {
     assert.ok(revenueSpending?.notes.some((n) => n.year === 1995 && n.kind === "event" && /Treuhand/.test(n.text.de) && /Treuhand/.test(n.text.en)));
   });
 
+  // The bars show the latest year, so the 1995 note is not shown with them (#90).
+  for (const lang of LANGS) {
+    test(`government spending by function, a chart of the latest year, doesn't show its 1995 note (${lang})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/government-spending-by-function/`, WIDTHS.desktop, async (page) => {
+        await openTable(page);
+        assert.doesNotMatch(await chart(page).innerText(), /Treuhand/);
+      }));
+  }
+
   test("government spending by function carries the same 1995 Treuhand note as revenue and spending (#25)", () => {
     const note = (id: string) => found(definitions.find((ind) => ind.id === id)?.notes.find((n) => n.year === 1995), `${id}'s 1995 note`);
     assert.deepEqual(note("government-spending-by-function"), note("government-revenue-expenditure"));
@@ -418,8 +494,8 @@ describe("notes on the real site", () => {
     for (const [name, width] of Object.entries(WIDTHS)) {
       for (const lang of LANGS) {
         if (ind.chart === "bar-latest") {
-          test(`${ind.id} shows its notes in the notes list and the table, not on the bars (${lang}, ${name})`, () =>
-            withPage(browser, `${site.url}${lang}/chart/${ind.id}/`, width, (page) => assertBarNotesShown(page, ind.notes, lang)));
+          test(`${ind.id} shows the notes on its bars' year in the notes list and the table, not on the bars (${lang}, ${name})`, () =>
+            withPage(browser, `${site.url}${lang}/chart/${ind.id}/`, width, (page) => assertBarNotesShown(page, ind.notes.filter((n) => coversYear(n, barsYear(ind))), lang)));
         } else {
           test(`${ind.id} shows its notes on the chart and in the notes list (${lang}, ${name})`, () =>
             withPage(browser, `${site.url}${lang}/chart/${ind.id}/`, width, (page) => assertNotesShown(page, ind.notes, lang)));
@@ -431,6 +507,12 @@ describe("notes on the real site", () => {
 
 // ---------------------------------------------------------------- notes beyond the chart
 // The same notes reach the reader in the table view, the tooltip and exported images.
+
+/** Whether a note covers a year: its year, or a year of its range. */
+const coversYear = (n: Note, year: number) => year >= n.year && year <= (n.to_year ?? n.year);
+
+/** The year a latest-year bar chart's bars show: the latest year of its Länder, or of Germany. */
+const barsYear = (ind: Indicator) => Math.max(...dataRows(ind.id).filter((r) => (r.geo === "DE") !== (ind.geo === "laender")).map((r) => r.year));
 
 /** The years a note covers: one year, or every year of a range. */
 const noteYears = (n: Note) => Array.from({ length: (n.to_year ?? n.year) - n.year + 1 }, (_, i) => n.year + i);
@@ -466,12 +548,17 @@ async function assertTableNotes(page: Page, notes: Note[], lang: Lang) {
   });
   const marks = (year: number) => yearRows.find((r) => r.year === year)?.marks ?? [];
   const noted = new Set<number>();
-  byYear(notes).forEach((n, i) => {
+  const sorted = byYear(notes);
+  const { numberOf } = numbered(notes);
+  // The numbers of the notes that cover a year, as its row should show them.
+  const numbersAt = (year: number) => sorted.flatMap((n) => (coversYear(n, year) ? [String(numberOf(n))] : []));
+  sorted.forEach((n) => {
     for (const year of noteYears(n)) {
       noted.add(year);
-      assert.deepEqual(marks(year), [String(i + 1)], `${year} is marked with note ${i + 1}`);
+      assert.deepEqual(marks(year), numbersAt(year), `${year} is marked with note ${numberOf(n)}`);
     }
-    const text = rows.filter((r) => r.cells.join(" ").includes(n.text[lang]));
+    // A note row starts with its number: "1 2003, 2005 · Break in series: …".
+    const text = rows.filter((r) => r.cells.join(" ").startsWith(`${numberOf(n)} `) && r.cells.join(" ").includes(n.text[lang]));
     assert.equal(text.length, 1, `"${n.text[lang]}" is shown once`);
     assert.ok(text[0].visible, `"${n.text[lang]}" is readable without scrolling sideways`);
   });
@@ -547,23 +634,39 @@ async function assertBarNotesShown(page: Page, notes: Note[], lang: Lang) {
 
 describe("notes on a latest-year bar chart", () => {
   let site: Site;
-  // One note at the year the bars show, one over two earlier years.
+  // The bars show 2004. One note at 2004 and one over 2003–2004 cover it; one over
+  // 2001–2002 is about years the bars don't show.
   const notes = readNotes("notes-on-bar-latest");
+  const shown = notes.filter((n) => coversYear(n, 2004));
+  const hidden = notes.filter((n) => !coversYear(n, 2004));
   before(async () => { site = await servedSite(fixture("notes-on-bar-latest")); });
   after(async () => { await site?.close(); });
+
+  test("the fixture has notes on the bars' year and a note on earlier years only", () => {
+    assert.equal(shown.length, 2);
+    assert.equal(hidden.length, 1);
+  });
 
   for (const [name, width] of Object.entries(WIDTHS)) {
     for (const lang of LANGS) {
       const url = () => `${site.url}${lang}/chart/fixture-bar-latest-notes/`;
 
-      test(`are listed below the chart and in the table view, not drawn on the bars (${lang}, ${name})`, () =>
-        withPage(browser, url(), width, (page) => assertBarNotesShown(page, notes, lang)));
+      test(`the notes on the bars' year are listed below the chart and in the table view, not drawn on the bars (${lang}, ${name})`, () =>
+        withPage(browser, url(), width, (page) => assertBarNotesShown(page, shown, lang)));
 
-      test(`are in the exported SVG (${lang}, ${name})`, () =>
+      test(`a note on years the bars don't show is left out (${lang}, ${name})`, () =>
+        withPage(browser, url(), width, async (page) => {
+          await openTable(page);
+          const text = await chart(page).innerText();
+          for (const n of hidden) assert.ok(!text.includes(n.text[lang]), `"${n.text[lang]}" is not on the chart card`);
+        }));
+
+      test(`the exported SVG has the notes on the bars' year only (${lang}, ${name})`, () =>
         withPage(browser, url(), width, async (page) => {
           const svg = await exportedSvg(page);
           assert.ok(svg.includes(`>${NOTES_HEADING[lang]}<`), "has a Notes heading");
-          for (const n of notes) assert.ok(svg.includes(n.text[lang]), `contains "${n.text[lang]}"`);
+          for (const n of shown) assert.ok(svg.includes(n.text[lang]), `contains "${n.text[lang]}"`);
+          for (const n of hidden) assert.ok(!svg.includes(n.text[lang]), `leaves out "${n.text[lang]}"`);
         }));
     }
   }

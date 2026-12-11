@@ -8,7 +8,7 @@ import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import type { BarLength, Baseline, Bilingual, BuiltIndicator, BuiltTopicFile, ChartSpec, Lang, Labels, Note, NoteKind, Status } from "./types.ts";
+import type { BarLength, Baseline, Bilingual, BuiltIndicator, BuiltTopicFile, ChartSpec, Lang, Labels, Note, NoteKind, NoteSpec, Status } from "./types.ts";
 
 /** site/config.json: the site's name, tagline, licence and repository. */
 type SiteConfig = { name: Bilingual; tagline: Bilingual; repo: string; license: string; licenseUrl: Bilingual };
@@ -47,8 +47,8 @@ for (const t of topics) {
 // ---------------------------------------------------------------- notes
 // A note marks a year (or year range) on an indicator: { year, to_year?, kind, text: { de, en } }.
 // Every note is checked here so a broken one never reaches the site. A time chart draws
-// its notes on the year axis; a latest-year bar chart has none, so its notes show only
-// in the notes list and against their years in the table view.
+// its notes on the year axis; a latest-year bar chart has none, so the notes on the year
+// its bars show appear only in the notes list and against that year in the table view.
 const NOTE_KINDS: NoteKind[] = ["break", "event", "data"];
 
 function dataYears(ind: BuiltIndicator): [number, number] | null {
@@ -82,15 +82,48 @@ function noteErrors(ind: BuiltIndicator): string[] {
   return errors;
 }
 
-// Notes in year order; the chart's numbered labels and the notes list share this order.
-const sortedNotes = (ind: BuiltIndicator) => [...(ind.notes ?? [])].sort((a, b) => a.year - b.year || (a.to_year ?? a.year) - (b.to_year ?? b.year));
-// A note as the page shows it: { when: "2001–2003", kind: "Break in series", text }.
+// The year a latest-year bar chart's bars show: the latest year of its Länder, or of Germany.
+function barsYear(ind: BuiltIndicator) {
+  const byLand = ind.geo === "laender";
+  const years = fs.readFileSync(path.join(DATA, `${ind.id}.csv`), "utf8").trim().split("\n").slice(1)
+    .map((line) => line.split(",")).filter(([, geo]) => (geo === "DE") !== byLand).map(([year]) => Number(year));
+  return Math.max(...years);
+}
+
+// The notes a page shows, in year order; the chart's numbered labels and the notes list
+// share this order. A latest-year bar chart shows one year, so it shows only the notes
+// that cover that year.
+function sortedNotes(ind: BuiltIndicator) {
+  let notes = ind.notes ?? [];
+  if (ind.chart === "bar-latest" && notes.length) {
+    const year = barsYear(ind);
+    notes = notes.filter((n) => year >= n.year && year <= (n.to_year ?? n.year));
+  }
+  return [...notes].sort((a, b) => a.year - b.year || (a.to_year ?? a.year) - (b.to_year ?? b.year));
+}
+// The page's notes as it shows them, in year order: { year, to_year, style, number,
+// when, kind, text }. Notes of one kind with the same text (several years Eurostat flags
+// without saying why) share a number, and `when` lists all their years: "2003, 2005".
 const NOTE_LABELS: Record<Note["kind"], keyof Labels> = { break: "noteBreak", event: "noteEvent", data: "noteData" };
-const noteForPage = (n: Note, lang: Lang) => ({
-  when: n.to_year ? `${n.year}–${n.to_year}` : String(n.year),
-  kind: i18n[lang][NOTE_LABELS[n.kind]],
-  text: n.text[lang],
-});
+const noteYears = (n: Note) => (n.to_year ? `${n.year}–${n.to_year}` : String(n.year));
+function notesForPage(ind: BuiltIndicator, lang: Lang): NoteSpec[] {
+  const notes = sortedNotes(ind);
+  const sameKindAndText = (a: Note, b: Note) => a.kind === b.kind && a.text.de === b.text.de && a.text.en === b.text.en;
+  // The first note of each number, in year order.
+  const firsts = notes.filter((n, i) => notes.findIndex((m) => sameKindAndText(m, n)) === i);
+  return notes.map((n) => {
+    const group = firsts.findIndex((m) => sameKindAndText(m, n));
+    return {
+      year: n.year,
+      to_year: n.to_year,
+      style: n.kind,
+      number: group + 1,
+      when: notes.filter((m) => sameKindAndText(m, n)).map(noteYears).join(", "),
+      kind: i18n[lang][NOTE_LABELS[n.kind]],
+      text: n.text[lang],
+    };
+  });
+}
 
 // Stop the build, listing every problem, if there are any.
 function stopOn(problems: string[], what: string) {
@@ -228,20 +261,20 @@ function chartSpec(ind: BuiltIndicator, lang: Lang): ChartSpec {
     band: ind.band ? { from: ind.band.from, to: ind.band.to, label: ind.band.label[lang] } : null,
     source: { ...ind.source, name: srcName(ind, lang) },
     updated: ind.updated,
-    notes: sortedNotes(ind).map((n) => ({ year: n.year, to_year: n.to_year, style: n.kind, ...noteForPage(n, lang) })),
+    notes: notesForPage(ind, lang),
   };
 }
 
-// The accessible version of the chart's note markers: plain page text, numbered like the labels.
+// The accessible version of the chart's note markers: plain page text, numbered like the
+// labels, one line per number.
 function notesList(ind: BuiltIndicator, lang: Lang) {
-  const notes = sortedNotes(ind);
+  const notes = notesForPage(ind, lang).filter((n, i, all) => all.findIndex((m) => m.number === n.number) === i);
   if (!notes.length) return "";
   const t = i18n[lang];
   const id = `${ind.id}-notes`;
   return `<section class="notes" aria-labelledby="${id}">
     <h4 id="${id}">${t.notes}</h4>
     <ol>${notes
-      .map((n) => noteForPage(n, lang))
       .map((n) => `<li><span class="note-when">${n.when}</span> <span class="note-kind">${n.kind}</span>: ${esc(n.text)}</li>`)
       .join("")}</ol>
   </section>`;

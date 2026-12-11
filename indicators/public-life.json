@@ -265,8 +265,8 @@
     {
       "id": "tertiary-attainment",
       "title": {
-        "de": "Der Anteil junger Erwachsener mit Hochschul- oder Meisterabschluss hat sich seit Anfang der 1990er-Jahre etwa verdoppelt",
-        "en": "The share of young adults with a tertiary qualification has roughly doubled since the early 1990s"
+        "de": "Der Anteil junger Erwachsener mit Hochschul- oder Meisterabschluss ist seit Anfang der 1990er-Jahre deutlich gestiegen",
+        "en": "The share of young adults with a tertiary qualification has risen markedly since the early 1990s"
       },
       "subtitle": {
         "de": "Anteil der 25- bis 34-Jährigen mit tertiärem Abschluss (ISCED 5–8, inkl. Meister/Techniker), in Prozent, Deutschland, seit 1992. Brüche in der Reihe, die Eurostat kennzeichnet, sind markiert; Vergleiche über sie hinweg gelten nur näherungsweise.",
@@ -306,32 +306,32 @@
           "year": 1996,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
           "year": 2005,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
           "year": 2010,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
           "year": 2012,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
@@ -403,40 +403,40 @@
           "year": 2003,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
           "year": 2005,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
           "year": 2008,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
           "year": 2010,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
           "year": 2012,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         },
         {
@@ -467,8 +467,8 @@
           "year": 2024,
           "kind": "break",
           "text": {
-            "de": "Von Eurostat in den Quelldaten gekennzeichnet.",
-            "en": "Flagged by Eurostat in the source data."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the series in these years without saying what changed."
           }
         }
       ]

@@ -27,6 +27,7 @@
   --energy-other: #8c8c8c;
   --energy-gas: #eb6834;
   --energy-coal: #8e4a22;
+  --energy-cement: #a3307a;
   /* Parties: their own conventional colours (CDU/CSU black, SPD red, ...) */
   --party-union: #1f1f1f;
   --party-spd: #e3000f;
@@ -68,6 +69,7 @@
   --energy-other: #757575;
   --energy-gas: #e0703c;
   --energy-coal: #93491f;
+  --energy-cement: #c06bb8;
   --party-union: #e2e1dc;
   --party-spd: #f0444c;
   --party-afd: #2fb3ee;
@@ -106,6 +108,7 @@
   --energy-other: #757575;
   --energy-gas: #e0703c;
   --energy-coal: #93491f;
+  --energy-cement: #c06bb8;
   --party-union: #e2e1dc;
   --party-spd: #f0444c;
   --party-afd: #2fb3ee;
@@ -230,6 +233,6 @@ p { margin: 0 0 0.8em; }
 
 @media (max-width: 560px) {
   .chart-card { padding: 16px 12px 12px; }
-  .header-inner { padding: 8px 0; }
+  .header-inner { padding-top: 8px; padding-bottom: 8px; }
   .nav { gap: 12px; font-size: 14px; }
 }
