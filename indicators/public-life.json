@@ -227,7 +227,7 @@
       "chart": "line",
       "series": {
         "ICCS0501": {
-          "de": "Wohnungseinbruch",
+          "de": "Einbruch",
           "en": "Burglary"
         },
         "ICCS0502": {
@@ -250,6 +250,7 @@
       "fetch": {
         "type": "eurostat",
         "dataset": "crim_off_cat",
+        "from_year": 2009,
         "filters": {
           "unit": "P_HTHAB"
         },

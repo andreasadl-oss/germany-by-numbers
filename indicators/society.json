@@ -107,7 +107,26 @@
           "NATGROW",
           "CNMIGRAT"
         ]
-      }
+      },
+      "notes": [
+        {
+          "year": 2008,
+          "to_year": 2010,
+          "kind": "break",
+          "text": {
+            "de": "Melderegister bei Einführung der Steuer-ID bereinigt; nur eingeschränkt vergleichbar (Destatis).",
+            "en": "Population registers cleaned up when tax ID numbers were introduced; limited comparability (Destatis)."
+          }
+        },
+        {
+          "year": 2022,
+          "kind": "break",
+          "text": {
+            "de": "Zensus 2022: Die Korrektur der Bevölkerungszahl ist hier als Wanderung verbucht und drückt den Balken 2022 um rund 1,25 Mio. nach unten. Laut Destatis lag die Nettozuwanderung 2022 bei rund 1,46 Mio., so hoch wie nie seit 1950.",
+            "en": "Census 2022: the correction of the population count is booked here as migration and pulls the 2022 bar down by about 1.25 million. Destatis counts net immigration of about 1.46 million in 2022, the highest since 1950."
+          }
+        }
+      ]
     },
     {
       "id": "population-laender",

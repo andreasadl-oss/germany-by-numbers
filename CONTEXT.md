@@ -5,7 +5,7 @@ A public website of charts about Germany, built from official open data and free
 ## Language
 
 **Germany**:
-The territory of unified Germany (since 3 October 1990). National series start in 1991 unless a source reconstructs today's borders for earlier years.
+The territory of unified Germany (since 3 October 1990). National series start in 1991 unless a source reconstructs today's borders for earlier years, or, like the greenhouse gas inventory's 1990 base year, already covers unified Germany.
 _Avoid_: Federal Republic (ambiguous before 1990), West Germany
 
 **Land** (plural **Länder**):
