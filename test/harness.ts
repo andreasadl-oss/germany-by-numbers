@@ -22,10 +22,17 @@ export const LANGS: Lang[] = ["de", "en"];
 
 const run = promisify(execFile);
 
-/** An indicator's data file as rows: [{ year, series, value }], value a number. */
-export const dataRows = (id: string): { year: number; series: string; value: number }[] =>
+/** An indicator's data file as rows: [{ year, geo, series, value }], value a number. */
+export const dataRows = (id: string): { year: number; geo: string; series: string; value: number }[] =>
   fs.readFileSync(path.join(ROOT, "data", `${id}.csv`), "utf8").trim().split(/\r?\n/).slice(1)
-    .map((line) => { const [year, , series, value] = line.split(","); return { year: Number(year), series, value: Number(value) }; });
+    .map((line) => { const [year, geo, series, value] = line.split(","); return { year: Number(year), geo, series, value: Number(value) }; });
+
+/** An indicator's values in its latest year, from its data file: { series: value }. */
+export function latestValues(id: string): Record<string, number> {
+  const rows = dataRows(id);
+  const year = Math.max(...rows.map((r) => r.year));
+  return Object.fromEntries(rows.filter((r) => r.year === year).map((r) => [r.series, r.value]));
+}
 
 /** Every indicator definition on the real site, in indicators/*.json. */
 export const definitions = (): Indicator[] =>

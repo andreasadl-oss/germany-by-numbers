@@ -11,6 +11,8 @@ const lineCharts = allDefinitions()
   .filter((ind) => ind.chart === "line" && fs.existsSync(path.join(ROOT, "data", `${ind.id}.csv`)));
 
 const SECOND_VOTES = "bundestag-second-votes";
+// Line charts of Bundestag elections: a value every few years, not every year.
+const ELECTIONS = ["bundestag-turnout", SECOND_VOTES];
 const chart = (page: Page) => page.locator("figure[data-chart]").first();
 
 /** The series lines of the first chart on the page, each with its colour and drawn
@@ -41,7 +43,26 @@ describe("every series on a line chart has a visible mark", () => {
           const dotColors = new Set(dots.map((d) => d.color));
           const lineless = new Set(lines.filter((l) => l.length === 0).map((l) => l.color));
           for (const color of lineless) assert.ok(dotColors.has(color), `the series in ${color} has no line, so it has a dot`);
-          for (const dot of dots) assert.ok(lineless.has(dot.color), `a dot in ${dot.color} belongs to a series without a line`);
+          // A chart of election results has a dot on every election (see below).
+          if (!ELECTIONS.includes(ind.id)) for (const dot of dots) assert.ok(lineless.has(dot.color), `a dot in ${dot.color} belongs to a series without a line`);
+        })));
+  }
+});
+
+describe("a line of results from elections, not years, has a dot on each election", () => {
+  for (const id of ELECTIONS) {
+    pages(({ name, width, lang }) =>
+      test(`${id}: every value has a dot where the line passes (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/${id}/`, width, async (page) => {
+          const rows = dataRows(id).filter((r) => (allDefinitions().find((d) => d.id === id)?.series ?? {})[r.series]);
+          const { missing, size } = await chart(page).locator(".plot svg").first().evaluate((el, points) => {
+            const plot = el as PlotSvg;
+            const dots = Array.from(el.querySelectorAll('[aria-label="dot"] circle'), (c) => ({ x: Number(c.getAttribute("cx")), y: Number(c.getAttribute("cy")), r: Number(c.getAttribute("r")) }));
+            const missing = points.filter((p) => !dots.some((d) => Math.abs(d.x - plot.scale("x").apply(p.year)) < 0.5 && Math.abs(d.y - plot.scale("y").apply(p.value)) < 0.5));
+            return { missing: missing.map((p) => `${p.series} ${p.year}`), size: Math.min(...dots.map((d) => d.r)) };
+          }, rows);
+          assert.deepEqual(missing, [], "no election without a dot");
+          assert.ok(size >= 2.5, `the dots are big enough to see (r ${size})`);
         })));
   }
 });

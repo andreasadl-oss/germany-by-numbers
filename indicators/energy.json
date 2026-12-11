@@ -254,7 +254,7 @@
         "coal_co2": "coal",
         "oil_co2": "other",
         "gas_co2": "gas",
-        "cement_co2": "wind"
+        "cement_co2": "cement"
       },
       "source": {
         "name": {

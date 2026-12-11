@@ -16,7 +16,8 @@
       "source": { "name": "Fixture Office", "url": "https://example.org/notes", "license": "CC BY 4.0" },
       "notes": [
         { "year": 2004, "kind": "data", "text": { "de": "Wert vorläufig", "en": "Provisional value" } },
-        { "year": 2001, "to_year": 2002, "kind": "event", "text": { "de": "Eine Krise", "en": "A crisis" } }
+        { "year": 2001, "to_year": 2002, "kind": "event", "text": { "de": "Eine Krise", "en": "A crisis" } },
+        { "year": 2003, "to_year": 2004, "kind": "break", "text": { "de": "Neue Erhebung", "en": "New survey" } }
       ]
     }
   ]

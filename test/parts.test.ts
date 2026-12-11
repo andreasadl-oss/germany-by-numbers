@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { buildSite, fixture, launch, LANGS, pages, readNumber, ROOT, servedSite, withPage } from "./harness.ts";
+import { buildSite, fixture, latestValues, launch, LANGS, pages, readNumber, servedSite, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { Lang } from "../site/types.ts";
 import type { Site } from "./harness.ts";
@@ -13,13 +12,6 @@ import type { Site } from "./harness.ts";
 /** The value label drawn at the end of each bar, top to bottom. */
 async function barValueLabels(page: Page) {
   return page.locator('figure[data-chart] .plot svg [aria-label="text"] text').allTextContents();
-}
-
-/** An indicator's values in its latest year, from its data file: { series: value }. */
-function latestValues(id: string) {
-  const rows = fs.readFileSync(path.join(ROOT, "data", `${id}.csv`), "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
-  const last = Math.max(...rows.map((r) => Number(r[0])));
-  return Object.fromEntries(rows.filter((r) => Number(r[0]) === last).map((r) => [r[2], Number(r[3])]));
 }
 
 /** Where each bar ends, read off the chart's x-axis: the value under its right
@@ -82,7 +74,9 @@ describe("government spending by function shows parts of total spending", () => 
 });
 
 describe("causes of death shows each cause's share of all deaths", () => {
-  const counts = Object.values(latestValues("causes-of-death")).sort((a, b) => b - a);
+  // The bars top to bottom: the causes by size, then "Other causes", the catch-all, last.
+  const { other, ...causes } = latestValues("causes-of-death");
+  const counts = [...Object.values(causes).sort((a, b) => b - a), other];
   const deaths = counts.reduce((a, b) => a + b, 0);
 
   pages(({ name, width, lang }) =>

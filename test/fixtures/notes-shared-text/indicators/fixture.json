@@ -1,0 +1,26 @@
+{
+  "topic": {
+    "id": "fixture-topic",
+    "order": 1,
+    "title": { "de": "Testthema", "en": "Test topic" },
+    "intro": { "de": "Ein Thema nur für Tests.", "en": "A topic used only by tests." }
+  },
+  "indicators": [
+    {
+      "id": "fixture-notes-shared-text",
+      "title": { "de": "Ein Testindikator mit gleichlautenden Hinweisen", "en": "A test indicator with notes that share a text" },
+      "subtitle": { "de": "Werte von 2000 bis 2010.", "en": "Values from 2000 to 2010." },
+      "unit": "",
+      "chart": "line",
+      "series": { "A": { "de": "Reihe A", "en": "Series A" } },
+      "source": { "name": "Fixture Office", "url": "https://example.org/notes", "license": "CC BY 4.0" },
+      "notes": [
+        { "year": 2008, "kind": "break", "text": { "de": "Von der Quelle gekennzeichnet", "en": "Flagged by the source" } },
+        { "year": 2002, "kind": "break", "text": { "de": "Von der Quelle gekennzeichnet", "en": "Flagged by the source" } },
+        { "year": 2006, "kind": "break", "text": { "de": "Neue Zählweise", "en": "New counting method" } },
+        { "year": 2004, "kind": "break", "text": { "de": "Von der Quelle gekennzeichnet", "en": "Flagged by the source" } },
+        { "year": 2009, "kind": "event", "text": { "de": "Von der Quelle gekennzeichnet", "en": "Flagged by the source" } }
+      ]
+    }
+  ]
+}

@@ -151,15 +151,20 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     };
   }
 
-  function fmt(value: number, unit: string) {
-    const abs = Math.abs(value);
-    const digits = abs >= 1000 ? 0 : abs >= 100 ? 0 : abs >= 10 ? 1 : 2;
-    const s = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: digits }).format(value);
+  // A number in the page's language with its unit. By default its precision follows
+  // its size; `fixed` gives it exactly that many decimals instead, so numbers shown
+  // side by side ("3.0%" next to "3.3%") read alike.
+  function fmt(value: number, unit: string, fixed?: number) {
+    const digits = fixed ?? decimalsFor(value);
+    const s = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: fixed ?? 0, maximumFractionDigits: digits }).format(value);
     if (!unit) return s;
     if (unit === "%") return LANG === "de" ? `${s} %` : `${s}%`;
     if (unit === "€") return LANG === "de" ? `${s} €` : `€${s}`;
     return `${s} ${unit}`;
   }
+
+  // The decimals a number's size calls for: none from 100, one from 10, else two.
+  const decimalsFor = (value: number) => { const abs = Math.abs(value); return abs >= 100 ? 0 : abs >= 10 ? 1 : 2; };
 
   function axisFormat(unit: string) {
     return (d: number) => {
@@ -242,7 +247,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   function noteMarks(notes: NoteSpec[], tk: Tokens, pxPerYear: number, bars: boolean): { under: Markish[], over: Markish[], rows: number } {
     if (!notes.length) return { under: [], over: [], rows: 0 };
     // `row` is set just below.
-    const tagged = notes.map((n, i) => ({ ...n, label: String(i + 1), title: `${i + 1}. ${noteText(n)}`, at: n.to_year ? (n.year + n.to_year) / 2 : n.year, row: 0 }));
+    const tagged = notes.map((n) => ({ ...n, label: String(n.number), title: `${n.number}. ${noteText(n)}`, at: n.to_year ? (n.year + n.to_year) / 2 : n.year, row: 0 }));
     const rowEnds: number[] = []; // right edge (px) of the last number in each row
     for (const n of [...tagged].sort((a, b) => a.at - b.at)) {
       const half = textWidth(n.label, 11, 600) / 2;
@@ -284,7 +289,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   // notes list: [{ number, note }]. Used by the tooltip and the table view.
   function notesAt(spec: ChartSpec, year: number) {
     return (spec.notes || [])
-      .map((note, i) => ({ number: i + 1, note }))
+      .map((note) => ({ number: note.number, note }))
       .filter(({ note }) => year >= note.year && year <= (note.to_year ?? note.year));
   }
 
@@ -301,13 +306,26 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   // series with one value has no step, so nothing to break.
   function withGaps(data: Row[]) {
     return bySeries(data, (sorted) => {
-      const steps = d3.rollups(d3.pairs(sorted, (a, b) => b.year - a.year), (v) => v.length, (step) => step);
-      const usualStep = d3.greatest(steps, (a, b) => a[1] - b[1] || b[0] - a[0])?.[0] ?? Infinity;
+      const step = usualStep(sorted);
       return sorted.flatMap((d, i) => {
         const next = sorted[i + 1];
-        return next && next.year - d.year > usualStep ? [d, { ...d, year: d.year + usualStep, value: NaN }] : [d];
+        return next && next.year - d.year > step ? [d, { ...d, year: d.year + step, value: NaN }] : [d];
       });
     });
+  }
+
+  // How many years a series, sorted by year, usually steps: its most common step, the
+  // shorter on a tie. Infinity for a series with one value.
+  function usualStep(sorted: Row[]) {
+    const steps = d3.rollups(d3.pairs(sorted, (a, b) => b.year - a.year), (v) => v.length, (step) => step);
+    return d3.greatest(steps, (a, b) => a[1] - b[1] || b[0] - a[0])?.[0] ?? Infinity;
+  }
+
+  // Whether a chart's series are sampled every few years (elections) rather than every
+  // year: then a line between two values isn't yearly data, and each value gets a dot.
+  function sampledEveryFewYears(data: Row[]) {
+    return Array.from(d3.group(data, (d) => d.label).values())
+      .some((rows) => { const step = usualStep(rows.slice().sort((a, b) => a.year - b.year)); return step > 1 && step < Infinity; });
   }
 
   // The points a line can't join to another: those whose series has no value in
@@ -351,6 +369,12 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     const years = Array.from(d3.group(data, (d) => d.year).values());
     const sum = (rows: Row[], keep: (v: number) => boolean) => d3.sum(rows, (d) => (keep(d.value) ? d.value : 0));
     return [d3.min(years, (rows) => sum(rows, (v) => v < 0)) as number, d3.max(years, (rows) => sum(rows, (v) => v > 0)) as number];
+  }
+
+  // The decimals every number of one chart is written with: one for a percentage,
+  // else as many as its largest value calls for.
+  function chartDecimals(values: number[], unit: string) {
+    return unit === "%" ? 1 : decimalsFor(d3.max(values, (v) => Math.abs(v)) ?? 0);
   }
 
   // ------------------------------------------------------------ chart forms
@@ -418,6 +442,9 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       // one value, or one year between two gaps), so such a point is a dot in its
       // series' colour.
       spec.chart === "line" ? Plot.dot(isolatedPoints(lineRows), { x: "year", y: "value", fill: "label", r: 3.5 }) : null,
+      // A line of results every few years (elections) has a dot on each, so it doesn't
+      // read as a value for every year it crosses.
+      spec.chart === "line" && sampledEveryFewYears(data) ? Plot.dot(data, { x: "year", y: "value", fill: "label", r: 3, stroke: tk.surface, strokeWidth: 1 }) : null,
       // Only draw (and so only include) zero when the axis starts there; an
       // invisible rule at 0 would still stretch a zoomed axis down to 0.
       zero ? Plot.ruleY([0], { stroke: ymin < 0 || isArea || spec.chart === "bar-time" ? tk.axis : "none" }) : null,
@@ -472,7 +499,10 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       year = d3.max(de, (d) => d.year);
       rows = de.filter((d) => d.year === year).map((d) => ({ ...d, name: d.label }));
     }
-    rows.sort((a, b) => b.value - a.value);
+    // Largest first; the catch-all series ("other", such as "Other causes") goes last
+    // whatever its size, as it isn't one thing to rank.
+    const catchAll = (d: Row) => (d.series === "other" ? 1 : 0);
+    rows.sort((a, b) => catchAll(a) - catchAll(b) || b.value - a.value);
     // Bars that are parts of one whole (the series add up to it) can show each
     // part's share of that whole beside its value.
     const parts = spec.barLength === "share";
@@ -481,7 +511,9 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
       rows = rows.map((d) => ({ ...d, share: (d.value / whole) * 100 }));
     }
     const x = parts ? "share" : "value"; // what a bar's length shows
-    const valueLabel = (d: Row & { share?: number }) => (parts ? `${fmt(d.value, spec.unit)} · ${fmt((d.share as number), "%")}` : fmt(d.value, spec.unit));
+    // One precision for the whole chart (the Germany figure included), and one for the shares.
+    const digits = chartDecimals(rows.map((d) => d.value), spec.unit);
+    const valueLabel = (d: Row & { share?: number }) => (parts ? `${fmt(d.value, spec.unit, digits)} · ${fmt((d.share as number), "%", 1)}` : fmt(d.value, spec.unit, digits));
     const narrow = width < 560;
     // Wide enough for the longest word of any label, up to 55 % of the chart (42 %
     // on a narrow one, where a longer word is hyphenated). Words break at spaces and
@@ -523,7 +555,7 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     ];
     if (avg != null) {
       const germany = avg; // a const, so the text callback below knows it isn't null
-      marks.push(Plot.text([avg], { x: (d) => d, frameAnchor: "top", dy: -12, text: () => `${T.germanyAvg}: ${fmt(germany, spec.unit)}`, fill: tk.ink, fontSize: 11 }));
+      marks.push(Plot.text([avg], { x: (d) => d, frameAnchor: "top", dy: -12, text: () => `${T.germanyAvg}: ${fmt(germany, spec.unit, digits)}`, fill: tk.ink, fontSize: 11 }));
     }
     // Room for the widest value label past the longest bar.
     const marginRight = Math.max(64, (d3.max(rows, (d) => textWidth(valueLabel(d), 11)) as number) + 14);
@@ -722,13 +754,13 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
     }
     const plotY = y;
     y += h + 18;
-    // The notes list, so a chart shared on its own keeps its context.
-    const notes = spec.notes || [];
+    // The notes list, so a chart shared on its own keeps its context: one line per number.
+    const notes = (spec.notes || []).filter((n, i, all) => all.findIndex((m) => m.number === n.number) === i);
     if (notes.length) {
       parts.push(`<text x="${pad}" y="${y}" font-size="12" font-weight="600" fill="${tk.ink}">${escapeXml(T.notes)}</text>`);
       y += 17;
-      notes.forEach((note, i) => {
-        wrapText(`${i + 1}. ${noteText(note)}`, 12, w).forEach((l) => {
+      notes.forEach((note) => {
+        wrapText(`${note.number}. ${noteText(note)}`, 12, w).forEach((l) => {
           parts.push(`<text x="${pad}" y="${y}" font-size="12" fill="${tk.ink2}">${escapeXml(l)}</text>`);
           y += 16;
         });

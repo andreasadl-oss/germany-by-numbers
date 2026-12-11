@@ -96,7 +96,10 @@ export type NoteSpec = {
   year: number;
   to_year: number | undefined;
   style: NoteKind;
-  /** "2005" or "2001–2003". */
+  /** The number the chart and the notes list give it. Notes of one kind with the
+   *  same text share a number. */
+  number: number;
+  /** The years of its number: "2005", "2001–2003" or, shared, "2003, 2005, 2008". */
   when: string;
   /** The kind's label in the page's language, e.g. "Break in series". */
   kind: string;

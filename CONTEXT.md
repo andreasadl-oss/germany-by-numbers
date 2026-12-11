@@ -24,12 +24,14 @@ _Avoid_: chart (a chart is how an indicator is drawn), dataset, metric
 One line, bar or band within an indicator, e.g. "Wind" within electricity generation.
 _Avoid_: variable, column
 
+A series keyed `other` is the catch-all (e.g. "Other causes"): a latest-year bar chart puts it last, whatever its size, as it isn't one thing to rank.
+
 **Band**:
 The shaded gap between two series of a line chart, with its own name, e.g. "Net imported emissions" between territorial and consumption-based CO₂. It is worked out from the two series, not a series of its own.
 _Avoid_: area, range
 
 **Note**:
-A short bilingual explanation attached to a year (or year range) of an indicator. A time chart marks it on its year axis; a latest-year bar chart has no year axis, so there it appears only in the notes list and against its year in the table view (a Länder table, with the years as columns, leaves it out). Its kind is *break* (the source changed method or definition), *event* (something real happened) or *data* (the source's figure for that year is counted differently from the rest of the series or from the source's other publications, so it isn't comparable).
+A short bilingual explanation attached to a year (or year range) of an indicator. A time chart marks it on its year axis; a latest-year bar chart has no year axis and shows one year, so there only a note on that year appears, in the notes list and against its year in the table view (a Länder table, with the years as columns, leaves it out). Notes of one kind with the same text share one number and one line in the notes list, which names all their years. Its kind is *break* (the source changed method or definition), *event* (something real happened) or *data* (the source's figure for that year is counted differently from the rest of the series or from the source's other publications, so it isn't comparable).
 _Avoid_: annotation, footnote
 
 **Source**:
