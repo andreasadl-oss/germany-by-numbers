@@ -282,6 +282,29 @@ changes and deploys `dist/` to GitHub Pages at
 from the Actions tab. To turn on GitHub Pages, go to repository **Settings → Pages →
 Source: GitHub Actions**.
 
+A refresh runs in three steps: fetch, data check, publish. Only checked data
+is published:
+
+- An indicator whose fetch fails keeps its last committed CSV. The error is
+  recorded as `last_error` in `data/_status.json`, and the fetch step shows as
+  failed.
+- An indicator with a check error is rejected: the check runs with
+  `--keep-last-good`, which puts back its last committed CSV and status entry.
+  The findings and the rejected indicators are in `data/_check.json`, and in the
+  run's summary; the check step shows as failed.
+- The other indicators are still committed and deployed.
+- If the check doesn't finish (it crashed, or `fail_indicator` names no
+  indicator), the run stops and publishes nothing.
+
+To try out the reject path without bad data, start the workflow manually with
+**fail_indicator** set to an indicator id: the check fails that indicator on
+purpose (check name `on-purpose`), and its file stays as it was. Locally:
+
+```bash
+mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
+python3 pipeline/check.py --previous /tmp/previous/data --keep-last-good --fail population
+```
+
 `.github/workflows/pr.yml` guards every pull request: the data check against the
 base branch, `npm run typecheck` and `npm test`. It publishes nothing.
 

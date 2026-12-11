@@ -15,6 +15,10 @@ from pathlib import Path
 
 COLUMNS = ["year", "geo", "series", "value"]
 
+# The refresh status file in a data folder: per indicator id, when it was last
+# fetched ("updated", "rows", "years") and the last fetch's error ("last_error").
+STATUS = "_status.json"
+
 # NUTS 1 codes of the 16 Länder; Germany as a whole is "DE".
 LAENDER = ["DE1", "DE2", "DE3", "DE4", "DE5", "DE6", "DE7", "DE8",
            "DE9", "DEA", "DEB", "DEC", "DED", "DEE", "DEF", "DEG"]
@@ -47,3 +51,14 @@ def read_csv(path: Path) -> tuple[list[str], list[dict]]:
     with open(path, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         return list(reader.fieldnames or []), list(reader)
+
+
+def read_status(data: Path) -> dict:
+    """The refresh status in a data folder, or {} if it has none."""
+    path = Path(data) / STATUS
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def write_status(data: Path, status: dict) -> None:
+    Path(data).mkdir(parents=True, exist_ok=True)
+    (Path(data) / STATUS).write_text(json.dumps(status, indent=2, sort_keys=True) + "\n")

@@ -37,5 +37,5 @@ The organisation that publishes the data an indicator uses, credited on every ch
 _Avoid_: provider
 
 **Refresh**:
-An automated run that re-downloads every indicator from its source and republishes the site.
+An automated run that re-downloads every indicator from its source, runs the data check over it and republishes the site. An indicator whose fetch fails, or whose new data has a check error (*rejected* data), keeps its last committed data.
 _Avoid_: update, sync
