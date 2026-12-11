@@ -389,10 +389,13 @@ describe("notes on the real site", () => {
 
   // Only in 2006 does table 71211-0001 count wage tax before child benefit is paid
   // out of it, so the stack jumps there and falls back in 2007 (#89).
-  test("tax revenue by tax marks 2006 as a break that names child benefit and Destatis's €488 bn total (#89)", () => {
+  test("tax revenue by tax marks 2006 as a data note that names child benefit and Destatis's €488 bn total (#89)", () => {
     const note = found(definitions.find((ind) => ind.id === "tax-revenue-by-tax")?.notes.find((n) => n.year === 2006), "a 2006 note");
-    assert.equal(note.kind, "break");
+    // Only that one year is counted differently, so it is a data note, not a break (CONTEXT.md).
+    assert.equal(note.kind, "data");
     assert.match(note.text.de, /Kindergeld/);
+    assert.match(note.text.de, /kein echter Anstieg/);
+    assert.match(note.text.en, /not a real rise/);
     assert.match(note.text.en, /child benefit/);
     assert.match(note.text.de, /488 Mrd\. €/);
     assert.match(note.text.en, /€488 bn/);
