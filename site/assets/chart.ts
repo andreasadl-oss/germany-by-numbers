@@ -877,6 +877,13 @@ import type { ChartSpec, DataRow, LandCode, Lang, NoteSpec } from "../types.ts";
   }
 
   const figs = Array.from((document.querySelectorAll("figure[data-chart]") as NodeListOf<HTMLElement>));
+
+  // Each "report a problem" link names the page the reader saw the chart on, and the chart on it.
+  figs.forEach((fig) => fig.querySelectorAll<HTMLAnchorElement>("a.report").forEach((a) => {
+    const url = new URL(a.href);
+    url.searchParams.set("page", `${location.href.split("#")[0]}#${fig.id}`);
+    a.href = url.href;
+  }));
   const renderAll = () => figs.forEach((f) => render(f));
 
   // Render lazily as charts scroll into view.

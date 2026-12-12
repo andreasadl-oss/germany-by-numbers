@@ -31,7 +31,10 @@
     "noteBreak": "Bruch in der Reihe",
     "noteEvent": "Ereignis",
     "noteData": "Datenhinweis",
-    "seeAlso": "Siehe auch"
+    "seeAlso": "Siehe auch",
+    "report": "Fehler melden",
+    "reportTitle": "Fehler in",
+    "languageName": "Deutsch"
   },
   "en": {
     "htmlLang": "en",
@@ -65,6 +68,9 @@
     "noteBreak": "Break in series",
     "noteEvent": "Event",
     "noteData": "Data note",
-    "seeAlso": "See also"
+    "seeAlso": "See also",
+    "report": "Report a problem",
+    "reportTitle": "Problem in",
+    "languageName": "English"
   }
 }

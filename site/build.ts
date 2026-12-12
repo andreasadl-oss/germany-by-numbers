@@ -286,6 +286,20 @@ function seeAlso(ind: BuiltIndicator, lang: Lang, rel: string) {
   return `<p class="see-also">${i18n[lang].seeAlso}: ${links.join(" · ")}</p>`;
 }
 
+// GitHub's new-issue page with the data-report form (.github/ISSUE_TEMPLATE/data-report.yml)
+// and its fields filled in: the indicator, the reader's language and a title in it. The
+// chart script adds the page the reader saw it on, which only the browser knows.
+function reportUrl(ind: BuiltIndicator, lang: Lang) {
+  const t = i18n[lang];
+  const params = new URLSearchParams({
+    template: "data-report.yml",
+    title: `${t.reportTitle}: ${ind.title[lang]}`,
+    indicator: ind.id,
+    language: t.languageName,
+  });
+  return `${config.repo}/issues/new?${params}`;
+}
+
 function chartCard(ind: BuiltIndicator, lang: Lang, rel: string, { compact = false } = {}) {
   const t = i18n[lang];
   const href = `${rel}${lang}/chart/${ind.id}/`;
@@ -307,6 +321,7 @@ function chartCard(ind: BuiltIndicator, lang: Lang, rel: string, { compact = fal
       <button type="button" data-action="svg">SVG</button>
       <a href="${rel}data/${ind.id}.csv" download>CSV</a>
       ${compact ? "" : `<button type="button" data-action="embed">${t.embed}</button>`}
+      <a class="report" href="${esc(reportUrl(ind, lang))}">${t.report}</a>
     </div>
   </div>
 </figure>`;

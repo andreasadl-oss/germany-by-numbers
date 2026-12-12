@@ -1,0 +1,50 @@
+# The form behind each chart's "Report a problem" / "Fehler melden" link (#41).
+# The link fills in the title, indicator, page and language; their ids here must
+# match its query parameters (site/build.ts reportUrl, site/assets/chart.ts).
+name: Fehler in einem Diagramm melden / Report a problem with a chart
+description: Eine Zahl sieht falsch aus? / A number looks wrong?
+title: "Fehler / Problem: "
+labels: [data-report, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke, dass Sie einen Fehler melden! Sie können auf Deutsch oder Englisch schreiben.
+
+        Thank you for reporting a problem! You can write in German or English.
+  - type: textarea
+    id: what-is-wrong
+    attributes:
+      label: Was sieht falsch aus? / What looks wrong?
+      description: Welche Zahl, welches Jahr, welche Reihe? / Which number, year or series?
+    validations:
+      required: true
+  - type: textarea
+    id: correct-figure
+    attributes:
+      label: Wo haben Sie die richtige Zahl gesehen? / Where did you see the correct figure?
+      description: Ein Link oder eine Quellenangabe, wenn möglich. / A link or a reference to the source, if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Bildschirmfoto (optional) / Screenshot (optional)
+      description: Ziehen Sie ein Bild hierher. / Drag an image here.
+    validations:
+      required: false
+  - type: input
+    id: indicator
+    attributes:
+      label: Diagramm / Chart
+      description: Wird vom Link ausgefüllt. / Filled in by the link.
+  - type: input
+    id: page
+    attributes:
+      label: Seite / Page
+      description: Wird vom Link ausgefüllt. / Filled in by the link.
+  - type: input
+    id: language
+    attributes:
+      label: Sprache / Language
+      description: Wird vom Link ausgefüllt. / Filled in by the link.
