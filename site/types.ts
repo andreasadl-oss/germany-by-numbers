@@ -83,6 +83,8 @@ export type BuiltIndicator = Indicator & {
   hasData: boolean;
   /** When the data was last fetched (YYYY-MM-DD), from data/_status.json. */
   updated: string | null;
+  /** The newest year in data/<id>.csv, or null without data. */
+  latestYear: number | null;
 };
 
 /** A topic file once the generator has added its fields to the indicators. */

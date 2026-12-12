@@ -41,6 +41,7 @@ for (const t of topics) {
     ind.topic = t.topic.id;
     ind.hasData = fs.existsSync(path.join(DATA, `${ind.id}.csv`));
     ind.updated = status[ind.id]?.updated ?? null;
+    ind.latestYear = dataYears(ind)?.[1] ?? null;
   }
 }
 
@@ -300,7 +301,7 @@ function chartCard(ind: BuiltIndicator, lang: Lang, rel: string, { compact = fal
   <div class="table-view" hidden></div>
   ${notesList(ind, lang)}
   <div class="card-foot">
-    <p class="source">${t.source}: <a href="${esc(ind.source.url)}">${esc(srcName(ind, lang))}</a> · ${esc(ind.source.license)}${ind.updated ? ` · ${t.updated} ${ind.updated}` : ""}</p>
+    <p class="source">${t.source}: <a href="${esc(ind.source.url)}">${esc(srcName(ind, lang))}</a> · ${esc(ind.source.license)}${ind.updated ? ` · ${t.updated} ${ind.updated}` : ""}${ind.latestYear ? ` · ${t.latestData} ${ind.latestYear}` : ""}</p>
     <div class="actions">
       <button type="button" data-action="table">${t.table}</button>
       <button type="button" data-action="png">PNG</button>
@@ -385,7 +386,7 @@ function sourcesPage(lang: Lang) {
   const t = i18n[lang];
   const rows = topics.flatMap((tp) =>
     tp.indicators.map(
-      (i) => `<tr><td>${esc(tp.topic.title[lang])}</td><td>${i.hasData ? `<a href="${rel}${lang}/chart/${i.id}/">${esc(i.title[lang])}</a>` : esc(i.title[lang])}</td><td><a href="${esc(i.source.url)}">${esc(srcName(i, lang))}</a></td><td>${i.updated ?? `<span class="muted">${t.comingSoon}</span>`}</td></tr>`
+      (i) => `<tr><td>${esc(tp.topic.title[lang])}</td><td>${i.hasData ? `<a href="${rel}${lang}/chart/${i.id}/">${esc(i.title[lang])}</a>` : esc(i.title[lang])}</td><td><a href="${esc(i.source.url)}">${esc(srcName(i, lang))}</a></td><td>${i.updated ?? `<span class="muted">${t.comingSoon}</span>`}</td><td>${i.latestYear ?? ""}</td></tr>`
     )
   );
   const body = `
@@ -396,7 +397,7 @@ function sourcesPage(lang: Lang) {
     : "Every chart names its source. Wherever possible we use official statistics (Destatis, Eurostat, federal agencies). The data is fetched automatically, and the code that does it is open."}</p>
 </section>
 <div class="table-scroll"><table class="data-table">
-<thead><tr><th>${t.topics}</th><th>${t.chart}</th><th>${t.source}</th><th>${t.updated}</th></tr></thead>
+<thead><tr><th>${t.topics}</th><th>${t.chart}</th><th>${t.source}</th><th>${t.updated}</th><th>${t.latestDataHeading}</th></tr></thead>
 <tbody>${rows.join("")}</tbody>
 </table></div>`;
   write(`${lang}/sources/index.html`, page({ lang, rel, title: t.sources, body, altPath: "sources/" }));

@@ -27,10 +27,16 @@ export const dataRows = (id: string): { year: number; geo: string; series: strin
   fs.readFileSync(path.join(ROOT, "data", `${id}.csv`), "utf8").trim().split(/\r?\n/).slice(1)
     .map((line) => { const [year, geo, series, value] = line.split(","); return { year: Number(year), geo, series, value: Number(value) }; });
 
+/** Whether an indicator has a data file, so the site shows it. */
+export const hasData = (id: string): boolean => fs.existsSync(path.join(ROOT, "data", `${id}.csv`));
+
+/** The newest year in an indicator's data file. */
+export const latestYear = (id: string): number => Math.max(...dataRows(id).map((r) => r.year));
+
 /** An indicator's values in its latest year, from its data file: { series: value }. */
 export function latestValues(id: string): Record<string, number> {
   const rows = dataRows(id);
-  const year = Math.max(...rows.map((r) => r.year));
+  const year = latestYear(id);
   return Object.fromEntries(rows.filter((r) => r.year === year).map((r) => [r.series, r.value]));
 }
 
