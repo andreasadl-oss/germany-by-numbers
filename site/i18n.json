@@ -33,7 +33,7 @@
     "noteData": "Datenhinweis",
     "seeAlso": "Siehe auch",
     "report": "Fehler melden",
-    "reportTitle": "Fehler in",
+    "reportTitlePrefix": "Fehler in",
     "languageName": "Deutsch"
   },
   "en": {
@@ -70,7 +70,7 @@
     "noteData": "Data note",
     "seeAlso": "See also",
     "report": "Report a problem",
-    "reportTitle": "Problem in",
+    "reportTitlePrefix": "Problem in",
     "languageName": "English"
   }
 }

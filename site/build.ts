@@ -293,7 +293,7 @@ function reportUrl(ind: BuiltIndicator, lang: Lang) {
   const t = i18n[lang];
   const params = new URLSearchParams({
     template: "data-report.yml",
-    title: `${t.reportTitle}: ${ind.title[lang]}`,
+    title: `${t.reportTitlePrefix}: ${ind.title[lang]}`,
     indicator: ind.id,
     language: t.languageName,
   });

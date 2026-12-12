@@ -5,9 +5,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { fixture, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.ts";
+import { fixture, found, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { Site } from "./harness.ts";
+import type { Lang } from "../site/types.ts";
 
 // Literal reader-facing wording and the repository's new-issue page, so a test fails if either drifts.
 const REPORT = { de: "Fehler melden", en: "Report a problem" };
@@ -18,7 +19,7 @@ before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
 /** Each chart on the page with its "report" link's URL, or null where the link is missing. */
-const reportLinks = (page: Page, lang: "de" | "en") =>
+const reportLinks = (page: Page, lang: Lang) =>
   page.locator("figure[data-chart]").evaluateAll((figs, text) =>
     figs.map((fig) => {
       const a = Array.from(fig.querySelectorAll("a")).find((el) => el.textContent?.trim() === text);
@@ -36,7 +37,7 @@ describe("a report link on every chart of a fixture site", () => {
         withPage(browser, `${site.url}${lang}/${where}`, WIDTHS.desktop, async (page) => {
           const links = await reportLinks(page, lang);
           assert.deepEqual(links.map((l) => l.id), ["fixture-ready"]);
-          const url = new URL(links[0].href ?? assert.fail(`no "${REPORT[lang]}" link`));
+          const url = new URL(found(links[0].href, `"${REPORT[lang]}" link`));
           assert.equal(`${url.origin}${url.pathname}`, NEW_ISSUE);
           assert.equal(url.searchParams.get("template"), "data-report.yml");
           assert.equal(url.searchParams.get("indicator"), "fixture-ready");
@@ -53,13 +54,17 @@ describe("the real site", () => {
   after(async () => { await site?.close(); });
 
   for (const lang of LANGS) {
-    test(`every chart on every topic page has a "${REPORT[lang]}" link (${lang})`, async () => {
+    test(`every chart on the home, topic and single-indicator pages has a "${REPORT[lang]}" link (${lang})`, async () => {
+      const urls = await withPage(browser, `${site.url}${lang}/sources/`, WIDTHS.desktop, (sources) =>
+        sources.locator("main a[href*='/chart/']").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href)));
       const topics = await withPage(browser, `${site.url}${lang}/`, WIDTHS.desktop, (home) =>
         home.locator("#topics a").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href)));
-      assert.ok(topics.length > 0, "home page links to the topics");
-      for (const url of topics) {
+      assert.ok(urls.length > 0 && topics.length > 0, "the site links to its topics and charts");
+      for (const url of [`${site.url}${lang}/`, ...topics, ...urls]) {
         await withPage(browser, url, WIDTHS.desktop, async (page) => {
-          for (const { id, href } of await reportLinks(page, lang)) {
+          const links = await reportLinks(page, lang);
+          assert.ok(links.length > 0, `${url} shows charts`);
+          for (const { id, href } of links) {
             assert.ok(href, `${url}: chart "${id}" has no "${REPORT[lang]}" link`);
             assert.equal(new URL(href).searchParams.get("indicator"), id, `${url}: chart "${id}" reports itself`);
           }
