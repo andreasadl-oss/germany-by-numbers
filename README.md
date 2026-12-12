@@ -305,8 +305,22 @@ mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
 python3 pipeline/check.py --previous /tmp/previous/data --keep-last-good --fail population
 ```
 
-`.github/workflows/pr.yml` guards every pull request: the data check against the
-base branch, `npm run typecheck` and `npm test`. It publishes nothing.
+`.github/workflows/pr.yml` guards every pull request. Its job `check` runs the
+data check against the base branch, `npm run typecheck` and `npm test`; `main`
+requires it to pass (see [docs/BRANCH_PROTECTION.md](docs/BRANCH_PROTECTION.md)).
+Its job `screenshots` takes full-page screenshots of every topic page and
+single-chart page, in both languages at 390 and 1280 px, of the base branch and
+of the pull request. It lists the pages that look different in the run's summary
+and uploads the screenshots and diffs as the artifact `screenshots`. It is for
+information only: a pull request may change a page's look on purpose. Locally:
+
+```bash
+node site/build.ts --out /tmp/site-a       # on one commit
+node site/build.ts --out /tmp/site-b       # on the other
+node test/screenshots.ts shoot /tmp/site-a /tmp/shots/base
+node test/screenshots.ts shoot /tmp/site-b /tmp/shots/head
+node test/screenshots.ts compare /tmp/shots/base /tmp/shots/head /tmp/shots/diff
+```
 
 ## 📜 Licence
 
