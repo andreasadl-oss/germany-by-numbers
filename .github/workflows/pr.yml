@@ -79,7 +79,9 @@ jobs:
           node test/screenshots.ts shoot "$RUNNER_TEMP/site-base" "$RUNNER_TEMP/screenshots/base"
           node test/screenshots.ts shoot "$RUNNER_TEMP/site-head" "$RUNNER_TEMP/screenshots/head"
       - name: Compare screenshots
-        # In the job summary, and in the log too.
+        # In the job summary, and in the log too. `shell: bash` adds pipefail, so a
+        # failing comparison still fails the step.
+        shell: bash
         run: node test/screenshots.ts compare "$RUNNER_TEMP/screenshots/base" "$RUNNER_TEMP/screenshots/head" "$RUNNER_TEMP/screenshots/diff" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
