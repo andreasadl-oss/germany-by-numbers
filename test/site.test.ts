@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { buildSite, definitions, fixture, hasData, latestYear, launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.ts";
+import { buildSite, definitions, fixture, found, hasData, latestYear, launch, LANGS, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { Site } from "./harness.ts";
 
@@ -10,6 +10,16 @@ const PLANNED = { de: "Ein geplanter Testindikator", en: "A planned test indicat
 const PLANNED_SOURCE = { de: "Planungsamt", en: "Planning Office" };
 const LATEST_DATA = { de: "neueste Daten:", en: "latest data:" };
 const RETRIEVED = { de: "Daten abgerufen", en: "Data retrieved" };
+const LATEST_DATA_HEADING = { de: "Neueste Daten", en: "Latest data" };
+const READY = { de: "Ein Testindikator mit Daten", en: "A test indicator with data" };
+
+/** The Sources page's table as { header: cell text } per row. */
+const sourcesTable = (page: Page) =>
+  page.locator("main table").evaluate((table) => {
+    const heads = [...table.querySelectorAll("thead th")].map((th) => (th as HTMLElement).innerText.trim());
+    return [...table.querySelectorAll("tbody tr")].map((tr) =>
+      Object.fromEntries([...tr.querySelectorAll("td")].map((td, i) => [heads[i], (td as HTMLElement).innerText.trim()])));
+  });
 
 let browser: Browser;
 before(async () => { browser = await launch(); });
@@ -75,6 +85,15 @@ describe("a site built from a fixture", () => {
           assert.match(await row.innerText(), new RegExp(PLANNED_SOURCE[lang]));
           assert.match(await row.innerText(), new RegExp(COMING_SOON[lang]), "row shows its status");
         }));
+
+      // fixture-ready's data runs from 2000 to 2004; the planned indicator has none.
+      test(`Sources page shows each indicator's latest data year, and none for a planned one (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/sources/`, width, async (page) => {
+          const rows = await sourcesTable(page);
+          const row = (title: string) => found(rows.find((r) => Object.values(r).includes(title)), `row "${title}"`);
+          assert.equal(row(READY[lang])[LATEST_DATA_HEADING[lang]], "2004");
+          assert.equal(row(PLANNED[lang])[LATEST_DATA_HEADING[lang]], "");
+        }));
     }
   }
 });
@@ -123,6 +142,15 @@ describe("the real site", () => {
       });
       for (const url of topics) await withPage(browser, url, WIDTHS.desktop, (page) => checkCards(page, url));
     });
+
+    test(`the Sources page shows every indicator's latest data year (${lang})`, () =>
+      withPage(browser, `${site.url}${lang}/sources/`, WIDTHS.desktop, async (page) => {
+        const rows = await sourcesTable(page);
+        for (const ind of withData) {
+          const row = found(rows.find((r) => Object.values(r).includes(ind.title[lang])), `row "${ind.title[lang]}"`);
+          assert.equal(Number(row[LATEST_DATA_HEADING[lang]]), latestYear(ind.id), `"${ind.id}" shows its newest data year`);
+        }
+      }));
 
     test(`every single-indicator page shows its latest data year (${lang})`, async () => {
       assert.ok(withData.length > 0, "the real site has indicators with data");
