@@ -41,6 +41,7 @@ for (const t of topics) {
     ind.topic = t.topic.id;
     ind.hasData = fs.existsSync(path.join(DATA, `${ind.id}.csv`));
     ind.updated = status[ind.id]?.updated ?? null;
+    ind.latestYear = dataYears(ind)?.[1] ?? null;
   }
 }
 
@@ -300,7 +301,7 @@ function chartCard(ind: BuiltIndicator, lang: Lang, rel: string, { compact = fal
   <div class="table-view" hidden></div>
   ${notesList(ind, lang)}
   <div class="card-foot">
-    <p class="source">${t.source}: <a href="${esc(ind.source.url)}">${esc(srcName(ind, lang))}</a> · ${esc(ind.source.license)}${ind.updated ? ` · ${t.updated} ${ind.updated}` : ""}</p>
+    <p class="source">${t.source}: <a href="${esc(ind.source.url)}">${esc(srcName(ind, lang))}</a> · ${esc(ind.source.license)}${ind.updated ? ` · ${t.updated} ${ind.updated}` : ""}${ind.latestYear ? ` · ${t.latestData} ${ind.latestYear}` : ""}</p>
     <div class="actions">
       <button type="button" data-action="table">${t.table}</button>
       <button type="button" data-action="png">PNG</button>
