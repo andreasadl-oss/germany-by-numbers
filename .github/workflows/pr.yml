@@ -79,7 +79,8 @@ jobs:
           node test/screenshots.ts shoot "$RUNNER_TEMP/site-base" "$RUNNER_TEMP/screenshots/base"
           node test/screenshots.ts shoot "$RUNNER_TEMP/site-head" "$RUNNER_TEMP/screenshots/head"
       - name: Compare screenshots
-        run: node test/screenshots.ts compare "$RUNNER_TEMP/screenshots/base" "$RUNNER_TEMP/screenshots/head" "$RUNNER_TEMP/screenshots/diff" >> "$GITHUB_STEP_SUMMARY"
+        # In the job summary, and in the log too.
+        run: node test/screenshots.ts compare "$RUNNER_TEMP/screenshots/base" "$RUNNER_TEMP/screenshots/head" "$RUNNER_TEMP/screenshots/diff" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
