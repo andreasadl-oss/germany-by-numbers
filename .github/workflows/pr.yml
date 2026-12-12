@@ -2,6 +2,10 @@ name: Check pull request
 
 # A guard for every pull request: the data check, the typecheck and the tests,
 # so a change is checked before it reaches main. Publishes nothing.
+#
+# The job `check` is the status check the ruleset on main requires: keep its name
+# (see docs/BRANCH_PROTECTION.md). The job `screenshots` is for information only,
+# because a pull request may change how a page looks on purpose.
 on:
   pull_request:
 
@@ -42,3 +46,48 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm test
+
+  # Full-page screenshots of every topic page and single-chart page, both languages,
+  # 390 and 1280 px, of the base branch and of the pull request. The pages whose
+  # screenshots differ are listed in the job summary; the screenshots and the diffs
+  # are uploaded as the artifact `screenshots`.
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      # The base branch's site, built with its own code, packages and data/, the same
+      # way the data check takes data/ from it.
+      - name: Build the base branch's site
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/base"
+          (cd "$RUNNER_TEMP/base" && npm ci --ignore-scripts && node site/build.ts --out "$RUNNER_TEMP/site-base")
+        env:
+          BASE_REF: ${{ github.base_ref }}
+      - name: Build the pull request's site
+        run: node site/build.ts --out "$RUNNER_TEMP/site-head"
+
+      - name: Take screenshots
+        run: |
+          node test/screenshots.ts shoot "$RUNNER_TEMP/site-base" "$RUNNER_TEMP/screenshots/base"
+          node test/screenshots.ts shoot "$RUNNER_TEMP/site-head" "$RUNNER_TEMP/screenshots/head"
+      - name: Compare screenshots
+        # In the job summary, and in the log too. `shell: bash` adds pipefail, so a
+        # failing comparison still fails the step.
+        shell: bash
+        run: node test/screenshots.ts compare "$RUNNER_TEMP/screenshots/base" "$RUNNER_TEMP/screenshots/head" "$RUNNER_TEMP/screenshots/diff" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+          retention-days: 14
