@@ -25,15 +25,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The data bot pushes with a deploy key, which may bypass the ruleset
           # on main (required checks). Without the secret, the default token is used.
           ssh-key: ${{ secrets.DATA_BOT_DEPLOY_KEY }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -94,9 +94,11 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm test
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+          # Since v4 dotfiles are left out by default; keep dist/.nojekyll in the site.
+          include-hidden-files: true
 
   deploy:
     needs: build
@@ -106,4 +108,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
