@@ -12,6 +12,10 @@ _Avoid_: Federal Republic (ambiguous before 1990), West Germany
 One of the 16 federal states, identified by its NUTS 1 code (DE1–DEG).
 _Avoid_: state, Bundesland in code, region
 
+**East** / **West**:
+Two groups of Länder. East is Brandenburg, Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt and Thüringen; West is the other ten without Berlin. Berlin spans both and belongs to neither. A figure for a group is worked out from its Länder's totals, not as an average of their percentages. Always the Länder of unified Germany, never the two states before 1990.
+_Avoid_: East Germany, West Germany, old/new Länder
+
 **Topic**:
 A group of related indicators shown on one page (e.g. Energy & climate).
 _Avoid_: category, section
@@ -25,6 +29,10 @@ One line, bar or band within an indicator, e.g. "Wind" within electricity genera
 _Avoid_: variable, column
 
 A series keyed `other` is the catch-all (e.g. "Other causes"): a latest-year bar chart puts it last, whatever its size, as it isn't one thing to rank.
+
+**Comparison line**:
+A series that shows the EU-27 beside Germany, so a reader can tell whether Germany's figure is high or low. Always the official EU aggregate, and only on indicators that ask for it.
+_Avoid_: benchmark, reference (a reference figure is an official value the data check compares with)
 
 **Band**:
 The shaded gap between two series of a line chart, with its own name, e.g. "Net imported emissions" between territorial and consumption-based CO₂. It is worked out from the two series, not a series of its own.

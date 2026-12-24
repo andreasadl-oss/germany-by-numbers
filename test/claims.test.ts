@@ -201,8 +201,9 @@ describe("recorded crime counts the same offences in every year", () => {
   const crime = () => found(definitions().find((ind) => ind.id === "recorded-crime"), "recorded-crime");
 
   // Eurostat's metadata (crim_sims) defines Germany's ICCS0502 as PKS key 3***00,
-  // theft without aggravating circumstances: 1.31 million cases in 2009. Its 2008
-  // figure, 2.05 million, doesn't fit that definition, and Eurostat gives no reason.
+  // theft without aggravating circumstances: 1.31 million cases in 2009. The PKS has
+  // 1.28 million for 2008, but Eurostat gives 2.05 million: exactly all theft (keys
+  // 3***00 and 4***00) minus burglary, so another definition (#93).
   test("the chart starts in 2009, the first year Eurostat's theft figure fits its definition", () => {
     assert.equal(Math.min(...dataRows("recorded-crime").map((r) => r.year)), 2009);
     assert.equal(crime().fetch?.from_year, 2009);
