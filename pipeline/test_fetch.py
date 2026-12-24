@@ -36,15 +36,16 @@ def jsonstat_geos(series_dim: str, values: dict) -> bytes:
     }).encode()
 
 
-class EurostatDeflate(unittest.TestCase):
+class StubbedNetwork(unittest.TestCase):
+    """Replaces http_get for each test: a Eurostat query gets self.answers[dataset], unless the test sets another stub."""
+
     def setUp(self):
+        self.addCleanup(setattr, fetch, "http_get", fetch.http_get)
         self.answers = {}
-        self.real_get = fetch.http_get
         fetch.http_get = lambda url: self.answers[urllib.parse.urlparse(url).path.rsplit("/", 1)[-1]]
 
-    def tearDown(self):
-        fetch.http_get = self.real_get
 
+class EurostatDeflate(StubbedNetwork):
     def house_prices(self):
         return {"fetch": {
             "type": "eurostat", "dataset": "prc_hpi_a", "filters": {"unit": "I15_A_AVG"},
@@ -109,15 +110,7 @@ class EurostatDeflate(unittest.TestCase):
                 fetch.fetch_eurostat(ind)
 
 
-class EurostatAddSeries(unittest.TestCase):
-    def setUp(self):
-        self.answers = {}
-        self.real_get = fetch.http_get
-        fetch.http_get = lambda url: self.answers[urllib.parse.urlparse(url).path.rsplit("/", 1)[-1]]
-
-    def tearDown(self):
-        fetch.http_get = self.real_get
-
+class EurostatAddSeries(StubbedNetwork):
     def unemployment(self, **extra):
         return {"fetch": {
             "type": "eurostat", "dataset": "une_rt_a", "filters": {"unit": "PC_ACT"},
@@ -160,15 +153,12 @@ class EurostatAddSeries(unittest.TestCase):
                 fetch.fetch_eurostat(ind)
 
 
-class EurostatComparisonLine(unittest.TestCase):
+class EurostatComparisonLine(StubbedNetwork):
     """"eu27_as" asks for one line for the EU-27 beside Germany, under a series key of its own."""
 
     def setUp(self):
+        super().setUp()
         self.urls = []
-        self.real_get = fetch.http_get
-
-    def tearDown(self):
-        fetch.http_get = self.real_get
 
     def answer(self, doc: bytes) -> None:
         def get(url):
@@ -210,18 +200,15 @@ class EurostatComparisonLine(unittest.TestCase):
             fetch.fetch_eurostat(self.query(series=("F", "M"), eu27_as="EU27"))
 
 
-class BundestagTurnoutGroups(unittest.TestCase):
+class BundestagTurnoutGroups(StubbedNetwork):
     EAST = ["DE4", "DE8"]
     WEST = ["DE1", "DE5"]
 
     def setUp(self):
-        self.real_get = fetch.http_get
+        super().setUp()
         fetch.http_get = lambda url: self.table
         fetch._bwl_cache.clear()
-
-    def tearDown(self):
-        fetch.http_get = self.real_get
-        fetch._bwl_cache.clear()
+        self.addCleanup(fetch._bwl_cache.clear)
 
     def results(self, counts: dict) -> bytes:
         """The Bundeswahlleiterin's table for 2025: counts maps Land name -> (eligible, voters); any other is "–"."""
@@ -250,6 +237,18 @@ class BundestagTurnoutGroups(unittest.TestCase):
         self.table = self.results({land: c for land, c in self.COUNTS.items() if land != "Bremen"})
         with self.assertRaisesRegex(RuntimeError, "west.*2025.*DE5"):
             fetch.fetch_bundeswahlleiterin(self.turnout())
+
+    def test_stops_when_groups_come_with_another_measure(self):
+        self.table = self.results(self.COUNTS)
+        ind = self.turnout(measure="second_vote_share", parties={})
+        with self.assertRaisesRegex(RuntimeError, "groups: only for the turnout measure, got 'second_vote_share'"):
+            fetch.fetch_bundeswahlleiterin(ind)
+
+    def test_stops_when_a_group_key_is_empty_or_already_a_series(self):
+        self.table = self.results(self.COUNTS)
+        for name in ("", "turnout"):
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "groups: each key must name a new series"):
+                fetch.fetch_bundeswahlleiterin(self.turnout(groups={"west": self.WEST, name: self.EAST}))
 
     def test_the_turnout_chart_asks_for_east_and_west_without_berlin(self):
         ind = next(i for i in fetch.load_indicators(fetch.INDICATORS) if i["id"] == "bundestag-turnout")
