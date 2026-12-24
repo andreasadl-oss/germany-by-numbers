@@ -285,6 +285,8 @@ def fetch_bundeswahlleiterin(ind: dict) -> list[tuple]:
     per group of Länder, under geo DE.
     """
     spec = ind["fetch"]
+    if "groups" in spec:
+        check_groups(spec)
     data = load_bundestag_results(spec["url"])
     geos = ["DE"] + (LAENDER if ind.get("geo") == "laender" else [])
     years = sorted({k[1] for k in data if k[1] >= spec.get("from_year", UNIFIED_FROM)})
@@ -296,6 +298,9 @@ def fetch_bundeswahlleiterin(ind: dict) -> list[tuple]:
                 voters, electorate = get("Wählende"), get("Wahlberechtigte")
                 if voters and electorate:
                     rows.append((year, geo, "turnout", 100 * voters / electorate))
+                if geo == "DE":
+                    rows += [(year, geo, key, group_turnout(data, year, key, laender))
+                             for key, laender in spec.get("groups", {}).items()]
             elif spec["measure"] == "second_vote_share":
                 valid = get("gültige Stimmen/Sitze insgesamt")
                 if not valid:
@@ -311,10 +316,16 @@ def fetch_bundeswahlleiterin(ind: dict) -> list[tuple]:
                     rows.append((year, geo, "other", 100 - named))
             else:
                 raise RuntimeError(f"unknown measure {spec['measure']}")
-        if spec["measure"] == "turnout":
-            for key, laender in spec.get("groups", {}).items():
-                rows.append((year, "DE", key, group_turnout(data, year, key, laender)))
     return rows
+
+
+def check_groups(spec: dict) -> None:
+    """Stop unless "groups" comes with the turnout measure and each of its keys is a new series."""
+    if spec["measure"] != "turnout":
+        raise RuntimeError(f"groups: only for the turnout measure, got {spec['measure']!r}")
+    taken = [key for key in spec["groups"] if key in ("", "turnout")]
+    if taken:
+        raise RuntimeError(f"groups: each key must name a new series, got {taken[0]!r}")
 
 
 def group_turnout(data: dict, year: int, key: str, laender: list[str]) -> float:

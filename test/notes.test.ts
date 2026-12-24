@@ -397,31 +397,23 @@ describe("notes on the real site", () => {
     }
   }
 
-  // Eurostat's "b" flags in edat_lfse_14: Germany's line, the EU-27's or both.
-  test("early-school-leavers says which line a break is in, unless it changes both", () => {
-    const notes = found(definitions.find((d) => d.id === "early-school-leavers"), "early-school-leavers").notes;
-    const text = (year: number) => found(notes.find((n) => n.year === year), `the ${year} note`).text;
-    for (const year of [2005, 2008, 2010, 2012, 2020, 2024]) {
-      assert.match(text(year).de, /Deutschland/, `${year}`);
-      assert.match(text(year).en, /Germany/, `${year}`);
-    }
-    assert.match(text(2006).de, /Linie der EU-27/);
-    assert.match(text(2006).en, /EU-27 line/);
-    assert.match(text(2003).de, /beiden Linien/);
-    assert.match(text(2003).en, /both lines/);
-    for (const year of [2014, 2021]) assert.doesNotMatch(text(year).de + text(year).en, /Deutschland|Germany|EU-27/, `${year}`);
-  });
-
-  // Eurostat's "b" flags in edat_lfse_03: 2014 and 2021 in both lines, the rest in Germany's only.
-  test("tertiary-attainment says which breaks are in Germany's line only", () => {
-    const notes = found(definitions.find((d) => d.id === "tertiary-attainment"), "tertiary-attainment").notes;
-    const text = (year: number) => found(notes.find((n) => n.year === year), `the ${year} note`).text;
-    for (const year of [1996, 2005, 2010, 2012, 2020]) {
-      assert.match(text(year).de, /Deutschland/, `${year}`);
-      assert.match(text(year).en, /Germany/, `${year}`);
-    }
-    for (const year of [2014, 2021]) assert.doesNotMatch(text(year).de + text(year).en, /Deutschland|Germany|EU-27/, `${year}`);
-  });
+  // Eurostat's "b" flags in edat_lfse_14 (early leavers) and edat_lfse_03 (tertiary): Germany's
+  // line, the EU-27's or both. The 2014 and 2021 breaks are in both lines and name neither.
+  const GERMANY = { de: /Deutschland/, en: /Germany/ };
+  const EU27 = { de: /Linie der EU-27/, en: /EU-27 line/ };
+  const BOTH = { de: /beiden Linien/, en: /both lines/ };
+  const BREAK_LINES: Record<string, { years: number[]; says: Record<Lang, RegExp> }[]> = {
+    "early-school-leavers": [{ years: [2005, 2008, 2010, 2012, 2020, 2024], says: GERMANY }, { years: [2006], says: EU27 }, { years: [2003], says: BOTH }],
+    "tertiary-attainment": [{ years: [1996, 2005, 2010, 2012, 2020], says: GERMANY }],
+  };
+  for (const [id, lines] of Object.entries(BREAK_LINES)) {
+    test(`${id} says which line a break is in, unless it changes both`, () => {
+      const notes = found(definitions.find((d) => d.id === id), id).notes;
+      const text = (year: number) => found(notes.find((n) => n.year === year), `the ${year} note`).text;
+      for (const { years, says } of lines) for (const year of years) for (const lang of LANGS) assert.match(text(year)[lang], says[lang], `${year}`);
+      for (const year of [2014, 2021]) assert.doesNotMatch(text(year).de + text(year).en, /Deutschland|Germany|EU-27/, `${year}`);
+    });
+  }
 
   // Eurostat says Germany's 2020 LFS figures are not direct survey estimates; the
   // rise from 2019 to 2020 on the unemployment chart is partly that.

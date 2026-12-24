@@ -28,6 +28,26 @@ async function table(page: Page, lang: Lang) {
   return { columns, rows: Object.fromEntries(body.map(([year, ...vals]) => [year, vals.map(num)])) };
 }
 
+/** An indicator's definition on the real site. */
+const definition = (id: string) => found(definitions().find((ind) => ind.id === id), id);
+
+/**
+ * Two series year by year, oldest first. Fails unless both have a value in every
+ * data year from `since` on (default: the first data year), and not both before it.
+ */
+function pairs(id: string, first: string, second: string, since?: number) {
+  const rows = dataRows(id);
+  const value = (year: number, series: string) => rows.find((r) => r.year === year && r.series === series)?.value;
+  const years = [...new Set(rows.map((r) => r.year))].sort((x, y) => x - y);
+  const from = since ?? years[0];
+  const both = years.flatMap((year) => {
+    const [a, b] = [value(year, first), value(year, second)];
+    return a === undefined || b === undefined ? [] : [{ year, a, b }];
+  });
+  assert.deepEqual(both.map(({ year }) => year), years.filter((year) => year >= from), `${id}: ${first} and ${second} in every year from ${from} on`);
+  return both;
+}
+
 const pages = (fn: (page: PageKind) => void) => {
   for (const [name, width] of Object.entries(WIDTHS)) for (const lang of LANGS) fn({ name, width, lang });
 };
@@ -198,7 +218,7 @@ describe("primary energy by source names its accounting method", () => {
 
 // Read from the definitions and data, without a browser (#89).
 describe("recorded crime counts the same offences in every year", () => {
-  const crime = () => found(definitions().find((ind) => ind.id === "recorded-crime"), "recorded-crime");
+  const crime = () => definition("recorded-crime");
 
   // Eurostat's metadata (crim_sims) defines Germany's ICCS0502 as PKS key 3***00,
   // theft without aggravating circumstances: 1.31 million cases in 2009. Its 2008
@@ -217,26 +237,30 @@ describe("recorded crime counts the same offences in every year", () => {
 
 // Read from the definitions and data, without a browser (#55).
 describe("killed by a partner or family member: most are women", () => {
-  const killed = () => found(definitions().find((ind) => ind.id === "homicide-partner-family"), "homicide-partner-family");
+  const ID = "homicide-partner-family";
+  const killed = () => definition(ID);
 
   test("the title's claim holds in every year from 2015 on: women are the majority", () => {
     assert.match(killed().title.en, /^Most people killed .* are women$/);
     assert.match(killed().title.de, /^Die meisten .* sind Frauen$/);
-    const rows = dataRows("homicide-partner-family");
-    const years = [...new Set(rows.map((r) => r.year))].sort();
-    assert.equal(years[0], 2015);
-    for (const year of years) {
-      const count = (series: string) => found(rows.find((r) => r.year === year && r.series === series), `${series} ${year}`).value;
-      assert.ok(count("F") > count("M"), `${year}: ${count("F")} women, ${count("M")} men`);
-    }
+    const years = pairs(ID, "F", "M");
+    assert.equal(years[0].year, 2015);
+    for (const { year, a, b } of years) assert.ok(a > b, `${year}: ${a} women, ${b} men`);
   });
 
   // Eurostat's rates in crim_hom_vrel are the same for women and men in 2017-2019,
   // although the counts differ: 231 women and 105 men in 2017.
   test("the chart shows counts, not Eurostat's rates", () => {
-    for (const r of dataRows("homicide-partner-family")) {
+    for (const r of dataRows(ID)) {
       assert.ok(Number.isInteger(r.value) && r.value > 0, `${r.year} ${r.series}: ${r.value} is not a number of people`);
     }
+  });
+
+  // crim_hom_vrel has no age dimension, and crim_sims (3.6) says that "all ages and
+  // nationalities are usually counted": usually, so the subtitle says children can be included.
+  test("the subtitle says that no age limit is given, so children can be among the victims", () => {
+    assert.match(killed().subtitle.en, /Eurostat gives no age limit for the victims, so children can be among them\./);
+    assert.match(killed().subtitle.de, /Für die Opfer nennt Eurostat keine Altersgrenze, es können also auch Kinder darunter sein\./);
   });
 
   // Eurostat's metadata (crim_sims, 15.1) says it of Germany's intentional homicide
@@ -249,7 +273,7 @@ describe("killed by a partner or family member: most are women", () => {
 
 // Read from the definitions and data, without a browser (#89).
 describe("greenhouse gases by sector: the fall since 1990", () => {
-  const ghg = () => found(definitions().find((ind) => ind.id === "ghg-by-sector"), "ghg-by-sector");
+  const ghg = () => definition("ghg-by-sector");
 
   test("the data starts in 1990, the base year of the CO₂ charts and of Germany's climate targets", () => {
     assert.equal(Math.min(...dataRows("ghg-by-sector").map((r) => r.year)), 1990);
@@ -307,19 +331,13 @@ describe("early school leavers: Germany and the EU-27", () => {
 
   // Title: above the EU average since 2019. Subtitle: below it from 2002 to 2018.
   test("the title and subtitle match the data in every year", () => {
-    const { title, subtitle } = found(definitions().find((ind) => ind.id === ID), ID);
+    const { title, subtitle } = definition(ID);
     assert.match(title.de, /^Seit 2019 .* über dem EU-Durchschnitt$/);
     assert.match(title.en, /^Since 2019, .* above the EU average$/);
     assert.match(subtitle.de, /Von 2002 bis 2018 lag Deutschland unter der EU-27, seither darüber/);
     assert.match(subtitle.en, /From 2002 to 2018 Germany was below the EU-27; since then it has been above/);
-    const rows = dataRows(ID);
-    const germany = new Map(rows.filter((r) => r.series === "T").map((r) => [r.year, r.value]));
-    const eu = rows.filter((r) => r.series === "EU27");
-    assert.equal(Math.min(...eu.map((r) => r.year)), 2002);
-    for (const { year, value } of eu) {
-      const de = found(germany.get(year), `Germany in ${year}`);
-      assert.ok(year >= 2019 ? de > value : de < value, `${year}: Germany ${de}, EU-27 ${value}`);
-    }
+    assert.equal(Math.min(...dataRows(ID).filter((r) => r.series === "EU27").map((r) => r.year)), 2002);
+    for (const { year, a, b } of pairs(ID, "T", "EU27", 2002)) assert.ok(year >= 2019 ? a > b : a < b, `${year}: Germany ${a}, EU-27 ${b}`);
   });
 });
 
@@ -334,17 +352,6 @@ describe("tertiary attainment: Germany and the EU-27, women and men", () => {
   const VALUES: Record<string, Record<string, number[]>> = {
     [EU]: { 2002: [21, 23.1], 2015: [29.6, 36.5], 2025: [40.9, 44.8] },
     [SEX]: { 2005: [22.1, 22.8], 2006: [22.3, 21.6], 2015: [30.6, 28.6], 2025: [44.1, 38] },
-  };
-  const definition = (id: string) => found(definitions().find((ind) => ind.id === id), id);
-  /** Two series side by side, for every year that has both. */
-  const pairs = (id: string, first: string, second: string) => {
-    const rows = dataRows(id);
-    const value = (year: number, series: string) => rows.find((r) => r.year === year && r.series === series)?.value;
-    return Array.from(new Set(rows.map((r) => r.year))).sort((a, b) => a - b)
-      .flatMap((year) => {
-        const [a, b] = [value(year, first), value(year, second)];
-        return a === undefined || b === undefined ? [] : [{ year, a, b }];
-      });
   };
 
   for (const [id, other] of [[EU, SEX], [SEX, EU]]) {
@@ -371,7 +378,7 @@ describe("tertiary attainment: Germany and the EU-27, women and men", () => {
     const { de, en } = definition(EU).title;
     assert.match(de, /^Seit 2002 .* jedes Jahr unter dem EU-Durchschnitt$/);
     assert.match(en, /^Since 2002, .* below the EU average every year$/);
-    const years = pairs(EU, "ED5-8", "EU27");
+    const years = pairs(EU, "ED5-8", "EU27", 2002);
     const latest = Math.max(...dataRows(EU).map((r) => r.year));
     assert.deepEqual(years.map(({ year }) => year), Array.from({ length: latest - 2001 }, (_, i) => 2002 + i), "both lines in every year since 2002");
     for (const { year, a, b } of years) assert.ok(a < b, `${year}: Germany ${a}, EU-27 ${b}`);
@@ -392,7 +399,6 @@ describe("tertiary attainment: Germany and the EU-27, women and men", () => {
     assert.match(subtitle.de, /Bis 2005 lagen die Männer vorn/);
     assert.match(subtitle.en, /Until 2005, men were ahead/);
     const years = pairs(SEX, "F", "M");
-    assert.equal(years.length, new Set(dataRows(SEX).map((r) => r.year)).size, "women and men in every year");
     assert.equal(years[0].year, 1992);
     for (const { year, a, b } of years) assert.ok(year >= 2006 ? a > b : a < b, `${year}: women ${a}, men ${b}`);
   });
@@ -400,13 +406,9 @@ describe("tertiary attainment: Germany and the EU-27, women and men", () => {
 
 describe("Bundestag turnout: East and West", () => {
   const LINES = { de: ["Deutschland", "West", "Ost"], en: ["Germany", "West", "East"] };
-  const turnout = () => found(definitions().find((ind) => ind.id === "bundestag-turnout"), "bundestag-turnout");
+  const turnout = () => definition("bundestag-turnout");
   /** The gap between West and East at each election, in percentage points, oldest first. */
-  const gaps = () => {
-    const rows = dataRows("bundestag-turnout");
-    const value = (year: number, series: string) => found(rows.find((r) => r.year === year && r.series === series), `${series} ${year}`).value;
-    return Array.from(new Set(rows.map((r) => r.year))).sort((a, b) => a - b).map((year) => ({ year, gap: value(year, "west") - value(year, "east") }));
-  };
+  const gaps = () => pairs("bundestag-turnout", "west", "east").map(({ year, a, b }) => ({ year, gap: a - b }));
 
   pages(({ name, width, lang }) =>
     test(`the chart shows Germany, West and East at every election, from zero, and says Berlin is in neither group (${lang}, ${name})`, () =>
