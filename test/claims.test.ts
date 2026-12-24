@@ -239,3 +239,54 @@ describe("greenhouse gases by sector: the fall since 1990", () => {
     assert.ok(fall >= claimed && fall < claimed + 5, `emissions fell ${fall.toFixed(1)} % from 1990 to ${latest}; the title says more than ${claimed} %`);
   });
 });
+
+describe("early school leavers: Germany and the EU-27", () => {
+  const ID = "early-school-leavers";
+  const LINES = { de: ["Deutschland", "EU-27"], en: ["Germany", "EU-27"] };
+  pages(({ name, width, lang }) =>
+    test(`legend, lines, tooltip and table show Germany first and the EU-27 (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/${ID}/`, width, async (page) => {
+        assert.deepEqual(await page.locator("figure .legend .item").allTextContents(), LINES[lang]);
+        assert.equal(await page.locator('figure .plot svg g[aria-label="line"] path').count(), 2, "two lines");
+        const { columns, rows } = await table(page, lang);
+        assert.deepEqual(columns.slice(1), LINES[lang]);
+        // The EU-27 starts in 2002, the first year Eurostat publishes; Germany keeps its earlier years.
+        assert.ok(rows["2001"][0] > 0 && Number.isNaN(rows["2001"][1]), `2001 has only Germany (${rows["2001"]})`);
+        assert.deepEqual(rows["2002"], [12.5, 16.9]);
+        await page.locator("figure [data-action=table]").click(); // back to the chart
+        const svg = page.locator("figure .plot svg").first();
+        const x = await svg.evaluate((el) => (el as PlotSvg).scale("x").apply(2019));
+        await svg.hover({ position: { x, y: 60 } });
+        const tip = page.locator("figure .tooltip");
+        assert.match(await tip.innerText(), /2019/);
+        for (const [i, line] of LINES[lang].entries()) {
+          const shown = await tip.locator(".tip-row", { hasText: line }).locator(".tip-val").innerText();
+          assert.equal(Number(shown.replace(/\s*%$/, "").replace(",", ".")), rows["2019"][i], `${line} in the tooltip`);
+        }
+      })));
+
+  test("the CSV download names the EU-27 in both its geo and its series", () =>
+    withPage(browser, `${site.url}en/chart/${ID}/`, WIDTHS.desktop, async (page) => {
+      const href = found(await page.locator("figure a[download]", { hasText: "CSV" }).getAttribute("href"), "the CSV link");
+      const csv = await (await fetch(new URL(href, page.url()))).text();
+      const kinds = new Set(csv.trim().split(/\r?\n/).slice(1).map((line) => line.split(",").slice(1, 3).join(" ")));
+      assert.deepEqual([...kinds], ["DE T", "EU27_2020 EU27"]);
+    }));
+
+  // Title: above the EU average since 2019. Subtitle: below it from 2002 to 2018.
+  test("the title and subtitle match the data in every year", () => {
+    const { title, subtitle } = found(definitions().find((ind) => ind.id === ID), ID);
+    assert.match(title.de, /^Seit 2019 .* über dem EU-Durchschnitt$/);
+    assert.match(title.en, /^Since 2019, .* above the EU average$/);
+    assert.match(subtitle.de, /Von 2002 bis 2018 lag Deutschland unter der EU-27, seither darüber/);
+    assert.match(subtitle.en, /From 2002 to 2018 Germany was below the EU-27; since then it has been above/);
+    const rows = dataRows(ID);
+    const germany = new Map(rows.filter((r) => r.series === "T").map((r) => [r.year, r.value]));
+    const eu = rows.filter((r) => r.series === "EU27");
+    assert.equal(Math.min(...eu.map((r) => r.year)), 2002);
+    for (const { year, value } of eu) {
+      const de = found(germany.get(year), `Germany in ${year}`);
+      assert.ok(year >= 2019 ? de > value : de < value, `${year}: Germany ${de}, EU-27 ${value}`);
+    }
+  });
+});

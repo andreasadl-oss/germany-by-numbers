@@ -6,7 +6,8 @@ Output format (one file per indicator, data/<id>.csv):
 
 * geo uses NUTS codes: DE for Germany, DE1..DEG for the 16 Länder. Finer
   levels (NUTS 3 = Kreise, AGS = Gemeinden) can be added later with the same
-  column, so the site never needs restructuring for them.
+  column, so the site never needs restructuring for them. EU27_2020 (the EU-27)
+  appears only for an indicator that asks for that comparison line ("eu27_as").
 * series is the key the indicator's "series" map labels in both languages.
 
 Standard library only, so it runs anywhere (locally, GitHub Actions).
@@ -29,7 +30,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from indicator_data import LAENDER, load_indicators, read_status, write_csv, write_status
+from indicator_data import EU27, LAENDER, load_indicators, read_status, write_csv, write_status
 
 ROOT = Path(__file__).resolve().parent.parent
 INDICATORS = ROOT / "indicators"
@@ -118,6 +119,9 @@ def parse_jsonstat(doc: dict) -> list[dict]:
 def fetch_eurostat(ind: dict) -> list[tuple]:
     spec = ind["fetch"]
     geos = ["DE"] + (LAENDER if spec.get("geo") == "laender" else [])
+    if "eu27_as" in spec:
+        check_eu27_as(spec)
+        geos.append(EU27)
     params = [("format", "JSON"), ("lang", "EN")]
     params += [("geo", g) for g in geos]
     for k, v in spec.get("filters", {}).items():
@@ -137,7 +141,9 @@ def fetch_eurostat(ind: dict) -> list[tuple]:
             continue  # annual data only for now
         if int(time_code) < spec.get("from_year", UNIFIED_FROM):
             continue
-        rows.append((int(time_code), rec["geo"], rec[spec["series_dim"]], float(rec["value"])))
+        # The EU-27's rows get a series key of their own, so none can pass for a German value.
+        series = spec["eu27_as"] if rec["geo"] == EU27 else rec[spec["series_dim"]]
+        rows.append((int(time_code), rec["geo"], series, float(rec["value"])))
     # Guard: one value per (year, geo, series). More means a dimension is unfiltered.
     keys = [r[:3] for r in rows]
     if len(keys) != len(set(keys)):
@@ -152,6 +158,15 @@ def fetch_eurostat(ind: dict) -> list[tuple]:
     for query in spec.get("add_series", []):
         rows += added_series(rows, query, spec.get("geo"))
     return rows
+
+
+def check_eu27_as(spec: dict) -> None:
+    """Stop unless "eu27_as", the EU-27 line's series key, is new and the query asks for one series."""
+    name, asked = spec["eu27_as"], spec["series_values"]
+    if len(asked) != 1:
+        raise RuntimeError(f"eu27_as: the query must ask for one series, got {asked}")
+    if not isinstance(name, str) or not name or name in asked:
+        raise RuntimeError(f"eu27_as: must name a new series, got {name!r}")
 
 
 def added_series(rows: list[tuple], query: dict, geo: str | None) -> list[tuple]:

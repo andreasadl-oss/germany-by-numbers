@@ -137,6 +137,21 @@ query to the indicator's `fetch`:
 the last year kept. The query uses the indicator's geos. The fetch stops if the
 query returns more than one series, or if `as` is missing or already a series.
 
+To draw the EU-27 as a comparison line next to Germany in a Eurostat indicator,
+name the line's series key in the indicator's `fetch`:
+
+```json
+"eu27_as": "EU27"
+```
+
+The same query then also asks for Eurostat's EU-27 aggregate. Its rows go in the
+indicator's CSV with `geo` `EU27_2020` and the series key given here. Label that
+key in `series`, after Germany's, so that Germany keeps the first colour. It
+works with any `series_dim`. The fetch stops if the query asks for more than one series, or if
+the key is empty or already a series. The data check accepts `EU27_2020` only
+for an indicator with this option. Break notes must then cover both lines: a
+note about a break in one line only says which line.
+
 A `bar-latest` chart whose series are the parts of one whole (they add up to
 it, for example with an `other` series computed from the source's total) can
 add `"bar_length": "share"` (the default is `"value"`). Each bar's length is
@@ -184,7 +199,7 @@ These structure checks are errors:
 |---|---|
 | `file` | the indicator has no CSV |
 | `columns` | the columns aren't exactly `year, geo, series, value`, or a row has more or fewer fields |
-| `geo` | a `geo` is neither `DE` nor a Land code (`DE1`–`DEG`) |
+| `geo` | a `geo` is neither `DE` nor a Land code (`DE1`–`DEG`), nor `EU27_2020` for an indicator with `eu27_as` |
 | `undeclared-series` | the CSV has a series the indicator's `series` doesn't declare |
 | `missing-series` | a series the indicator declares has no rows |
 | `row-count` | the CSV has more than 20 % fewer rows than the file in `--previous` |

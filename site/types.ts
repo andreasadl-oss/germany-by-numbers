@@ -14,8 +14,8 @@ export type LandCode =
   | "DE1" | "DE2" | "DE3" | "DE4" | "DE5" | "DE6" | "DE7" | "DE8"
   | "DE9" | "DEA" | "DEB" | "DEC" | "DED" | "DEE" | "DEF" | "DEG";
 
-/** Where a data row belongs: Germany as a whole, or one Land. */
-export type Geo = "DE" | LandCode;
+/** Where a data row belongs: Germany as a whole, one Land, or the EU-27 (a comparison line). */
+export type Geo = "DE" | LandCode | "EU27_2020";
 
 /** One row of a tidy data file: year,geo,series,value. */
 export type DataRow = { year: number; geo: Geo; series: string; value: number };

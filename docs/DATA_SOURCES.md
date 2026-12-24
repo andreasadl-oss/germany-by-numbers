@@ -23,7 +23,9 @@ planned, no fetcher yet.
    each source's licence. Sources below all permit reuse with attribution.
 3. **Same geography codes everywhere.** `DE` for Germany, NUTS 1 `DE1`–`DEG`
    for the 16 Länder. Kreise (NUTS 3) and Gemeinden (AGS) fit in the same
-   `geo` column later.
+   `geo` column later. The one geography outside Germany is `EU27_2020`,
+   Eurostat's EU-27 aggregate, for an indicator that asks for it as a
+   comparison line (`eu27_as`, see the README).
 4. **Automated.** Every chart is fetched by `pipeline/fetch.py`. Nothing is
    typed in by hand.
 
@@ -85,7 +87,7 @@ titles (DE/EN), chart type, source and fetch specification.
 | Public life | Intentional homicide rate | Eurostat `crim_off_cat` | DE | ✅ |
 | Public life | Recorded burglary, theft, robbery | Eurostat `crim_off_cat` | DE | ✅ |
 | Public life | Tertiary attainment, 25–34 | Eurostat `edat_lfse_03` | DE | ✅ |
-| Public life | Early school leavers | Eurostat `edat_lfse_14` | DE | ✅ |
+| Public life | Early school leavers | Eurostat `edat_lfse_14` | DE, EU-27 | ✅ |
 
 ## Next sources to add (suggested order)
 
