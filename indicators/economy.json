@@ -77,6 +77,7 @@
         "url": "https://ec.europa.eu/eurostat/databrowser/view/nama_10r_2gdp/default/table",
         "license": "CC BY 4.0"
       },
+      "max_lag_years": 3,
       "fetch": {
         "type": "eurostat",
         "dataset": "nama_10r_2gdp",
@@ -309,6 +310,7 @@
         "url": "https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table",
         "license": "CC BY 4.0"
       },
+      "max_lag_years": 3,
       "fetch": {
         "type": "eurostat",
         "dataset": "gov_10a_exp",

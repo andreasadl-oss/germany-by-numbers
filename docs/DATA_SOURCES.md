@@ -87,6 +87,28 @@ titles (DE/EN), chart type, source and fetch specification.
 | Public life | Tertiary attainment, 25–34 | Eurostat `edat_lfse_03` | DE | ✅ |
 | Public life | Early school leavers | Eurostat `edat_lfse_14` | DE | ✅ |
 
+## Publication delays
+
+The data check warns when an indicator's newest year is more than 2 years
+behind the current one. These indicators set a longer `max_lag_years`. Data
+published 14 to 18 months after its year is 3 years behind each January, until
+that year's release. The dates are from Eurostat's metadata and its catalogue,
+read in December 2026.
+
+| Indicators | `max_lag_years` | Why |
+|---|---|---|
+| `gdp-per-capita-laender` | 3 | `nama_10r_2gdp` is released once a year, in the first half of February; 2024 came out on 10 February 2026 |
+| `government-spending-by-function` | 3 | `gov_10a_exp` is released about 14 months after the year, in February. Some countries send a year earlier; in December 2026 Germany's 2025 wasn't there yet |
+| `ghg-by-sector` | 3 | The European Environment Agency publishes the inventory in May, two years after its year, and Eurostat (`env_air_gge`) shortly after; 2024 came out on 2 June 2026 |
+| `homicide-rate`, `recorded-crime` | 3 | `crim_off_cat` is released about 16 months after the year; 2024 came out on 29 April 2026 |
+| `life-expectancy`, `life-expectancy-laender` | 3 | Mortality indicators come out in February or March, two years after their year; regional data within 15 months (`demo_mlexpec`, `demo_r_mlifexp`) |
+| `bundestag-second-votes`, `bundestag-turnout`, `bundestag-turnout-laender` | 4 | Bundestag elections are normally four years apart |
+
+`primary-energy-mix` also ends in 2024 but keeps the default, because its source
+has stopped: Our World in Data archived the GitHub repositories `energy-data` and
+`co2-data` on 15 December 2026 and now publishes both datasets on its own site.
+The check warns about it from 2027, until its fetch is moved to the new address.
+
 ## Next sources to add (suggested order)
 
 1. **Destatis GENESIS** (connected): more tables, e.g. public spending by

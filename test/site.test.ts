@@ -25,6 +25,18 @@ let browser: Browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
+describe("the build checks every max_lag_years", () => {
+  test("anything but a whole number of at least 0 stops the build, naming each indicator and value", async () => {
+    await assert.rejects(buildSite(fixture("max-lag-invalid")), (e: Error) => {
+      assert.match(e.message, /"negative-lag".*-1/);
+      assert.match(e.message, /"fractional-lag".*1\.5/);
+      assert.match(e.message, /"text-lag".*"3"/);
+      assert.doesNotMatch(e.message, /zero-lag/);
+      return true;
+    });
+  });
+});
+
 describe("the build checks every link to a related chart", () => {
   test("a see_also naming an indicator that doesn't exist stops the build, naming both", async () => {
     await assert.rejects(buildSite(fixture("see-also-unknown")), /see-also-unknown.*no-such-indicator/s);

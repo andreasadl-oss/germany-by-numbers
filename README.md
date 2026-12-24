@@ -197,6 +197,20 @@ mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
 python3 pipeline/check.py --previous /tmp/previous/data
 ```
 
+### Stale data
+
+An indicator whose newest year is too old gets a `warning` with the check name
+`stale`: its source may have stopped publishing, or moved. A warning doesn't
+change the exit status, and the new data isn't rejected. The limit is 2 years:
+in 2027, data that ends in 2024 is stale and data that ends in 2025 isn't. If a
+source normally takes longer, set `"max_lag_years"` in the indicator (a whole
+number, 0 or more; the build stops on anything else). Look up when the source
+publishes and set no more than that needs, since a limit that is too long hides
+a dead source. The reasons for the current ones are in
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md#publication-delays).
+
+The current year comes from the clock; `--year 2027` checks as if it were 2027.
+
 ### Reference figures
 
 The structure checks compare our data with itself. The reference figures

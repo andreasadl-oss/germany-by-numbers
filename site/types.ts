@@ -60,6 +60,9 @@ export type Indicator = {
   source: Source;
   /** How the data pipeline fetches the data; read only by pipeline/fetch.py. */
   fetch?: { type: string; [option: string]: unknown };
+  /** How many years the newest year may lie behind the current one before the
+   *  data check warns (default 2); read only by pipeline/check.py. */
+  max_lag_years?: number;
   geo?: GeoLevel;
   baseline?: Baseline;
   bar_length?: BarLength;

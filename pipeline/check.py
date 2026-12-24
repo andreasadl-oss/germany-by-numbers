@@ -10,12 +10,17 @@ Standard library only, so it runs the same locally and in CI.
 Usage:
     python pipeline/check.py                       # data/ against indicators/
     python pipeline/check.py --data DIR --indicators DIR --references FILE --previous DIR
+    python pipeline/check.py --year 2027           # as if it were 2027
     python pipeline/check.py --previous DIR --keep-last-good [--fail INDICATOR]
 
 --references names the official reference figures the data must match
 (default pipeline/reference_figures.json). --previous names a folder with the
 previously committed CSVs, for the row-count check; without it that check is
 skipped.
+
+An indicator whose newest year is too old gets a warning, which doesn't change
+the exit status: its source may have stopped publishing. The limit is 2 years, or the
+indicator's own max_lag_years. --year sets the current year (default: the clock).
 
 --keep-last-good rejects the new data of every indicator with an error: it puts
 back the indicator's CSV and refresh status entry from --previous (or removes
@@ -30,6 +35,7 @@ import argparse
 import json
 import shutil
 import sys
+from datetime import date
 from pathlib import Path
 
 from indicator_data import COLUMNS, LAENDER, load_indicators, read_csv, read_status, write_status
@@ -39,6 +45,11 @@ REPORT = "_check.json"
 GEOS = {"DE", *LAENDER}
 # The largest share of rows an indicator may lose against the previous file.
 MAX_ROW_DROP = 0.2
+# How many years an indicator's newest year may lie behind the current year,
+# unless its definition sets max_lag_years.
+MAX_LAG_YEARS = 2
+# The check name of the warning about an indicator whose newest year is too old.
+STALE = "stale"
 # The check name of every finding about a reference figure.
 REFERENCE = "reference-figure"
 # The check name of the error --fail adds.
@@ -46,7 +57,7 @@ ON_PURPOSE = "on-purpose"
 
 
 def check_folder(data: Path, indicators: Path, references: Path, previous: Path | None,
-                 fail: str | None = None) -> list[dict]:
+                 this_year: int, fail: str | None = None) -> list[dict]:
     """Every finding for the indicators defined in indicators/, in the CSVs in data/.
 
     fail names an indicator to fail on purpose, to try out what happens to rejected data.
@@ -69,6 +80,7 @@ def check_folder(data: Path, indicators: Path, references: Path, previous: Path 
         for name, message in found:
             findings.append({"severity": "error", "indicator": ind["id"],
                              "check": name, "message": message})
+        findings += check_staleness(ind, data, this_year)
     return findings
 
 
@@ -103,6 +115,21 @@ def check_indicator(ind: dict, data: Path, previous: Path | None) -> list[tuple[
             out.append(("row-count", f"{len(rows)} rows, down from {len(old_rows)} "
                                      f"(more than {MAX_ROW_DROP:.0%} fewer)"))
     return out
+
+
+def check_staleness(ind: dict, data: Path, this_year: int) -> list[dict]:
+    """A warning if the indicator's newest year is older than its source's normal publication delay."""
+    path = data / f"{ind['id']}.csv"
+    if not path.exists():
+        return []
+    # Only whole years, so an odd row is no reason to crash; the structure check reports broken files.
+    years = [int(y) for r in read_csv(path)[1] if (y := r.get("year") or "").isdecimal()]
+    max_lag = ind.get("max_lag_years", MAX_LAG_YEARS)
+    if not years or max(years) >= this_year - max_lag:
+        return []
+    return [{"severity": "warning", "indicator": ind["id"], "check": STALE,
+             "message": f"the newest year is {max(years)}, more than {max_lag} year(s) before {this_year}: "
+                        f"has the source stopped publishing, or moved?"}]
 
 
 def check_references(ind: dict, data: Path, figures: list[dict]) -> list[tuple[str, str]]:
@@ -178,6 +205,8 @@ def main(argv: list[str]) -> int:
                         help="the official figures the data must match")
     parser.add_argument("--previous", type=Path, default=None,
                         help="folder with the previously committed CSVs (for the row-count check)")
+    parser.add_argument("--year", type=int, default=date.today().year,
+                        help="the current year, for the staleness check (default: from the clock)")
     parser.add_argument("--fail", metavar="INDICATOR", default=None,
                         help="fail this indicator on purpose, to try out the reject path")
     parser.add_argument("--keep-last-good", action="store_true",
@@ -192,7 +221,7 @@ def main(argv: list[str]) -> int:
     if args.keep_last_good and not args.previous:
         parser.error("--keep-last-good needs --previous")
 
-    findings = check_folder(args.data, args.indicators, args.references, args.previous, args.fail)
+    findings = check_folder(args.data, args.indicators, args.references, args.previous, args.year, args.fail)
     report = {
         "errors": sum(f["severity"] == "error" for f in findings),
         "warnings": sum(f["severity"] == "warning" for f in findings),

@@ -364,6 +364,7 @@
         "url": "https://ec.europa.eu/eurostat/databrowser/view/env_air_gge/default/table",
         "license": "CC BY 4.0"
       },
+      "max_lag_years": 3,
       "fetch": {
         "type": "eurostat",
         "dataset": "env_air_gge",
