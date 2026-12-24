@@ -545,8 +545,8 @@
       },
       "source": {
         "name": {
-          "de": "Eurostat (prc_hpi_a, prc_hicp_aind), auf Basis von Destatis",
-          "en": "Eurostat (prc_hpi_a, prc_hicp_aind), based on Destatis"
+          "de": "Eurostat (prc_hpi_a, prc_hicp_ainr), auf Basis von Destatis",
+          "en": "Eurostat (prc_hpi_a, prc_hicp_ainr), based on Destatis"
         },
         "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_a/default/table",
         "license": "CC BY 4.0"
@@ -562,13 +562,13 @@
           "TOTAL"
         ],
         "deflate": {
-          "dataset": "prc_hicp_aind",
+          "dataset": "prc_hicp_ainr",
           "filters": {
             "unit": "INX_A_AVG"
           },
-          "series_dim": "coicop",
+          "series_dim": "coicop18",
           "series_values": [
-            "CP00"
+            "TOTAL"
           ],
           "base_year": 2015
         }

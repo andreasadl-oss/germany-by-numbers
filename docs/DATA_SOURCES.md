@@ -54,7 +54,7 @@ titles (DE/EN), chart type, source and fetch specification.
 |---|---|---|---|---|
 | Economy | GDP per person (real) | Eurostat `nama_10_pc` | DE | ✅ |
 | Economy | GDP per person by Land | Eurostat `nama_10r_2gdp` | Länder | ✅ |
-| Economy | Inflation (HICP) | Eurostat `prc_hicp_aind` | DE | ✅ |
+| Economy | Inflation (HICP) | Eurostat `prc_hicp_ainr` | DE | ✅ |
 | Economy | Unemployment rate | Eurostat `une_rt_a` | DE | ✅ |
 | Economy | Unemployment by Land | Eurostat `lfst_r_lfu3rt` | Länder | ✅ |
 | Economy | Government spending by function (COFOG) | Eurostat `gov_10a_exp` | DE | ✅ |
@@ -71,7 +71,7 @@ titles (DE/EN), chart type, source and fetch specification.
 | Society | Life expectancy by Land | Eurostat `demo_r_mlifexp` | Länder | ✅ |
 | Society | Causes of death | Destatis `23211-0001` | DE | 🟡 |
 | Society | At-risk-of-poverty rate | Eurostat `ilc_li02` | DE | ✅ |
-| Society | House prices, nominal and adjusted for inflation | Eurostat `prc_hpi_a`, divided by HICP `prc_hicp_aind` | DE | ✅ |
+| Society | House prices, nominal and adjusted for inflation | Eurostat `prc_hpi_a`, divided by HICP `prc_hicp_ainr` | DE | ✅ |
 | Energy | Electricity generation by source | OWID energy-data | DE | ✅ |
 | Energy | Renewable share of electricity | OWID energy-data | DE | ✅ |
 | Energy | Primary energy by source | OWID energy-data | DE | ✅ |

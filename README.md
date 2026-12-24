@@ -112,10 +112,10 @@ column. The build stops if the chart isn't a line, a series is unknown, or the
 label lacks a language.
 
 To show a Eurostat series adjusted for inflation as well, add a `deflate` query
-for a price index with the same base year to the indicator's `fetch`:
+for a price index to the indicator's `fetch`:
 
 ```json
-"deflate": { "dataset": "prc_hicp_aind", "filters": { "unit": "INX_A_AVG" }, "series_dim": "coicop", "series_values": ["CP00"], "base_year": 2015 }
+"deflate": { "dataset": "prc_hicp_ainr", "filters": { "unit": "INX_A_AVG" }, "series_dim": "coicop18", "series_values": ["TOTAL"], "base_year": 2015 }
 ```
 
 `base_year` is the year in which the series is 100. The pipeline then writes
@@ -212,7 +212,7 @@ Each entry looks like this:
 
 ```json
 {
-  "indicator": "inflation", "geo": "DE", "series": "CP00", "year": 2023,
+  "indicator": "inflation", "geo": "DE", "series": "TOTAL", "year": 2023,
   "value": 6.0, "tolerance": 0.05,
   "citation": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2024/01/PD24_020_611.html",
   "cited": "Destatis press release 020 of 16 January 2024: HICP, +6.0 % in the annual average 2023"
