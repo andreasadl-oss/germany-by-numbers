@@ -4,9 +4,13 @@ The network is the only thing stubbed: http_get returns small JSON-stat
 documents shaped like Eurostat's answers.
 """
 
+import contextlib
+import io
 import json
 import sys
+import tempfile
 import unittest
+import unittest.mock
 import urllib.parse
 from pathlib import Path
 
@@ -153,6 +157,48 @@ class EurostatAddSeries(unittest.TestCase):
                 ind["fetch"]["add_series"][0]["as"] = name
             with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "add_series: \"as\" must name a new series"):
                 fetch.fetch_eurostat(ind)
+
+
+class FetchRun(unittest.TestCase):
+    """The exit status and the refresh status file of a whole run, with one stubbed source."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "data"
+        indicators = Path(tmp.name) / "indicators"
+        indicators.mkdir()
+        (indicators / "t.json").write_text(json.dumps({"topic": {"id": "t"}, "indicators": [
+            {"id": "wind", "fetch": {"type": "stub"}}, {"id": "solar", "fetch": {"type": "stub"}}]}))
+        self.failing = set()
+        for name, value in {"INDICATORS": indicators, "DATA": self.data, "FETCHERS": {"stub": self.fetch_one}}.items():
+            patch = unittest.mock.patch.object(fetch, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def fetch_one(self, ind):
+        if ind["id"] in self.failing:
+            raise RuntimeError(f"{ind['id']} is down")
+        return [(2024, "DE", "x", 1.0)]
+
+    def run_fetch(self):
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            status = fetch.main([])
+        return status, json.loads((self.data / "_status.json").read_text())
+
+    def test_a_run_where_a_source_failed_does_not_exit_like_a_crash(self):
+        self.failing = {"wind"}
+        status, recorded = self.run_fetch()
+        self.assertEqual(status, 3)  # Python itself exits with 1 on a crash
+        self.assertEqual(recorded["wind"]["last_error"], "wind is down")
+
+    def test_an_error_is_gone_once_the_source_works_again(self):
+        self.failing = {"wind"}
+        self.run_fetch()
+        self.failing = set()
+        status, recorded = self.run_fetch()
+        self.assertEqual(status, 0)
+        self.assertNotIn("last_error", recorded["wind"])
 
 
 if __name__ == "__main__":

@@ -57,6 +57,7 @@ embedded in another page. Sources and licences:
 indicators/*.json   what to show: titles (DE/EN), chart type, source, how to fetch it
 pipeline/fetch.py   downloads each indicator from its official source → data/<id>.csv
 pipeline/check.py   checks the CSVs in data/ before they are published (+ _check.json)
+pipeline/alarm.py   opens, updates or closes the GitHub issue about a refresh's problems
 pipeline/reference_figures.json  official figures, with citations, the data must match
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
 site/build.ts       generates the static site → dist/  (no framework)
@@ -295,7 +296,8 @@ Tests check only what a reader sees: page text, chart labels and element boxes.
 `npm test` also runs the data pipeline's own tests (`pipeline/test_*.py`, with
 `python3`, standard library only). They check what the pipeline writes for an
 indicator from stubbed source answers, what the data check reports for small
-fixture folders, and what the Destatis probe prints from stubbed GENESIS answers,
+fixture folders, what the refresh alarm does after a refresh (against a small
+fake GitHub on localhost), and what the Destatis probe prints from stubbed GENESIS answers,
 since no reader sees those steps directly. They need no network or credentials.
 To run only those: `python3 -m unittest discover -s pipeline -p "test_*.py"`.
 
@@ -338,6 +340,51 @@ purpose (check name `on-purpose`), and its file stays as it was. Locally:
 mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
 python3 pipeline/check.py --previous /tmp/previous/data --keep-last-good --fail population
 ```
+
+### Refresh alarm
+
+When a refresh, weekly or started manually, has problems, the workflow opens one
+issue, "Refresh problems", labelled `refresh-alarm` (`pipeline/alarm.py`; the
+label is created if it is missing). A push to `main` doesn't touch it. Problems are:
+
+- a fetch failure of this refresh,
+- every finding of the data check, errors and warnings,
+- a fetch or a data check that didn't finish.
+
+The issue lists each problem's indicator, source, check and message, and links
+the run. The next refresh with problems replaces the text of the open issue; the
+next clean one closes it with a comment that links the clean run. A closed alarm
+is never reopened: new problems open a new issue. The workflow only uses issues
+it opened itself, whatever their label.
+
+**Jumps wait for a person.** The data check reports a jump only in the refresh
+that brings it in, so the open alarm keeps it, in the section "Jumps from earlier
+refreshes" with a link to its run, and a clean refresh doesn't close the alarm.
+Look at the jumps (see [Jumps](#jumps)), then close the issue yourself. The
+exception is a jump in rejected data: it wasn't published, so the next refresh
+reports it again by itself, and the alarm lists it only for the run it was found
+in. The jumps are kept in the issue's text, in an HTML comment
+(`refresh-alarm-jumps`): you can add to the text, but leave that line in. If it is
+lost, the alarm says that jumps may be missing and stays open until you close it.
+
+The issue is public. Anything in a message that looks like a credential is
+replaced by `[removed]`, and messages are shown as code, so they can't mention
+people or break the table. A long list is cut to what an issue can hold.
+
+If the alarm step itself fails, it shows as failed in the run, and the data is
+still published. Read that run's summary then: a jump it brought in isn't
+reported again.
+
+To check the alarm once after a change to it, from the **Actions** tab:
+
+1. Start the workflow with **fail_indicator** set to an indicator id, for example
+   `gdp-per-capita`. It opens "Refresh problems" with an `on-purpose` row for that
+   indicator, or updates the alarm that is already open. The run's summary shows
+   the same error, and the refresh's data commit doesn't change that indicator's
+   CSV or its entry in `data/_status.json`.
+2. Start it again with **fail_indicator** empty. It closes the issue with a
+   comment linking this run. If the issue stays open instead, its text says why:
+   a real problem, or a jump that waits for you.
 
 `.github/workflows/pr.yml` guards every pull request. Its job `check` runs the
 data check against the base branch, `npm run typecheck` and `npm test`; `main`

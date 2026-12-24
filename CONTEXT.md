@@ -41,3 +41,11 @@ _Avoid_: provider
 **Refresh**:
 An automated run that re-downloads every indicator from its source, runs the data check over it and republishes the site. An indicator whose fetch fails, or whose new data has a check error (*rejected* data), keeps its last committed data.
 _Avoid_: update, sync
+
+**Refresh alarm**:
+The one open GitHub issue, labelled `refresh-alarm`, that lists the problems of the latest refresh. The workflow opens, updates and closes it; it stays open while it holds a *jump* from an earlier refresh, until the maintainer closes it.
+_Avoid_: notification, alert, report (readers report a problem; the data check writes a report)
+
+**Jump**:
+A large change between two neighbouring values of a series that the previous data didn't have, identified by indicator, geo, series and the two years, never by its values. The data check reports it once, in the refresh that brings it in.
+_Avoid_: outlier, spike
