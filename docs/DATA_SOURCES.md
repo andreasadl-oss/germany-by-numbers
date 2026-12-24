@@ -7,10 +7,11 @@ records what has been verified. Use it to decide what to add next.
 (the dataset code and filters still need checking against the live API) · 📋
 planned, no fetcher yet.
 
-> Eurostat data is fetched by the GitHub Actions workflow (the build sandbox
-> cannot reach Eurostat). Failures and their API error messages are recorded
-> in `data/_status.json`. Eurostat's national series start in 1991 because its
-> "DE" means West Germany before then (see `docs/adr/0001-unified-germany-only.md`).
+> Eurostat data is refreshed by the GitHub Actions workflow. A cloud session
+> can fetch it too if its network settings allow `ec.europa.eu`. Failures and
+> their API error messages are recorded in `data/_status.json`. Eurostat's
+> national series start in 1991 because its "DE" means West Germany before
+> then (see `docs/adr/0001-unified-germany-only.md`).
 > The exception is greenhouse gases (`env_air_gge`), which starts in 1990: it
 > republishes Germany's UNFCCC inventory, whose 1990 base year covers unified Germany.
 
