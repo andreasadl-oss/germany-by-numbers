@@ -137,6 +137,17 @@ query to the indicator's `fetch`:
 the last year kept. The query uses the indicator's geos. The fetch stops if the
 query returns more than one series, or if `as` is missing or already a series.
 
+To show Bundestag turnout for groups of Länder next to Germany, add `groups` to
+the `fetch` of a `bundeswahlleiterin` indicator with the measure `turnout`:
+
+```json
+"groups": { "east": ["DE4", "DE8", "DED", "DEE", "DEG"] }
+```
+
+Each key is a new series (label it in `series`): the group's voters divided by
+its electorate, never an average of the Länder's percentages. The fetch stops if
+a Land in a group has no result.
+
 A `bar-latest` chart whose series are the parts of one whole (they add up to
 it, for example with an `other` series computed from the source's total) can
 add `"bar_length": "share"` (the default is `"value"`). Each bar's length is

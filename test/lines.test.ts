@@ -130,7 +130,7 @@ describe("a line breaks where its series misses a year, and still joins a series
     "poverty-risk": (first, last) => ({ what: "breaks over 2002–2004", check: (s) => assert.deepEqual(s, [[[first, 2001], [2005, last]]]) }),
     "early-school-leavers": (first, last) => ({ what: "breaks at 1998", check: (s) => assert.deepEqual(s, [[[first, 1997], [1999, last]]]) }),
     "tertiary-attainment": (first, last) => ({ what: "breaks at 1998", check: (s) => assert.deepEqual(s, [[[first, 1997], [1999, last]]]) }),
-    "bundestag-turnout": (first, last) => ({ what: "joins every election", check: (s) => assert.deepEqual(s, [[[first, last]]]) }),
+    "bundestag-turnout": (first, last) => ({ what: "joins every election, in Germany, West and East", check: (s) => assert.deepEqual(s, [[[first, last]], [[first, last]], [[first, last]]]) }),
     [SECOND_VOTES]: () => ({ what: "joins every election, each party", check: (s) => assert.ok(s.length > 1 && joined(s), JSON.stringify(s)) }),
   };
   for (const [id, make] of Object.entries(cases)) {

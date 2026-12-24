@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import { dataRows, definitions, found, launch, LANGS, ROOT, servedSite, WIDTHS, withPage } from "./harness.ts";
+import { dataRows, definitions, found, launch, LANGS, ROOT, scaleDomain, servedSite, WIDTHS, withPage } from "./harness.ts";
 import type { Browser, Page } from "playwright";
 import type { PageKind, PlotSvg, Site } from "./harness.ts";
 import type { Lang } from "../site/types.ts";
@@ -237,5 +237,52 @@ describe("greenhouse gases by sector: the fall since 1990", () => {
     assert.equal(enMatch[1], deMatch[2], "both titles give the same percentage");
     const claimed = Number(enMatch[1]);
     assert.ok(fall >= claimed && fall < claimed + 5, `emissions fell ${fall.toFixed(1)} % from 1990 to ${latest}; the title says more than ${claimed} %`);
+  });
+});
+
+describe("Bundestag turnout: East and West", () => {
+  const LINES = { de: ["Deutschland", "West", "Ost"], en: ["Germany", "West", "East"] };
+  const turnout = () => found(definitions().find((ind) => ind.id === "bundestag-turnout"), "bundestag-turnout");
+  /** The gap between West and East at each election, in percentage points, oldest first. */
+  const gaps = () => {
+    const rows = dataRows("bundestag-turnout");
+    const value = (year: number, series: string) => found(rows.find((r) => r.year === year && r.series === series), `${series} ${year}`).value;
+    return Array.from(new Set(rows.map((r) => r.year))).sort((a, b) => a - b).map((year) => ({ year, gap: value(year, "west") - value(year, "east") }));
+  };
+
+  pages(({ name, width, lang }) =>
+    test(`the chart shows Germany, West and East at every election, from zero, and says Berlin is in neither group (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/bundestag-turnout/`, width, async (page) => {
+        assert.deepEqual(await page.locator("figure .legend .item").allTextContents(), LINES[lang]);
+        assert.equal((await scaleDomain(page, "y"))[0], 0, "the axis starts at zero");
+        assert.match(await page.locator("figure .subtitle").innerText(), { de: /Berlin.*zu keiner der beiden Gruppen/, en: /Berlin.*in neither group/ }[lang]);
+        const { columns, rows } = await table(page, lang);
+        assert.deepEqual(columns.slice(1), LINES[lang]);
+        for (const year of [1990, 1994, 1998, 2002, 2005, 2009, 2013, 2017, 2021, 2025]) {
+          assert.ok(rows[year]?.length === 3 && rows[year].every((v) => v > 0), `three values in ${year}: ${rows[year]}`);
+        }
+        // Voters / electorate in the Bundeswahlleiterin's results, from the ticket (#51).
+        const expected = { 1990: [77.8, 78.4, 74.4], 1994: [79.0, 80.6, 72.2], 2009: [70.8, 72.2, 64.3], 2017: [76.2, 76.9, 73.0], 2021: [76.4, 77.2, 73.8], 2025: [82.5, 83.1, 80.3] };
+        for (const [year, values] of Object.entries(expected)) assert.deepEqual(rows[year], values, year);
+      })));
+
+  test("the title: turnout is lower in the East at every election, and the gap has shrunk at each one since 2009", () => {
+    const { de, en } = turnout().title;
+    assert.match(de, /bei jeder Bundestagswahl/);
+    assert.match(en, /at every Bundestag election/);
+    assert.match(de, /seit 2009/);
+    assert.match(en, /since 2009/);
+    for (const { year, gap } of gaps()) assert.ok(gap > 0, `${year}: the East is ${gap.toFixed(1)} points below the West`);
+    const since = gaps().filter(({ year }) => year >= 2009);
+    assert.equal(since[0].year, 2009);
+    since.slice(1).forEach(({ year, gap }, i) => assert.ok(gap < since[i].gap, `${year}: ${gap.toFixed(1)} points, down from ${since[i].gap.toFixed(1)}`));
+  });
+
+  test("the subtitle gives the gap in 2009 and at the latest election", () => {
+    const { de, en } = turnout().subtitle;
+    const latest = gaps()[gaps().length - 1];
+    const [first, last] = [found(gaps().find(({ year }) => year === 2009), "2009"), latest].map(({ gap }) => gap.toFixed(1));
+    assert.ok(en.includes(`${first} percentage points in 2009 and ${last} in ${latest.year}`), en);
+    assert.ok(de.includes(`2009 noch ${first.replace(".", ",")} Prozentpunkte, ${latest.year} waren es ${last.replace(".", ",")}.`), de);
   });
 });
