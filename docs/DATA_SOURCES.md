@@ -33,7 +33,7 @@ planned, no fetcher yet.
 
 | Source | What it has | Access | Licence | Status |
 |---|---|---|---|---|
-| **Eurostat** | Harmonised German data on GDP, prices, labour, public finances (COFOG), population, health, poverty (EU-SILC), crime, education, emissions. National + Länder (NUTS 1/2) + Kreise (NUTS 3) for some series | Open REST API, JSON-stat, no key | Free reuse with attribution (CC BY 4.0) | ✅ 23 indicators |
+| **Eurostat** | Harmonised German data on GDP, prices, labour, public finances (COFOG), population, health, poverty (EU-SILC), crime, education, emissions. National + Länder (NUTS 1/2) + Kreise (NUTS 3) for some series | Open REST API, JSON-stat, no key | Free reuse with attribution (CC BY 4.0) | ✅ 24 indicators |
 | **Our World in Data** (GitHub) | Energy mix and CO₂ series from 1950 (Ember, Energy Institute, Global Carbon Budget) | CSV on GitHub, no key | CC BY 4.0 (OWID); underlying third-party data have their own terms, credited on each chart | ✅ 6 indicators |
 | **Destatis GENESIS-Online** | The primary source for nearly everything German: public finances, tax revenue by tax (Kassenmäßige Steuereinnahmen), causes of death, Mikrozensus, housing, wages (Verdiensterhebung), Länder and Kreis data | REST API `genesis.destatis.de/genesisWS/rest/2020`; needs a free account/API token | Datenlizenz Deutschland – Namensnennung 2.0 (dl-de/by-2-0) | 🟡 2 indicators wired; connected via `DESTATIS_TOKEN` (see `docs/DESTATIS_SETUP.md`) |
 | **Regionalstatistik.de** (Statistische Ämter des Bundes und der Länder) | Same GENESIS engine, for Kreise and Gemeinden: the source for a "look up your Kreis" feature | Same API as GENESIS; free account | dl-de/by-2-0 | 📋 for v2 |
@@ -86,7 +86,8 @@ titles (DE/EN), chart type, source and fetch specification.
 | Public life | Bundestag turnout by Land (latest election) | Bundeswahlleiterin, results since 1949 | Länder | ✅ |
 | Public life | Women and men killed by a partner or family member | Eurostat `crim_hom_vrel` | DE | ✅ |
 | Public life | Recorded burglary, theft, robbery | Eurostat `crim_off_cat` | DE | ✅ |
-| Public life | Tertiary attainment, 25–34 | Eurostat `edat_lfse_03` | DE | ✅ |
+| Public life | Tertiary attainment, 25–34 | Eurostat `edat_lfse_03` | DE, EU-27 | ✅ |
+| Public life | Tertiary attainment, 25–34, women and men | Eurostat `edat_lfse_03` | DE | ✅ |
 | Public life | Early school leavers | Eurostat `edat_lfse_14` | DE, EU-27 | ✅ |
 
 ## Next sources to add (suggested order)

@@ -374,6 +374,7 @@ describe("notes on the real site", () => {
     "poverty-risk": [2005, 2020],
     "early-school-leavers": [2003, 2005, 2006, 2008, 2010, 2012, 2014, 2020, 2021, 2024],
     "tertiary-attainment": [1996, 2005, 2010, 2012, 2014, 2020, 2021],
+    "tertiary-attainment-by-sex": [1996, 2005, 2010, 2012, 2014, 2020, 2021],
   };
   for (const [id, years] of Object.entries(FLAGGED_BREAKS)) {
     test(`${id} has a break note at every year its source flags a break (${years.join(", ")})`, () => {
@@ -383,7 +384,7 @@ describe("notes on the real site", () => {
   }
 
   // Eurostat flags these breaks without saying what changed: one line names them all (#90).
-  const UNEXPLAINED: Record<string, string> = { "early-school-leavers": "2005, 2008, 2010, 2012, 2024", "tertiary-attainment": "1996, 2005, 2010, 2012" };
+  const UNEXPLAINED: Record<string, string> = { "early-school-leavers": "2005, 2008, 2010, 2012, 2024", "tertiary-attainment": "1996, 2005, 2010, 2012", "tertiary-attainment-by-sex": "1996, 2005, 2010, 2012" };
   for (const [id, years] of Object.entries(UNEXPLAINED)) {
     for (const lang of LANGS) {
       test(`${id} lists the breaks Eurostat doesn't explain on one line, saying so (${lang})`, () =>
@@ -408,6 +409,17 @@ describe("notes on the real site", () => {
     assert.match(text(2006).en, /EU-27 line/);
     assert.match(text(2003).de, /beiden Linien/);
     assert.match(text(2003).en, /both lines/);
+    for (const year of [2014, 2021]) assert.doesNotMatch(text(year).de + text(year).en, /Deutschland|Germany|EU-27/, `${year}`);
+  });
+
+  // Eurostat's "b" flags in edat_lfse_03: 2014 and 2021 in both lines, the rest in Germany's only.
+  test("tertiary-attainment says which breaks are in Germany's line only", () => {
+    const notes = found(definitions.find((d) => d.id === "tertiary-attainment"), "tertiary-attainment").notes;
+    const text = (year: number) => found(notes.find((n) => n.year === year), `the ${year} note`).text;
+    for (const year of [1996, 2005, 2010, 2012, 2020]) {
+      assert.match(text(year).de, /Deutschland/, `${year}`);
+      assert.match(text(year).en, /Germany/, `${year}`);
+    }
     for (const year of [2014, 2021]) assert.doesNotMatch(text(year).de + text(year).en, /Deutschland|Germany|EU-27/, `${year}`);
   });
 
