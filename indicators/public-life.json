@@ -76,6 +76,7 @@
         "url": "https://www.bundeswahlleiterin.de/bundestagswahlen/2025/ergebnisse.html",
         "license": "dl-de/by-2-0"
       },
+      "max_lag_years": 4,
       "fetch": {
         "type": "bundeswahlleiterin",
         "url": "https://www.bundeswahlleiterin.de/dam/jcr/24d8e745-920d-431a-893a-12805bc7ef40/btw_ab49_datenbank_ergebnisse.csv",
@@ -134,6 +135,7 @@
         "url": "https://www.bundeswahlleiterin.de/bundestagswahlen/2025/ergebnisse.html",
         "license": "dl-de/by-2-0"
       },
+      "max_lag_years": 4,
       "fetch": {
         "type": "bundeswahlleiterin",
         "url": "https://www.bundeswahlleiterin.de/dam/jcr/24d8e745-920d-431a-893a-12805bc7ef40/btw_ab49_datenbank_ergebnisse.csv",
@@ -168,6 +170,7 @@
         "url": "https://www.bundeswahlleiterin.de/bundestagswahlen/2025/ergebnisse.html",
         "license": "dl-de/by-2-0"
       },
+      "max_lag_years": 4,
       "fetch": {
         "type": "bundeswahlleiterin",
         "url": "https://www.bundeswahlleiterin.de/dam/jcr/24d8e745-920d-431a-893a-12805bc7ef40/btw_ab49_datenbank_ergebnisse.csv",
@@ -201,6 +204,7 @@
         "url": "https://ec.europa.eu/eurostat/databrowser/view/crim_off_cat/default/table",
         "license": "CC BY 4.0"
       },
+      "max_lag_years": 3,
       "fetch": {
         "type": "eurostat",
         "dataset": "crim_off_cat",
@@ -247,6 +251,7 @@
         "url": "https://ec.europa.eu/eurostat/databrowser/view/crim_off_cat/default/table",
         "license": "CC BY 4.0"
       },
+      "max_lag_years": 3,
       "fetch": {
         "type": "eurostat",
         "dataset": "crim_off_cat",

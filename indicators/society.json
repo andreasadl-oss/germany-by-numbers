@@ -296,6 +296,7 @@
         "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_mlexpec/default/table",
         "license": "CC BY 4.0"
       },
+      "max_lag_years": 3,
       "fetch": {
         "type": "eurostat",
         "dataset": "demo_mlexpec",
@@ -337,6 +338,7 @@
         "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_r_mlifexp/default/table",
         "license": "CC BY 4.0"
       },
+      "max_lag_years": 3,
       "fetch": {
         "type": "eurostat",
         "dataset": "demo_r_mlifexp",
