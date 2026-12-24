@@ -381,25 +381,29 @@
     {
       "id": "early-school-leavers",
       "title": {
-        "de": "Der Anteil früher Schulabgänger ist wieder etwa so hoch wie Ende der 1990er-Jahre",
-        "en": "The share of early leavers from education is back near its late-1990s level"
+        "de": "Seit 2019 liegt der Anteil früher Schulabgänger in Deutschland über dem EU-Durchschnitt",
+        "en": "Since 2019, Germany's share of early leavers from education has been above the EU average"
       },
       "subtitle": {
-        "de": "Anteil der 18- bis 24-Jährigen ohne Abschluss der Sekundarstufe II, die nicht in Ausbildung sind, in Prozent. Brüche in der Reihe, die Eurostat kennzeichnet, sind markiert; Vergleiche über sie hinweg gelten nur näherungsweise.",
-        "en": "Share of 18 to 24-year-olds with at most lower-secondary education and not in further education or training, in percent. Breaks in the series flagged by Eurostat are marked; comparisons across them are only approximate."
+        "de": "Anteil der 18- bis 24-Jährigen ohne Abschluss der Sekundarstufe II, die nicht in Ausbildung sind, in Prozent, Deutschland und EU-27 (die heutigen 27 Mitgliedstaaten). Von 2002 bis 2018 lag Deutschland unter der EU-27, seither darüber. Brüche, die Eurostat kennzeichnet, sind markiert; Vergleiche über sie hinweg gelten nur näherungsweise.",
+        "en": "Share of 18 to 24-year-olds with at most lower-secondary education and not in further education or training, in percent, Germany and the EU-27 (today's 27 member states). From 2002 to 2018 Germany was below the EU-27; since then it has been above. Breaks flagged by Eurostat are marked; comparisons across them are only approximate."
       },
       "unit": "%",
       "chart": "line",
       "series": {
         "T": {
-          "de": "Insgesamt",
-          "en": "Total"
+          "de": "Deutschland",
+          "en": "Germany"
+        },
+        "EU27": {
+          "de": "EU-27",
+          "en": "EU-27"
         }
       },
       "source": {
         "name": {
-          "de": "Eurostat (edat_lfse_14), auf Basis der Arbeitskräfteerhebung",
-          "en": "Eurostat (edat_lfse_14), based on the German Labour Force Survey"
+          "de": "Eurostat (edat_lfse_14), auf Basis der EU-Arbeitskräfteerhebung",
+          "en": "Eurostat (edat_lfse_14), based on the EU Labour Force Survey"
         },
         "url": "https://ec.europa.eu/eurostat/databrowser/view/edat_lfse_14/default/table",
         "license": "CC BY 4.0"
@@ -414,47 +418,56 @@
         "series_dim": "sex",
         "series_values": [
           "T"
-        ]
+        ],
+        "eu27_as": "EU27"
       },
       "notes": [
         {
           "year": 2003,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet einen Bruch in beiden Linien, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in both lines without saying what changed."
           }
         },
         {
           "year": 2005,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
+          }
+        },
+        {
+          "year": 2006,
+          "kind": "break",
+          "text": {
+            "de": "Eurostat kennzeichnet einen Bruch in der Linie der EU-27, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in the EU-27 line without saying what changed."
           }
         },
         {
           "year": 2008,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
           }
         },
         {
           "year": 2010,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
           }
         },
         {
           "year": 2012,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
           }
         },
         {
@@ -469,8 +482,8 @@
           "year": 2020,
           "kind": "break",
           "text": {
-            "de": "Arbeitskräfteerhebung wird Teil des neu gestalteten Mikrozensus.",
-            "en": "The Labour Force Survey becomes part of the redesigned Mikrozensus."
+            "de": "Nur Deutschland: Die Arbeitskräfteerhebung wird Teil des neu gestalteten Mikrozensus.",
+            "en": "Germany only: the Labour Force Survey becomes part of the redesigned Mikrozensus."
           }
         },
         {
@@ -485,8 +498,8 @@
           "year": 2024,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
           }
         }
       ]

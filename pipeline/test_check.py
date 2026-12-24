@@ -40,8 +40,8 @@ class DataCheck(unittest.TestCase):
 
     # ---------------------------------------------------------------- fixtures
 
-    def define(self, ind_id: str, series: dict) -> None:
-        topic = {"topic": {"id": "energy"}, "indicators": [{"id": ind_id, "series": {
+    def define(self, ind_id: str, series: dict, **fetch) -> None:
+        topic = {"topic": {"id": "energy"}, "indicators": [{"id": ind_id, "fetch": fetch, "series": {
             key: {"de": label, "en": label} for key, label in series.items()}}]}
         (self.indicators / f"{ind_id}.json").write_text(json.dumps(topic), encoding="utf-8")
 
@@ -96,6 +96,17 @@ class DataCheck(unittest.TestCase):
 
     def test_an_unknown_geo_code_is_an_error(self):
         self.write(self.data, "electricity", [HEADER] + ROWS + [(2024, "DE11", "wind", 1.0)])
+        status, findings = self.run_check()
+        self.assertOneError(findings, "electricity", "geo")
+        self.assertNotEqual(status, 0)
+
+    def test_the_eu27_is_a_valid_geo_only_where_the_indicator_asks_for_it(self):
+        series = {"wind": "Wind", "solar": "Solar", "EU27": "EU-27"}
+        self.write(self.data, "electricity", [HEADER] + ROWS + [(2024, "EU27_2020", "EU27", 480.0)])
+        self.define("electricity", series, type="eurostat", eu27_as="EU27")
+        status, findings = self.run_check()
+        self.assertEqual((status, findings), (0, []))
+        self.define("electricity", series, type="eurostat")
         status, findings = self.run_check()
         self.assertOneError(findings, "electricity", "geo")
         self.assertNotEqual(status, 0)

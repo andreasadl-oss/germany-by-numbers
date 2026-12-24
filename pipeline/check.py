@@ -32,7 +32,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from indicator_data import COLUMNS, LAENDER, load_indicators, read_csv, read_status, write_status
+from indicator_data import COLUMNS, EU27, LAENDER, load_indicators, read_csv, read_status, write_status
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = "_check.json"
@@ -86,9 +86,11 @@ def check_indicator(ind: dict, data: Path, previous: Path | None) -> list[tuple[
         lines = ", ".join(map(str, ragged[:5])) + (" …" if len(ragged) > 5 else "")
         return [("columns", f"{len(ragged)} row(s) without exactly {len(COLUMNS)} fields, at line {lines}")]
     out = []
-    unknown = sorted({r["geo"] for r in rows} - GEOS)
+    compares = "eu27_as" in ind.get("fetch", {})
+    unknown = sorted({r["geo"] for r in rows} - GEOS - ({EU27} if compares else set()))
     if unknown:
-        out.append(("geo", f"unknown geo codes: {', '.join(unknown)} (expected DE or a Land, DE1–DEG)"))
+        expected = f"DE, a Land (DE1–DEG) or {EU27}" if compares else "DE or a Land, DE1–DEG"
+        out.append(("geo", f"unknown geo codes: {', '.join(unknown)} (expected {expected})"))
     series = {r["series"] for r in rows}
     undeclared = sorted(series - set(ind["series"]))
     if undeclared:

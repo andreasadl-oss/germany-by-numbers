@@ -23,6 +23,10 @@ STATUS = "_status.json"
 LAENDER = ["DE1", "DE2", "DE3", "DE4", "DE5", "DE6", "DE7", "DE8",
            "DE9", "DEA", "DEB", "DEC", "DED", "DEE", "DEF", "DEG"]
 
+# Eurostat's EU-27 aggregate (the 27 members since 2020), for an indicator whose
+# fetch asks for a comparison line with "eu27_as". It is not a German geography.
+EU27 = "EU27_2020"
+
 
 def load_indicators(folder: Path) -> list[dict]:
     """Every indicator in folder/*.json, each with its topic's id as "topic"."""

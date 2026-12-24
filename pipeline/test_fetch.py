@@ -16,13 +16,18 @@ import fetch  # noqa: E402
 
 def jsonstat(series_dim: str, values: dict, geo: str = "DE") -> bytes:
     """A JSON-stat 2.0 document for one geo: values maps (year, series) -> value."""
-    years = sorted({y for y, _ in values})
-    series = sorted({s for _, s in values})
+    return jsonstat_geos(series_dim, {(y, geo, s): v for (y, s), v in values.items()})
+
+
+def jsonstat_geos(series_dim: str, values: dict) -> bytes:
+    """A JSON-stat 2.0 document for several geos: values maps (year, geo, series) -> value."""
     dims = ["geo", series_dim, "time"]
-    cats = {"geo": [geo], series_dim: series, "time": [str(y) for y in years]}
+    cats = {"geo": sorted({g for _, g, _ in values}), series_dim: sorted({s for _, _, s in values}),
+            "time": sorted({str(y) for y, _, _ in values})}
     flat = {}
-    for (y, s), v in values.items():
-        flat[str(series.index(s) * len(years) + years.index(y))] = v
+    for (y, g, s), v in values.items():
+        at = cats["geo"].index(g) * len(cats[series_dim]) + cats[series_dim].index(s)
+        flat[str(at * len(cats["time"]) + cats["time"].index(str(y)))] = v
     return json.dumps({
         "id": dims,
         "size": [len(cats[d]) for d in dims],
@@ -153,6 +158,56 @@ class EurostatAddSeries(unittest.TestCase):
                 ind["fetch"]["add_series"][0]["as"] = name
             with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "add_series: \"as\" must name a new series"):
                 fetch.fetch_eurostat(ind)
+
+
+class EurostatComparisonLine(unittest.TestCase):
+    """"eu27_as" asks for one line for the EU-27 beside Germany, under a series key of its own."""
+
+    def setUp(self):
+        self.urls = []
+        self.real_get = fetch.http_get
+
+    def tearDown(self):
+        fetch.http_get = self.real_get
+
+    def answer(self, doc: bytes) -> None:
+        def get(url):
+            self.urls.append(url)
+            return doc
+        fetch.http_get = get
+
+    def query(self, series_dim: str = "sex", series: tuple = ("T",), **extra) -> dict:
+        return {"fetch": {"type": "eurostat", "dataset": "edat", "filters": {"unit": "PC"},
+                          "series_dim": series_dim, "series_values": list(series), **extra}}
+
+    def test_eu27_rows_have_their_own_geo_and_series_whatever_the_series_dimension(self):
+        for dim, code in (("sex", "T"), ("isced11", "ED5-8")):
+            with self.subTest(series_dim=dim):
+                self.answer(jsonstat_geos(dim, {(2001, "DE", code): 12.3, (2002, "DE", code): 12.5,
+                                                (2002, "EU27_2020", code): 16.9}))
+                rows = fetch.fetch_eurostat(self.query(dim, (code,), eu27_as="EU27"))
+                self.assertEqual(sorted(rows), [(2001, "DE", code, 12.3), (2002, "DE", code, 12.5),
+                                                (2002, "EU27_2020", "EU27", 16.9)])
+                asked = urllib.parse.parse_qs(urllib.parse.urlparse(self.urls[-1]).query)
+                self.assertEqual(asked["geo"], ["DE", "EU27_2020"])
+
+    def test_without_the_option_the_request_is_unchanged(self):
+        self.answer(jsonstat("sex", {(2002, "T"): 12.5}))
+        rows = fetch.fetch_eurostat(self.query())
+        self.assertEqual(rows, [(2002, "DE", "T", 12.5)])
+        self.assertEqual(self.urls, ["https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/edat"
+                                     "?format=JSON&lang=EN&geo=DE&unit=PC&sex=T"])
+
+    def test_stops_when_the_key_is_empty_or_already_a_series(self):
+        self.answer(jsonstat_geos("sex", {(2002, "DE", "T"): 12.5, (2002, "EU27_2020", "T"): 16.9}))
+        for name in ("", "T", True):
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "eu27_as: must name a new series"):
+                fetch.fetch_eurostat(self.query(eu27_as=name))
+
+    def test_stops_when_the_query_asks_for_more_than_one_series(self):
+        self.answer(jsonstat_geos("sex", {(2002, "DE", "F"): 12.5, (2002, "DE", "M"): 12.6}))
+        with self.assertRaisesRegex(RuntimeError, "eu27_as: the query must ask for one series"):
+            fetch.fetch_eurostat(self.query(series=("F", "M"), eu27_as="EU27"))
 
 
 class BundestagTurnoutGroups(unittest.TestCase):
