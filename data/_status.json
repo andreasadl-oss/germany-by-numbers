@@ -248,8 +248,16 @@
     ]
   },
   "tertiary-attainment": {
-    "rows": 33,
-    "updated": "2026-12-21",
+    "rows": 57,
+    "updated": "2026-12-24",
+    "years": [
+      1992,
+      2025
+    ]
+  },
+  "tertiary-attainment-by-sex": {
+    "rows": 66,
+    "updated": "2026-12-24",
     "years": [
       1992,
       2025

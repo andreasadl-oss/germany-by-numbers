@@ -323,6 +323,81 @@ describe("early school leavers: Germany and the EU-27", () => {
   });
 });
 
+describe("tertiary attainment: Germany and the EU-27, women and men", () => {
+  const EU = "tertiary-attainment";
+  const SEX = "tertiary-attainment-by-sex";
+  const LINES: Record<string, Record<Lang, string[]>> = {
+    [EU]: { de: ["Deutschland", "EU-27"], en: ["Germany", "EU-27"] },
+    [SEX]: { de: ["Frauen", "Männer"], en: ["Women", "Men"] },
+  };
+  // Eurostat, edat_lfse_03, as given in the ticket (#53) and read from its API.
+  const VALUES: Record<string, Record<string, number[]>> = {
+    [EU]: { 2002: [21, 23.1], 2015: [29.6, 36.5], 2025: [40.9, 44.8] },
+    [SEX]: { 2005: [22.1, 22.8], 2006: [22.3, 21.6], 2015: [30.6, 28.6], 2025: [44.1, 38] },
+  };
+  const definition = (id: string) => found(definitions().find((ind) => ind.id === id), id);
+  /** Two series side by side, for every year that has both. */
+  const pairs = (id: string, first: string, second: string) => {
+    const rows = dataRows(id);
+    const value = (year: number, series: string) => rows.find((r) => r.year === year && r.series === series)?.value;
+    return Array.from(new Set(rows.map((r) => r.year))).sort((a, b) => a - b)
+      .flatMap((year) => {
+        const [a, b] = [value(year, first), value(year, second)];
+        return a === undefined || b === undefined ? [] : [{ year, a, b }];
+      });
+  };
+
+  for (const [id, other] of [[EU, SEX], [SEX, EU]]) {
+    pages(({ name, width, lang }) =>
+      test(`${id} shows both lines and links to ${other} (${lang}, ${name})`, () =>
+        withPage(browser, `${site.url}${lang}/chart/${id}/`, width, async (page) => {
+          assert.deepEqual(await page.locator("figure .legend .item").allTextContents(), LINES[id][lang]);
+          assert.equal(await page.locator('figure .plot svg g[aria-label="line"] path').count(), 2, "two lines");
+          const links = await page.locator("figure .see-also a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+          assert.equal(links.length, 1, "one link to a related chart");
+          assert.ok(links[0].endsWith(`/chart/${other}/`), links[0]);
+          const { columns, rows } = await table(page, lang);
+          assert.deepEqual(columns.slice(1), LINES[id][lang]);
+          for (const [year, values] of Object.entries(VALUES[id])) assert.deepEqual(rows[year], values, year);
+        })));
+  }
+
+  test("the chart by sex comes directly after the chart with the EU-27", () => {
+    const ids = definitions().map((ind) => ind.id);
+    assert.equal(ids[ids.indexOf(EU) + 1], SEX);
+  });
+
+  test("the title: Germany has been below the EU average in every year since 2002", () => {
+    const { de, en } = definition(EU).title;
+    assert.match(de, /^Seit 2002 .* jedes Jahr unter dem EU-Durchschnitt$/);
+    assert.match(en, /^Since 2002, .* below the EU average every year$/);
+    const years = pairs(EU, "ED5-8", "EU27");
+    const latest = Math.max(...dataRows(EU).map((r) => r.year));
+    assert.deepEqual(years.map(({ year }) => year), Array.from({ length: latest - 2001 }, (_, i) => 2002 + i), "both lines in every year since 2002");
+    for (const { year, a, b } of years) assert.ok(a < b, `${year}: Germany ${a}, EU-27 ${b}`);
+  });
+
+  // The UNESCO/OECD/Eurostat manual on education statistics counts dual-system
+  // apprenticeships as upper secondary (ISCED 3); Eurostat's tertiary is ISCED 5-8.
+  test("the subtitle says that dual vocational training isn't tertiary, so the gap doesn't mean less training", () => {
+    const { de, en } = definition(EU).subtitle;
+    assert.match(de, /duale Berufsausbildung zählt nicht als tertiär.*bedeutet .* nicht, .*weniger/);
+    assert.match(en, /dual vocational training \(Ausbildung\) doesn't count as tertiary.*doesn't mean .*less/);
+  });
+
+  test("the title and subtitle by sex: women ahead in every year since 2006, men in every year before", () => {
+    const { title, subtitle } = definition(SEX);
+    assert.match(title.de, /^Seit 2006 haben junge Frauen .* häufiger .* als junge Männer$/);
+    assert.match(title.en, /^Since 2006, young women .* more likely than young men/);
+    assert.match(subtitle.de, /Bis 2005 lagen die Männer vorn/);
+    assert.match(subtitle.en, /Until 2005, men were ahead/);
+    const years = pairs(SEX, "F", "M");
+    assert.equal(years.length, new Set(dataRows(SEX).map((r) => r.year)).size, "women and men in every year");
+    assert.equal(years[0].year, 1992);
+    for (const { year, a, b } of years) assert.ok(year >= 2006 ? a > b : a < b, `${year}: women ${a}, men ${b}`);
+  });
+});
+
 describe("Bundestag turnout: East and West", () => {
   const LINES = { de: ["Deutschland", "West", "Ost"], en: ["Germany", "West", "East"] };
   const turnout = () => found(definitions().find((ind) => ind.id === "bundestag-turnout"), "bundestag-turnout");

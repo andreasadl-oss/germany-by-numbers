@@ -283,25 +283,30 @@
     {
       "id": "tertiary-attainment",
       "title": {
-        "de": "Der Anteil junger Erwachsener mit Hochschul- oder Meisterabschluss ist seit Anfang der 1990er-Jahre deutlich gestiegen",
-        "en": "The share of young adults with a tertiary qualification has risen markedly since the early 1990s"
+        "de": "Seit 2002 liegt der Anteil junger Erwachsener mit Hochschul- oder Meisterabschluss in Deutschland jedes Jahr unter dem EU-Durchschnitt",
+        "en": "Since 2002, Germany's share of young adults with a tertiary qualification has been below the EU average every year"
       },
       "subtitle": {
-        "de": "Anteil der 25- bis 34-Jährigen mit tertiärem Abschluss (ISCED 5–8, inkl. Meister/Techniker), in Prozent, Deutschland, seit 1992. Brüche in der Reihe, die Eurostat kennzeichnet, sind markiert; Vergleiche über sie hinweg gelten nur näherungsweise.",
-        "en": "Share of 25 to 34-year-olds with a tertiary qualification (ISCED 5–8, incl. master craftsman/technician), in percent, Germany, since 1992. Breaks in the series flagged by Eurostat are marked; comparisons across them are only approximate."
+        "de": "Anteil der 25- bis 34-Jährigen mit tertiärem Abschluss (ISCED 5–8, inkl. Meister/Techniker), in Prozent, Deutschland seit 1992 und EU-27 (die heutigen 27 Mitgliedstaaten) seit 2002. Die duale Berufsausbildung zählt nicht als tertiär; der Abstand bedeutet also nicht, dass junge Menschen in Deutschland weniger ausgebildet sind. Brüche, die Eurostat kennzeichnet, sind markiert; Vergleiche über sie hinweg gelten nur näherungsweise.",
+        "en": "Share of 25 to 34-year-olds with a tertiary qualification (ISCED 5–8, incl. master craftsman/technician), in percent, Germany since 1992 and the EU-27 (today's 27 member states) since 2002. Germany's dual vocational training (Ausbildung) doesn't count as tertiary, so the gap doesn't mean that young people in Germany have less training. Breaks flagged by Eurostat are marked; comparisons across them are only approximate."
       },
+      "see_also": ["tertiary-attainment-by-sex"],
       "unit": "%",
       "chart": "line",
       "series": {
         "ED5-8": {
-          "de": "Tertiärer Abschluss",
-          "en": "Tertiary qualification"
+          "de": "Deutschland",
+          "en": "Germany"
+        },
+        "EU27": {
+          "de": "EU-27",
+          "en": "EU-27"
         }
       },
       "source": {
         "name": {
-          "de": "Eurostat (edat_lfse_03), auf Basis der Arbeitskräfteerhebung",
-          "en": "Eurostat (edat_lfse_03), based on the German Labour Force Survey"
+          "de": "Eurostat (edat_lfse_03), auf Basis der EU-Arbeitskräfteerhebung",
+          "en": "Eurostat (edat_lfse_03), based on the EU Labour Force Survey"
         },
         "url": "https://ec.europa.eu/eurostat/databrowser/view/edat_lfse_03/default/table",
         "license": "CC BY 4.0"
@@ -317,6 +322,111 @@
         "series_dim": "isced11",
         "series_values": [
           "ED5-8"
+        ],
+        "eu27_as": "EU27"
+      },
+      "notes": [
+        {
+          "year": 1996,
+          "kind": "break",
+          "text": {
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
+          }
+        },
+        {
+          "year": 2005,
+          "kind": "break",
+          "text": {
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
+          }
+        },
+        {
+          "year": 2010,
+          "kind": "break",
+          "text": {
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
+          }
+        },
+        {
+          "year": 2012,
+          "kind": "break",
+          "text": {
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Linie für Deutschland, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in Germany's line in these years without saying what changed."
+          }
+        },
+        {
+          "year": 2014,
+          "kind": "break",
+          "text": {
+            "de": "Bildungsklassifikation ISCED 2011 ersetzt ISCED 1997.",
+            "en": "The ISCED 2011 education classification replaces ISCED 1997."
+          }
+        },
+        {
+          "year": 2020,
+          "kind": "break",
+          "text": {
+            "de": "Nur Deutschland: Die Arbeitskräfteerhebung wird Teil des neu gestalteten Mikrozensus.",
+            "en": "Germany only: the Labour Force Survey becomes part of the redesigned Mikrozensus."
+          }
+        },
+        {
+          "year": 2021,
+          "kind": "break",
+          "text": {
+            "de": "Eine neue EU-Verordnung regelt die Erhebung.",
+            "en": "A new EU regulation governs the survey."
+          }
+        }
+      ]
+    },
+    {
+      "id": "tertiary-attainment-by-sex",
+      "title": {
+        "de": "Seit 2006 haben junge Frauen in Deutschland häufiger einen Hochschul- oder Meisterabschluss als junge Männer",
+        "en": "Since 2006, young women in Germany have been more likely than young men to have a tertiary qualification"
+      },
+      "subtitle": {
+        "de": "Anteil der 25- bis 34-jährigen Frauen und Männer mit tertiärem Abschluss (ISCED 5–8, inkl. Meister/Techniker), in Prozent, Deutschland, seit 1992. Bis 2005 lagen die Männer vorn. Brüche, die Eurostat kennzeichnet, sind markiert; Vergleiche über sie hinweg gelten nur näherungsweise.",
+        "en": "Share of women and men aged 25 to 34 with a tertiary qualification (ISCED 5–8, incl. master craftsman/technician), in percent, Germany, since 1992. Until 2005, men were ahead. Breaks flagged by Eurostat are marked; comparisons across them are only approximate."
+      },
+      "see_also": ["tertiary-attainment"],
+      "unit": "%",
+      "chart": "line",
+      "series": {
+        "F": {
+          "de": "Frauen",
+          "en": "Women"
+        },
+        "M": {
+          "de": "Männer",
+          "en": "Men"
+        }
+      },
+      "source": {
+        "name": {
+          "de": "Eurostat (edat_lfse_03), auf Basis der Arbeitskräfteerhebung",
+          "en": "Eurostat (edat_lfse_03), based on the German Labour Force Survey"
+        },
+        "url": "https://ec.europa.eu/eurostat/databrowser/view/edat_lfse_03/default/table",
+        "license": "CC BY 4.0"
+      },
+      "fetch": {
+        "type": "eurostat",
+        "dataset": "edat_lfse_03",
+        "filters": {
+          "isced11": "ED5-8",
+          "age": "Y25-34",
+          "unit": "PC"
+        },
+        "series_dim": "sex",
+        "series_values": [
+          "F",
+          "M"
         ]
       },
       "notes": [
@@ -324,32 +434,32 @@
           "year": 1996,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in beiden Linien, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in both lines in these years without saying what changed."
           }
         },
         {
           "year": 2005,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in beiden Linien, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in both lines in these years without saying what changed."
           }
         },
         {
           "year": 2010,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in beiden Linien, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in both lines in these years without saying what changed."
           }
         },
         {
           "year": 2012,
           "kind": "break",
           "text": {
-            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in der Reihe, ohne zu sagen, was sich geändert hat.",
-            "en": "Eurostat flags a break in the series in these years without saying what changed."
+            "de": "Eurostat kennzeichnet in diesen Jahren einen Bruch in beiden Linien, ohne zu sagen, was sich geändert hat.",
+            "en": "Eurostat flags a break in both lines in these years without saying what changed."
           }
         },
         {
