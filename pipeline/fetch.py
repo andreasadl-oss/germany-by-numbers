@@ -264,6 +264,11 @@ def load_bundestag_results(url: str) -> dict:
 
 
 def fetch_bundeswahlleiterin(ind: dict) -> list[tuple]:
+    """Turnout or second-vote shares for Germany, and per Land if the indicator asks.
+
+    With the turnout measure, "groups" ({series key: [Land codes]}) adds a series
+    per group of Länder, under geo DE.
+    """
     spec = ind["fetch"]
     data = load_bundestag_results(spec["url"])
     geos = ["DE"] + (LAENDER if ind.get("geo") == "laender" else [])
@@ -291,7 +296,23 @@ def fetch_bundeswahlleiterin(ind: dict) -> list[tuple]:
                     rows.append((year, geo, "other", 100 - named))
             else:
                 raise RuntimeError(f"unknown measure {spec['measure']}")
+        if spec["measure"] == "turnout":
+            for key, laender in spec.get("groups", {}).items():
+                rows.append((year, "DE", key, group_turnout(data, year, key, laender)))
     return rows
+
+
+def group_turnout(data: dict, year: int, key: str, laender: list[str]) -> float:
+    """Turnout over several Länder together: their voters / their electorate, in %.
+
+    Stops if a Land has no result, as the group would then quietly be a smaller one.
+    """
+    counts = {geo: [data.get((label, year, geo, "Zweitstimmen")) for label in ("Wählende", "Wahlberechtigte")]
+              for geo in laender}
+    missing = [geo for geo, found in counts.items() if not all(found)]
+    if missing:
+        raise RuntimeError(f"group {key}: no turnout in {year} for {', '.join(missing)}")
+    return 100 * sum(v for v, _ in counts.values()) / sum(e for _, e in counts.values())
 
 
 # ---------------------------------------------------------------- Destatis GENESIS
