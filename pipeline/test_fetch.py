@@ -210,5 +210,54 @@ class EurostatComparisonLine(unittest.TestCase):
             fetch.fetch_eurostat(self.query(series=("F", "M"), eu27_as="EU27"))
 
 
+class BundestagTurnoutGroups(unittest.TestCase):
+    EAST = ["DE4", "DE8"]
+    WEST = ["DE1", "DE5"]
+
+    def setUp(self):
+        self.real_get = fetch.http_get
+        fetch.http_get = lambda url: self.table
+        fetch._bwl_cache.clear()
+
+    def tearDown(self):
+        fetch.http_get = self.real_get
+        fetch._bwl_cache.clear()
+
+    def results(self, counts: dict) -> bytes:
+        """The Bundeswahlleiterin's table for 2025: counts maps Land name -> (eligible, voters); any other is "–"."""
+        lands = list(fetch.LAND_CODES)
+        lines = [["Merkmal/Partei", "Jahr", ""] + lands, ["", "", ""] + ["Zweitstimmen"] * 17, ["", "", ""] + ["Anzahl"] * 17]
+        for i, label in enumerate(["Wahlberechtigte", "Wählende"]):
+            lines.append([label, "2025", ""] + [str(counts[land][i]) if land in counts else "–" for land in lands])
+        return "\n".join(";".join(line) for line in lines).encode()
+
+    def turnout(self, **extra):
+        return {"series": {}, "fetch": {"type": "bundeswahlleiterin", "url": "results.csv", "measure": "turnout",
+                                        "from_year": 1990, "groups": {"west": self.WEST, "east": self.EAST}, **extra}}
+
+    # Berlin is large and has a turnout of 10 %, so it would show in either group.
+    COUNTS = {"Deutschland": (3000, 1510), "Berlin": (1000, 100),
+              "Baden-Württemberg": (900, 810), "Bremen": (100, 50),
+              "Brandenburg": (800, 480), "Mecklenburg-Vorpommern": (200, 70)}
+
+    def test_groups_are_weighted_by_electorate_and_leave_out_berlin(self):
+        self.table = self.results(self.COUNTS)
+        rows = {(y, g, s): round(v, 6) for y, g, s, v in fetch.fetch_bundeswahlleiterin(self.turnout())}
+        # West 860 of 1000 (its Länder average 70 %), East 550 of 1000 (47.5 %).
+        self.assertEqual(rows, {(2025, "DE", "turnout"): 50.333333, (2025, "DE", "west"): 86.0, (2025, "DE", "east"): 55.0})
+
+    def test_stops_when_a_land_of_a_group_has_no_result(self):
+        self.table = self.results({land: c for land, c in self.COUNTS.items() if land != "Bremen"})
+        with self.assertRaisesRegex(RuntimeError, "west.*2025.*DE5"):
+            fetch.fetch_bundeswahlleiterin(self.turnout())
+
+    def test_the_turnout_chart_asks_for_east_and_west_without_berlin(self):
+        ind = next(i for i in fetch.load_indicators(fetch.INDICATORS) if i["id"] == "bundestag-turnout")
+        self.assertEqual({k: sorted(v) for k, v in ind["fetch"]["groups"].items()}, {
+            "west": ["DE1", "DE2", "DE5", "DE6", "DE7", "DE9", "DEA", "DEB", "DEC", "DEF"],
+            "east": ["DE4", "DE8", "DED", "DEE", "DEG"],
+        })
+
+
 if __name__ == "__main__":
     unittest.main()

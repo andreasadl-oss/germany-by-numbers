@@ -147,10 +147,21 @@ name the line's series key in the indicator's `fetch`:
 The same query then also asks for Eurostat's EU-27 aggregate. Its rows go in the
 indicator's CSV with `geo` `EU27_2020` and the series key given here. Label that
 key in `series`, after Germany's, so that Germany keeps the first colour. It
-works with any `series_dim`. The fetch stops if the query asks for more than one series, or if
-the key is empty or already a series. The data check accepts `EU27_2020` only
-for an indicator with this option. Break notes must then cover both lines: a
-note about a break in one line only says which line.
+works with any `series_dim`. The fetch stops if the query asks for more than one
+series, or if the key is empty or already a series. The data check accepts
+`EU27_2020` only for an indicator with this option. Break notes must then cover
+both lines: a note about a break in one line only says which line.
+
+To show Bundestag turnout for groups of Länder next to Germany, add `groups` to
+the `fetch` of a `bundeswahlleiterin` indicator with the measure `turnout`:
+
+```json
+"groups": { "east": ["DE4", "DE8", "DED", "DEE", "DEG"] }
+```
+
+Each key is a new series (label it in `series`): the group's voters divided by
+its electorate, never an average of the Länder's percentages. The fetch stops if
+a Land in a group has no result.
 
 A `bar-latest` chart whose series are the parts of one whole (they add up to
 it, for example with an `other` series computed from the source's total) can

@@ -82,7 +82,7 @@ titles (DE/EN), chart type, source and fetch specification.
 | Energy | CO₂ per person, territorial vs. consumption | OWID co2-data | DE | ✅ |
 | Energy | GHG emissions by sector | Eurostat `env_air_gge` | DE | ✅ |
 | Public life | Bundestag second votes by party, 1990–2025 | Bundeswahlleiterin, results since 1949 | DE | ✅ |
-| Public life | Bundestag turnout, 1990–2025 | Bundeswahlleiterin, results since 1949 | DE | ✅ |
+| Public life | Bundestag turnout, Germany, West and East, 1990–2025 | Bundeswahlleiterin, results since 1949 | DE | ✅ |
 | Public life | Bundestag turnout by Land (latest election) | Bundeswahlleiterin, results since 1949 | Länder | ✅ |
 | Public life | Women and men killed by a partner or family member | Eurostat `crim_hom_vrel` | DE | ✅ |
 | Public life | Recorded burglary, theft, robbery | Eurostat `crim_off_cat` | DE | ✅ |
