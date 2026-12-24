@@ -47,5 +47,5 @@ The one open GitHub issue, labelled `refresh-alarm`, that lists the problems of 
 _Avoid_: notification, alert, report (readers report a problem; the data check writes a report)
 
 **Jump**:
-A large change between two neighbouring values of a series that the previous data didn't have, identified by indicator, geo, series and the two years, never by its values. The data check reports it once, in the refresh that brings it in.
+A large change between two neighbouring values of a series, identified by indicator, geo, series and the two years, never by its values. The data check reports it once, in the refresh that brings it in.
 _Avoid_: outlier, spike

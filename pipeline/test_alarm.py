@@ -128,6 +128,29 @@ class Decision(Refreshes):
         self.assertIn("fetch didn't finish", todo["body"])
         self.assertIn("data check didn't finish", todo["body"])
 
+    def test_a_source_without_a_name_costs_only_that_name(self):
+        for source in ({"name": {"de": "Windamt"}}, {"name": {"en": 5}}, {"name": "Windamt"}, None):
+            with self.subTest(source=source):
+                (self.indicators / "energy.json").write_text(json.dumps({"topic": {"id": "energy"}, "indicators": [
+                    {"id": "wind", "source": source},
+                    {"id": "solar", "source": {"name": {"en": "Solar Office"}}}]}), encoding="utf-8")
+                self.refresh(failed={"wind": "HTTP Error 503", "solar": "HTTP Error 404", "removed": "HTTP Error 410"})
+                body = self.decide(fetch_exit="3")["body"]
+                self.assertIn("| `wind` | – | `fetch` | `HTTP Error 503` |", body)
+                self.assertIn("| `solar` | `Solar Office` | `fetch` | `HTTP Error 404` |", body)
+                self.assertNotIn("HTTP Error 410", body)
+
+    def test_fetch_failures_are_listed_even_if_the_definitions_cannot_be_read(self):
+        self.refresh([STALE])
+        first = self.decide()["body"]
+        self.refresh(failed={"solar": "HTTP Error 503"})
+        for definitions in ("{", "[]", '{"topic": {"id": "energy"}, "indicators": [{}]}'):
+            with self.subTest(definitions):
+                (self.indicators / "energy.json").write_text(definitions)
+                todo = self.decide(fetch_exit="3", body=first)
+                self.assertEqual(todo["action"], "update")
+                self.assertIn("HTTP Error 503", todo["body"])
+
     # ---------------------------------------------------------------- jumps
 
     def test_a_jump_of_an_earlier_run_is_still_listed_once_with_its_run(self):
@@ -241,11 +264,48 @@ class PublicText(Refreshes):
             "rejected ghp_S3cret7890123456789012345678901234",
             "rejected 0a1b2c3d4e5f60718293a4b5c6S3cret",
             "rejected eyJhbGciOi.eyJzdWIiOi.S3cret",
+            "GET https://example.org/data?key=S3cret failed",
+            "GET https://example.org/data?a=1&auth=S3cret failed",
+            "GET https://example.org/data?a=1&pass=S3cret failed",
+            "GET https://example.org/data?a=1&sig=S3cret failed",
+            "GET https://example.org/data?session=S3cret failed",
+            "GET https://example.org/data?session_id=S3cret failed",
+            "GET https://example.org/data?next=%2Fdata%3Fkey%3DS3cret failed",
+            "password S3cret",
+            "wrong password 'S3cret'",
+            "the password is S3cret",
+            "password 'my S3cret'",
+            "Token abcdefS3cret",
+            "DESTATIS_PASSWORD S3cret",
+            "invalid API key S3cret",
+            "Authorization Basic S3cret=",
+            "password%3DS3cret",
+            "password%253DS3cret",
+            "%22password%22%3A%22S3cret%22",
+            "password: my S3cret",
+            "password=my very S3cret",
+            "password: my, S3cret",
         ):
             with self.subTest(error):
                 shown = self.message(error)
                 self.assertNotIn("S3cret", shown)
                 self.assertIn("[removed]", shown)
+
+    def test_short_credentials_and_ones_without_a_digit_are_removed_too(self):
+        for error, secret in (("Authorization Basic S3c=", "S3c="), ("password hunter2", "hunter2"),
+                              ("Token abcdefGhijk", "abcdefGhijk"), ("password: correct horse", "horse"),
+                              ("https://example.org/?key=abc failed", "abc")):
+            with self.subTest(error):
+                shown = self.message(error)
+                self.assertNotIn(secret, shown)
+                self.assertIn("[removed]", shown)
+
+    def test_what_follows_a_url_with_a_credential_stays(self):
+        for query in ("token=S3cret", "key=S3cret&geo=DE", "a=1&password=S3cret", "next=x%26token%3DS3cret"):
+            with self.subTest(query):
+                shown = self.message(f"GET https://example.org/data?{query} failed: HTTP Error 404: Not Found")
+                self.assertNotIn("S3cret", shown)
+                self.assertIn("failed: HTTP Error 404: Not Found", shown)
 
     def test_ordinary_messages_stay_as_they_are(self):
         for error in (
@@ -253,9 +313,35 @@ class PublicText(Refreshes):
             "GET https://www.bundeswahlleiterin.de/dam/jcr/ce2d2b6a-f211-4355-8eea-355c98cd4e47/btw_ab49.csv failed",
             "no Destatis credentials (DESTATIS_TOKEN not set)",
             "GENESIS 23211-0001: 104 Es gibt keine Objekte zum angegebenen Selektionskriterium",
+            "GENESIS 23211-0001: 15 Benutzername oder Passwort falsch, siehe Tabelle 23211-0001",
+            'GET https://ec.europa.eu/eurostat/api/data/ilc_li02?geo=DE&unit=PC failed: HTTP Error 400: Bad Request | '
+            '{ "error": [{"status": 400,"id": 150,"label": "INVALID_QUERY_DIMENSION: Dimension \\"INDIC_IL\\" is not defined"}]}',
+            "GET https://example.org/data?passengers=1&design=2&keyword=x failed: timed out",
+            "ambiguous result: several values per year; filter these dimensions: ['statinfo(2)', 'rskpovth(8)']",
+            "labels not in 42131-0002/WZ08: ['Basic metals']; available: ['Basic pharmaceuticals', 'Key industries']",
+            "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+            "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
+            "Unexpected token < in JSON at position 0",
+            "invalid token at line 12, column 5",
+            "the key 'geo' is missing; key: geo, expected 16 keys in 2024",
+            "a token is required; the password was wrong or the secret has expired",
+            "add_series: \"as\" must name a new series, got 'pass'",
         ):
             with self.subTest(error):
-                self.assertEqual(self.message(error), f"`{error}` |")
+                self.assertEqual(self.message(error), f"`{error.replace('|', '¦')}` |")
+
+    def test_the_data_checks_messages_stay_as_they_are(self):
+        for finding in (
+            WRONG, STALE, jump(),
+            {**WRONG, "message": "series not declared in the indicator: key, token, basic_materials"},
+            {**WRONG, "message": "declared series without data: key, token"},
+            {**WRONG, "message": "columns are year, geo, key, value; expected year, geo, series, value"},
+            {**WRONG, "message": "2024 DE key is 'n/a', not a number (Destatis, table 23211-0001, 2025-07-01)"},
+            {**WRONG, "message": "no value for 2024 DE token, which a reference figure checks (Destatis, 2025)"},
+        ):
+            with self.subTest(finding["message"]):
+                self.refresh([finding])
+                self.assertIn(f"| `{finding['message']}` |", self.decide()["body"])
 
     def test_text_from_elsewhere_stays_inside_its_cell_as_code(self):
         for error in ("a | b \\| c", "a\n\n## b\r\nc\u2028d", "`@someone` ``` @someone", "<img src=x> <!-- #1",

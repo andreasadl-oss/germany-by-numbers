@@ -364,8 +364,9 @@ Look at the jumps (see [Jumps](#jumps)), then close the issue yourself. The
 exception is a jump in rejected data: it wasn't published, so the next refresh
 reports it again by itself, and the alarm lists it only for the run it was found
 in. The jumps are kept in the issue's text, in an HTML comment
-(`refresh-alarm-jumps`): you can add to the text, but leave that line in. If it is
-lost, the alarm says that jumps may be missing and stays open until you close it.
+(`refresh-alarm-jumps`); leave that line in. If it is lost, the alarm says that
+jumps may be missing and stays open until you close it. Write your notes as
+comments on the issue: a later refresh replaces its text, but not the comments.
 
 The issue is public. Anything in a message that looks like a credential is
 replaced by `[removed]`, and messages are shown as code, so they can't mention
