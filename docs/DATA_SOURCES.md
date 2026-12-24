@@ -82,7 +82,7 @@ titles (DE/EN), chart type, source and fetch specification.
 | Public life | Bundestag second votes by party, 1990–2025 | Bundeswahlleiterin, results since 1949 | DE | ✅ |
 | Public life | Bundestag turnout, Germany, West and East, 1990–2025 | Bundeswahlleiterin, results since 1949 | DE | ✅ |
 | Public life | Bundestag turnout by Land (latest election) | Bundeswahlleiterin, results since 1949 | Länder | ✅ |
-| Public life | Intentional homicide rate | Eurostat `crim_off_cat` | DE | ✅ |
+| Public life | Women and men killed by a partner or family member | Eurostat `crim_hom_vrel` | DE | ✅ |
 | Public life | Recorded burglary, theft, robbery | Eurostat `crim_off_cat` | DE | ✅ |
 | Public life | Tertiary attainment, 25–34 | Eurostat `edat_lfse_03` | DE | ✅ |
 | Public life | Early school leavers | Eurostat `edat_lfse_14` | DE | ✅ |

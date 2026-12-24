@@ -188,40 +188,46 @@
       }
     },
     {
-      "id": "homicide-rate",
+      "id": "homicide-partner-family",
       "title": {
-        "de": "Die Polizei erfasst weniger als eine vorsätzliche Tötung je 100.000 Einwohner im Jahr",
-        "en": "Police record fewer than one intentional homicide per 100,000 residents a year"
+        "de": "Die meisten Menschen, die durch Partner oder Familienangehörige getötet werden, sind Frauen",
+        "en": "Most people killed by a partner or family member are women"
       },
       "subtitle": {
-        "de": "Von der Polizei erfasste vorsätzliche Tötungen pro Jahr je 100.000 Einwohner, Deutschland.",
-        "en": "Intentional homicides recorded by the police per year, per 100,000 residents, Germany."
+        "de": "Von der Polizei erfasste Frauen und Männer, die durch Partner oder Familienangehörige getötet wurden, Anzahl pro Jahr, Deutschland, seit 2015. Laut Eurostat umfassen die deutschen Zahlen zu vorsätzlichen Tötungen vollendete Taten wie Mord, Totschlag und Körperverletzung mit Todesfolge, keine Versuche.",
+        "en": "Women and men killed by an intimate partner or family member, as recorded by the police, number per year, Germany, since 2015. According to Eurostat, Germany's figures on intentional homicide cover completed acts such as murder, manslaughter and bodily injury resulting in death, not attempts."
       },
       "unit": "",
       "chart": "line",
       "series": {
-        "ICCS0101": {
-          "de": "Vorsätzliche Tötung",
-          "en": "Intentional homicide"
+        "F": {
+          "de": "Frauen",
+          "en": "Women"
+        },
+        "M": {
+          "de": "Männer",
+          "en": "Men"
         }
       },
       "source": {
         "name": {
-          "de": "Eurostat (crim_off_cat), auf Basis der Polizeilichen Kriminalstatistik",
-          "en": "Eurostat (crim_off_cat), based on the Polizeiliche Kriminalstatistik"
+          "de": "Eurostat (crim_hom_vrel), auf Basis der Polizeilichen Kriminalstatistik",
+          "en": "Eurostat (crim_hom_vrel), based on the Polizeiliche Kriminalstatistik"
         },
-        "url": "https://ec.europa.eu/eurostat/databrowser/view/crim_off_cat/default/table",
+        "url": "https://ec.europa.eu/eurostat/databrowser/view/crim_hom_vrel/default/table",
         "license": "CC BY 4.0"
       },
       "fetch": {
         "type": "eurostat",
-        "dataset": "crim_off_cat",
+        "dataset": "crim_hom_vrel",
         "filters": {
-          "unit": "P_HTHAB"
+          "pers_cat": "IPTN_FAM",
+          "unit": "NR"
         },
-        "series_dim": "iccs",
+        "series_dim": "sex",
         "series_values": [
-          "ICCS0101"
+          "F",
+          "M"
         ]
       }
     },
