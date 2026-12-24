@@ -63,6 +63,9 @@ export type Indicator = {
   /** How many years the newest year may lie behind the current one before the
    *  data check warns (default 2); read only by pipeline/check.py. */
   max_lag_years?: number;
+  /** The largest change between two neighbouring values of a series, in percent of the
+   *  earlier one, before the data check warns (default 50); read only by pipeline/check.py. */
+  max_jump_percent?: number;
   geo?: GeoLevel;
   baseline?: Baseline;
   bar_length?: BarLength;

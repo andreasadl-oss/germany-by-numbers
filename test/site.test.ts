@@ -37,6 +37,18 @@ describe("the build checks every max_lag_years", () => {
   });
 });
 
+describe("the build checks every max_jump_percent", () => {
+  test("anything but a positive number stops the build, naming each indicator and value", async () => {
+    await assert.rejects(buildSite(fixture("max-jump-invalid")), (e: Error) => {
+      assert.match(e.message, /"negative-jump".*-50/);
+      assert.match(e.message, /"zero-jump".*0/);
+      assert.match(e.message, /"text-jump".*"80"/);
+      assert.doesNotMatch(e.message, /fractional-jump/);
+      return true;
+    });
+  });
+});
+
 describe("the build checks every link to a related chart", () => {
   test("a see_also naming an indicator that doesn't exist stops the build, naming both", async () => {
     await assert.rejects(buildSite(fixture("see-also-unknown")), /see-also-unknown.*no-such-indicator/s);

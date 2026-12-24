@@ -190,7 +190,7 @@ These structure checks are errors:
 | `row-count` | the CSV has more than 20 % fewer rows than the file in `--previous` |
 
 `--previous` names a folder with the CSVs as last committed; without it, the
-row-count check is skipped. To compare against the last commit:
+row-count check and the jump check are skipped. To compare against the last commit:
 
 ```bash
 mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
@@ -210,6 +210,26 @@ a dead source. The reasons for the current ones are in
 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md#publication-delays).
 
 The current year comes from the clock; `--year 2027` checks as if it were 2027.
+
+### Jumps
+
+A change of more than 50 % between two neighbouring values of a series, in one
+`geo` and relative to the earlier value, is a jump. A jump that the new data has
+and the data in `--previous` didn't gets a `warning` with the check name `jump`:
+the change may be real, the source may have changed its method, or the data may
+be wrong. That covers a new
+year, and an old year the source has revised. Jumps that were already published
+aren't reported again. Neighbouring means next to each other in the data, so
+elections four years apart are compared too. A change from 0 is skipped.
+
+Look at the source first. If it changed its method or definition, add a *break*
+note for the later year, which stops the warning. If the series simply moves
+that much, set `"max_jump_percent"` in the indicator (a positive number, e.g.
+`80`; the build stops on anything else) and give the reason in the commit.
+
+In `_check.json`, a jump finding also has `geo`, `series`, `years` (the two
+years) and `values` (their values). With the indicator, the first three say
+which jump it is; a later revision can change the values.
 
 ### Reference figures
 

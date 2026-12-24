@@ -15,12 +15,16 @@ Usage:
 
 --references names the official reference figures the data must match
 (default pipeline/reference_figures.json). --previous names a folder with the
-previously committed CSVs, for the row-count check; without it that check is
-skipped.
+previously committed CSVs, for the row-count and jump checks; without it those
+checks are skipped.
 
 An indicator whose newest year is too old gets a warning, which doesn't change
 the exit status: its source may have stopped publishing. The limit is 2 years, or the
 indicator's own max_lag_years. --year sets the current year (default: the clock).
+
+A change of more than 50 % (or the indicator's own max_jump_percent) between two
+neighbouring values of a series also gets a warning, if the previous data didn't
+have that jump and no break note covers its later year.
 
 --keep-last-good rejects the new data of every indicator with an error: it puts
 back the indicator's CSV and refresh status entry from --previous (or removes
@@ -32,7 +36,9 @@ report. The refresh workflow runs it between the fetch and the commit.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import math
 import shutil
 import sys
 from datetime import date
@@ -50,6 +56,11 @@ MAX_ROW_DROP = 0.2
 MAX_LAG_YEARS = 2
 # The check name of the warning about an indicator whose newest year is too old.
 STALE = "stale"
+# The largest change between two neighbouring values of a series, in percent of the earlier one,
+# unless its definition sets max_jump_percent.
+MAX_JUMP_PERCENT = 50
+# The check name of the warning about a change larger than that.
+JUMP = "jump"
 # The check name of every finding about a reference figure.
 REFERENCE = "reference-figure"
 # The check name of the error --fail adds.
@@ -81,6 +92,7 @@ def check_folder(data: Path, indicators: Path, references: Path, previous: Path 
             findings.append({"severity": "error", "indicator": ind["id"],
                              "check": name, "message": message})
         findings += check_staleness(ind, data, this_year)
+        findings += check_jumps(ind, data, previous)
     return findings
 
 
@@ -108,12 +120,10 @@ def check_indicator(ind: dict, data: Path, previous: Path | None) -> list[tuple[
     missing = [s for s in ind["series"] if s not in series]
     if missing:
         out.append(("missing-series", f"declared series without data: {', '.join(missing)}"))
-    previous_file = previous / path.name if previous else None
-    if previous_file and previous_file.exists():
-        _, old_rows = read_csv(previous_file)
-        if len(rows) < len(old_rows) * (1 - MAX_ROW_DROP):
-            out.append(("row-count", f"{len(rows)} rows, down from {len(old_rows)} "
-                                     f"(more than {MAX_ROW_DROP:.0%} fewer)"))
+    old_rows = read_previous(path.name, previous)
+    if len(rows) < len(old_rows) * (1 - MAX_ROW_DROP):
+        out.append(("row-count", f"{len(rows)} rows, down from {len(old_rows)} "
+                                 f"(more than {MAX_ROW_DROP:.0%} fewer)"))
     return out
 
 
@@ -130,6 +140,72 @@ def check_staleness(ind: dict, data: Path, this_year: int) -> list[dict]:
     return [{"severity": "warning", "indicator": ind["id"], "check": STALE,
              "message": f"the newest year is {max(years)}, more than {max_lag} year(s) before {this_year}: "
                         f"has the source stopped publishing, or moved?"}]
+
+
+def check_jumps(ind: dict, data: Path, previous: Path | None) -> list[dict]:
+    """A warning for each jump in one indicator's CSV that the previous CSV doesn't have, unless a break note covers it.
+
+    "geo", "series" and "years" (the pair of years) say which jump it is; a later revision can change "values".
+    """
+    path = data / f"{ind['id']}.csv"
+    old_values = series_values(read_previous(path.name, previous))
+    if not old_values or not path.exists():
+        return []
+    max_percent = ind.get("max_jump_percent", MAX_JUMP_PERCENT)
+    known = jumps(old_values, max_percent)
+    breaks = [(n["year"], n.get("to_year") or n["year"]) for n in ind.get("notes", []) if n["kind"] == "break"]
+    out = []
+    for jump, (before, after) in jumps(series_values(read_csv(path)[1]), max_percent).items():
+        geo, series, start, end = jump
+        if jump in known or any(first <= end <= last for first, last in breaks):
+            continue
+        out.append({"severity": "warning", "indicator": ind["id"], "check": JUMP,
+                    "message": f"{geo} {series} went from {before:.10g} in {start} to {after:.10g} in {end}, "
+                               f"a change of more than {max_percent:g} %: a real change, a break in the series, or bad data?",
+                    "geo": geo, "series": series, "years": [start, end], "values": [before, after]})
+    return out
+
+
+def series_values(rows: list[dict]) -> dict[tuple[str, str], dict[int, float]]:
+    """The values by year of each (geo, series), without the rows that have no whole year or no finite number."""
+    out: dict[tuple[str, str], dict[int, float]] = {}
+    for r in rows:
+        geo, series = r.get("geo"), r.get("series")
+        try:
+            year, value = int(r.get("year") or ""), float(r.get("value") or "")
+        except ValueError:
+            continue
+        if geo and series and math.isfinite(value):
+            out.setdefault((geo, series), {})[year] = value
+    return out
+
+
+def jumps(values: dict[tuple[str, str], dict[int, float]], max_percent: float) -> dict[tuple, tuple[float, float]]:
+    """The changes of more than max_percent between neighbouring values, as
+    (geo, series, earlier year, later year) -> (earlier value, later value)."""
+    out = {}
+    for (geo, series), by_year in values.items():
+        years = sorted(by_year)
+        for start, end in zip(years, years[1:]):
+            before, after = by_year[start], by_year[end]
+            if before == 0:
+                continue
+            percent = abs(after - before) / abs(before) * 100
+            # Rounding must not turn a change of exactly max_percent into a jump.
+            if percent > max_percent and not math.isclose(percent, max_percent):
+                out[geo, series, start, end] = (before, after)
+    return out
+
+
+def read_previous(name: str, previous: Path | None) -> list[dict]:
+    """The rows of the previously committed CSV; none if there is no such file, or it can't be read."""
+    path = previous / name if previous else None
+    if not path or not path.exists():
+        return []
+    try:
+        return read_csv(path)[1]
+    except (UnicodeDecodeError, csv.Error):
+        return []
 
 
 def check_references(ind: dict, data: Path, figures: list[dict]) -> list[tuple[str, str]]:
@@ -204,7 +280,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--references", type=Path, default=ROOT / "pipeline" / "reference_figures.json",
                         help="the official figures the data must match")
     parser.add_argument("--previous", type=Path, default=None,
-                        help="folder with the previously committed CSVs (for the row-count check)")
+                        help="folder with the previously committed CSVs (for the row-count and jump checks)")
     parser.add_argument("--year", type=int, default=date.today().year,
                         help="the current year, for the staleness check (default: from the clock)")
     parser.add_argument("--fail", metavar="INDICATOR", default=None,
