@@ -215,6 +215,38 @@ describe("recorded crime counts the same offences in every year", () => {
   });
 });
 
+// Read from the definitions and data, without a browser (#55).
+describe("killed by a partner or family member: most are women", () => {
+  const killed = () => found(definitions().find((ind) => ind.id === "homicide-partner-family"), "homicide-partner-family");
+
+  test("the title's claim holds in every year from 2015 on: women are the majority", () => {
+    assert.match(killed().title.en, /^Most people killed .* are women$/);
+    assert.match(killed().title.de, /^Die meisten .* sind Frauen$/);
+    const rows = dataRows("homicide-partner-family");
+    const years = [...new Set(rows.map((r) => r.year))].sort();
+    assert.equal(years[0], 2015);
+    for (const year of years) {
+      const count = (series: string) => found(rows.find((r) => r.year === year && r.series === series), `${series} ${year}`).value;
+      assert.ok(count("F") > count("M"), `${year}: ${count("F")} women, ${count("M")} men`);
+    }
+  });
+
+  // Eurostat's rates in crim_hom_vrel are the same for women and men in 2017-2019,
+  // although the counts differ: 231 women and 105 men in 2017.
+  test("the chart shows counts, not Eurostat's rates", () => {
+    for (const r of dataRows("homicide-partner-family")) {
+      assert.ok(Number.isInteger(r.value) && r.value > 0, `${r.year} ${r.series}: ${r.value} is not a number of people`);
+    }
+  });
+
+  // Eurostat's metadata (crim_sims, 15.1) says it of Germany's intentional homicide
+  // figures as a whole, not of this dataset, so the subtitle does too.
+  test("the subtitle says that attempts aren't counted, and names Eurostat for it", () => {
+    assert.match(killed().subtitle.en, /According to Eurostat, .*completed.*not attempts/);
+    assert.match(killed().subtitle.de, /Laut Eurostat .*vollendete.*keine Versuche/);
+  });
+});
+
 // Read from the definitions and data, without a browser (#89).
 describe("greenhouse gases by sector: the fall since 1990", () => {
   const ghg = () => found(definitions().find((ind) => ind.id === "ghg-by-sector"), "ghg-by-sector");
