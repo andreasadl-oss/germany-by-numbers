@@ -44,13 +44,13 @@ class EurostatDeflate(unittest.TestCase):
         return {"fetch": {
             "type": "eurostat", "dataset": "prc_hpi_a", "filters": {"unit": "I15_A_AVG"},
             "series_dim": "purchase", "series_values": ["TOTAL"],
-            "deflate": {"dataset": "prc_hicp_aind", "filters": {"unit": "INX_A_AVG"},
-                        "series_dim": "coicop", "series_values": ["CP00"], "base_year": 2015},
+            "deflate": {"dataset": "prc_hicp_ainr", "filters": {"unit": "INX_A_AVG"},
+                        "series_dim": "coicop18", "series_values": ["TOTAL"], "base_year": 2015},
         }}
 
     def test_adds_an_inflation_adjusted_series_divided_by_the_price_index(self):
         self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0, (2022, "TOTAL"): 164.1})
-        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0, (2022, "CP00"): 118.0})
+        self.answers["prc_hicp_ainr"] = jsonstat("coicop18", {(2015, "TOTAL"): 100.0, (2022, "TOTAL"): 118.0})
         rows = {(y, s): v for y, g, s, v in fetch.fetch_eurostat(self.house_prices())}
         self.assertEqual(rows[(2022, "TOTAL")], 164.1)
         self.assertIn((2022, "TOTAL_REAL"), rows, "an inflation-adjusted series")
@@ -59,41 +59,41 @@ class EurostatDeflate(unittest.TestCase):
 
     def test_leaves_out_years_without_a_price_index(self):
         self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0, (2026, "TOTAL"): 150.0})
-        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0})
+        self.answers["prc_hicp_ainr"] = jsonstat("coicop18", {(2015, "TOTAL"): 100.0})
         rows = {(y, s) for y, g, s, v in fetch.fetch_eurostat(self.house_prices())}
         self.assertEqual(rows, {(2015, "TOTAL"), (2026, "TOTAL"), (2015, "TOTAL_REAL")})
 
     def test_rebases_a_price_index_with_another_base_year_to_the_series_base_year(self):
         self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0, (2022, "TOTAL"): 164.1})
         # The same prices as above, expressed as 2025 = 100.
-        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 80.0, (2022, "CP00"): 94.4})
+        self.answers["prc_hicp_ainr"] = jsonstat("coicop18", {(2015, "TOTAL"): 80.0, (2022, "TOTAL"): 94.4})
         rows = {(y, s): v for y, g, s, v in fetch.fetch_eurostat(self.house_prices())}
         self.assertAlmostEqual(rows[(2015, "TOTAL_REAL")], 100.0)
         self.assertAlmostEqual(rows[(2022, "TOTAL_REAL")], 139.068, places=3)
 
     def test_stops_when_the_price_index_lacks_the_base_year(self):
         self.answers["prc_hpi_a"] = jsonstat("purchase", {(2022, "TOTAL"): 164.1})
-        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2022, "CP00"): 118.0})
+        self.answers["prc_hicp_ainr"] = jsonstat("coicop18", {(2022, "TOTAL"): 118.0})
         with self.assertRaisesRegex(RuntimeError, "2015"):
             fetch.fetch_eurostat(self.house_prices())
 
     def test_stops_when_the_price_query_returns_more_than_one_series(self):
         self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0})
-        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0, (2015, "FOOD"): 50.0})
+        self.answers["prc_hicp_ainr"] = jsonstat("coicop18", {(2015, "TOTAL"): 100.0, (2015, "FOOD"): 50.0})
         ind = self.house_prices()
-        ind["fetch"]["deflate"]["series_values"] = ["CP00", "FOOD"]
+        ind["fetch"]["deflate"]["series_values"] = ["TOTAL", "FOOD"]
         with self.assertRaisesRegex(RuntimeError, "one price index"):
             fetch.fetch_eurostat(ind)
 
     def test_stops_when_the_price_index_has_no_values_for_a_land(self):
         self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0}, geo="DE1")
-        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0})
+        self.answers["prc_hicp_ainr"] = jsonstat("coicop18", {(2015, "TOTAL"): 100.0})
         with self.assertRaisesRegex(RuntimeError, "DE1"):
             fetch.fetch_eurostat(self.house_prices())
 
     def test_stops_with_a_clear_message_when_base_year_is_missing_or_not_a_year(self):
         self.answers["prc_hpi_a"] = jsonstat("purchase", {(2015, "TOTAL"): 100.0})
-        self.answers["prc_hicp_aind"] = jsonstat("coicop", {(2015, "CP00"): 100.0})
+        self.answers["prc_hicp_ainr"] = jsonstat("coicop18", {(2015, "TOTAL"): 100.0})
         for base in (None, "2015"):
             ind = self.house_prices()
             if base is None:

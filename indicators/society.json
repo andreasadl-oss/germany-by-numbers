@@ -528,8 +528,8 @@
         "en": "Even after inflation, homes cost more than in 2010 – but in real terms they have fallen clearly since 2022"
       },
       "subtitle": {
-        "de": "Häuserpreisindex für alle Wohnimmobilien in Deutschland, 2015 = 100, seit 2005: nominal und inflationsbereinigt, also geteilt durch den Harmonisierten Verbraucherpreisindex (HVPI, 2015 = 100).",
-        "en": "House price index for all dwellings in Germany, 2015 = 100, since 2005: nominal and adjusted for inflation, that is divided by the Harmonised Index of Consumer Prices (HICP, 2015 = 100)."
+        "de": "Häuserpreisindex für alle Wohnimmobilien in Deutschland, 2015 = 100, seit 2005: nominal und inflationsbereinigt, also geteilt durch den Harmonisierten Verbraucherpreisindex (HVPI, umbasiert auf 2015 = 100).",
+        "en": "House price index for all dwellings in Germany, 2015 = 100, since 2005: nominal and adjusted for inflation, that is divided by the Harmonised Index of Consumer Prices (HICP, rebased to 2015 = 100)."
       },
       "unit": "Index",
       "chart": "line",
@@ -545,8 +545,8 @@
       },
       "source": {
         "name": {
-          "de": "Eurostat (prc_hpi_a, prc_hicp_aind), auf Basis von Destatis",
-          "en": "Eurostat (prc_hpi_a, prc_hicp_aind), based on Destatis"
+          "de": "Eurostat (prc_hpi_a, prc_hicp_ainr), auf Basis von Destatis",
+          "en": "Eurostat (prc_hpi_a, prc_hicp_ainr), based on Destatis"
         },
         "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_a/default/table",
         "license": "CC BY 4.0"
@@ -562,13 +562,13 @@
           "TOTAL"
         ],
         "deflate": {
-          "dataset": "prc_hicp_aind",
+          "dataset": "prc_hicp_ainr",
           "filters": {
             "unit": "INX_A_AVG"
           },
-          "series_dim": "coicop",
+          "series_dim": "coicop18",
           "series_values": [
-            "CP00"
+            "TOTAL"
           ],
           "base_year": 2015
         }

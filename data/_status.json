@@ -137,17 +137,17 @@
   },
   "house-prices": {
     "rows": 42,
-    "updated": "2026-12-21",
+    "updated": "2026-12-24",
     "years": [
       2005,
       2025
     ]
   },
   "inflation": {
-    "rows": 30,
-    "updated": "2026-12-21",
+    "rows": 29,
+    "updated": "2026-12-24",
     "years": [
-      1996,
+      1997,
       2025
     ]
   },

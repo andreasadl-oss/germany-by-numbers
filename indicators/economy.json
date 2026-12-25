@@ -101,28 +101,28 @@
       "unit": "%",
       "chart": "bar-time",
       "series": {
-        "CP00": {
+        "TOTAL": {
           "de": "Inflationsrate",
           "en": "Inflation rate"
         }
       },
       "source": {
         "name": {
-          "de": "Eurostat (prc_hicp_aind), auf Basis von Destatis",
-          "en": "Eurostat (prc_hicp_aind), based on Destatis"
+          "de": "Eurostat (prc_hicp_ainr), auf Basis von Destatis",
+          "en": "Eurostat (prc_hicp_ainr), based on Destatis"
         },
-        "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_aind/default/table",
+        "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_ainr/default/table",
         "license": "CC BY 4.0"
       },
       "fetch": {
         "type": "eurostat",
-        "dataset": "prc_hicp_aind",
+        "dataset": "prc_hicp_ainr",
         "filters": {
           "unit": "RCH_A_AVG"
         },
-        "series_dim": "coicop",
+        "series_dim": "coicop18",
         "series_values": [
-          "CP00"
+          "TOTAL"
         ]
       }
     },

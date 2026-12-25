@@ -7,10 +7,11 @@ records what has been verified. Use it to decide what to add next.
 (the dataset code and filters still need checking against the live API) · 📋
 planned, no fetcher yet.
 
-> Eurostat data is fetched by the GitHub Actions workflow (the build sandbox
-> cannot reach Eurostat). Failures and their API error messages are recorded
-> in `data/_status.json`. Eurostat's national series start in 1991 because its
-> "DE" means West Germany before then (see `docs/adr/0001-unified-germany-only.md`).
+> Eurostat data is refreshed by the GitHub Actions workflow. A cloud session
+> can fetch it too if its network settings allow `ec.europa.eu`. Failures and
+> their API error messages are recorded in `data/_status.json`. Eurostat's
+> national series start in 1991 because its "DE" means West Germany before
+> then (see `docs/adr/0001-unified-germany-only.md`).
 > The exception is greenhouse gases (`env_air_gge`), which starts in 1990: it
 > republishes Germany's UNFCCC inventory, whose 1990 base year covers unified Germany.
 
@@ -54,7 +55,7 @@ titles (DE/EN), chart type, source and fetch specification.
 |---|---|---|---|---|
 | Economy | GDP per person (real) | Eurostat `nama_10_pc` | DE | ✅ |
 | Economy | GDP per person by Land | Eurostat `nama_10r_2gdp` | Länder | ✅ |
-| Economy | Inflation (HICP) | Eurostat `prc_hicp_aind` | DE | ✅ |
+| Economy | Inflation (HICP) | Eurostat `prc_hicp_ainr` | DE | ✅ |
 | Economy | Unemployment rate | Eurostat `une_rt_a` | DE | ✅ |
 | Economy | Unemployment by Land | Eurostat `lfst_r_lfu3rt` | Länder | ✅ |
 | Economy | Government spending by function (COFOG) | Eurostat `gov_10a_exp` | DE | ✅ |
@@ -71,7 +72,7 @@ titles (DE/EN), chart type, source and fetch specification.
 | Society | Life expectancy by Land | Eurostat `demo_r_mlifexp` | Länder | ✅ |
 | Society | Causes of death | Destatis `23211-0001` | DE | 🟡 |
 | Society | At-risk-of-poverty rate | Eurostat `ilc_li02` | DE | ✅ |
-| Society | House prices, nominal and adjusted for inflation | Eurostat `prc_hpi_a`, divided by HICP `prc_hicp_aind` | DE | ✅ |
+| Society | House prices, nominal and adjusted for inflation | Eurostat `prc_hpi_a`, divided by HICP `prc_hicp_ainr` | DE | ✅ |
 | Energy | Electricity generation by source | OWID energy-data | DE | ✅ |
 | Energy | Renewable share of electricity | OWID energy-data | DE | ✅ |
 | Energy | Primary energy by source | OWID energy-data | DE | ✅ |
