@@ -143,6 +143,20 @@ const baselineProblems = topics.flatMap((t) => t.indicators)
   .map((ind) => `Indicator "${ind.id}": baseline "${ind.baseline}" is not one of ${BASELINES.join(", ")}`);
 stopOn(baselineProblems, "unknown baseline(s)");
 
+// ---------------------------------------------------------------- staleness limit
+// How many years an indicator's newest year may lag; only the data check (pipeline/check.py) uses it.
+const maxLagProblems = topics.flatMap((t) => t.indicators)
+  .filter((ind) => ind.max_lag_years !== undefined && !(Number.isInteger(ind.max_lag_years) && ind.max_lag_years >= 0))
+  .map((ind) => `Indicator "${ind.id}": max_lag_years ${JSON.stringify(ind.max_lag_years)} is not a whole number of at least 0`);
+stopOn(maxLagProblems, "bad max_lag_years");
+
+// ---------------------------------------------------------------- jump threshold
+// The change between two neighbouring values, in percent, above which the data check warns; only it uses this.
+const maxJumpProblems = topics.flatMap((t) => t.indicators)
+  .filter((ind) => ind.max_jump_percent !== undefined && !(Number.isFinite(ind.max_jump_percent) && ind.max_jump_percent > 0))
+  .map((ind) => `Indicator "${ind.id}": max_jump_percent ${JSON.stringify(ind.max_jump_percent)} is not a positive number`);
+stopOn(maxJumpProblems, "bad max_jump_percent");
+
 // ---------------------------------------------------------------- band
 // A line chart may shade the gap between two of its series and name it:
 // "band": { "from": "<series>", "to": "<series>", "label": { "de", "en" } }; the gap is to − from.

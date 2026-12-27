@@ -16,7 +16,8 @@ from pathlib import Path
 COLUMNS = ["year", "geo", "series", "value"]
 
 # The refresh status file in a data folder: per indicator id, when it was last
-# fetched ("updated", "rows", "years") and the last fetch's error ("last_error").
+# fetched ("updated", "rows", "years") and the last fetch's error ("last_error"),
+# which goes when a later fetch succeeds.
 STATUS = "_status.json"
 
 # NUTS 1 codes of the 16 Länder; Germany as a whole is "DE".

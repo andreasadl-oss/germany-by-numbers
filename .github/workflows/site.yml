@@ -16,6 +16,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write # the refresh alarm
 
 concurrency:
   group: site
@@ -52,7 +53,12 @@ jobs:
           DESTATIS_TOKEN: ${{ secrets.DESTATIS_TOKEN }}
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASSWORD: ${{ secrets.DESTATIS_PASSWORD }}
-        run: python pipeline/fetch.py
+        run: |
+          set +e  # keep the exit status for the refresh alarm, whatever it is
+          python pipeline/fetch.py
+          status=$?
+          echo "exit=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
 
       - name: Check data, keep the last good file of each indicator with an error
         id: check
@@ -69,6 +75,18 @@ jobs:
           status=${PIPESTATUS[0]}
           { echo '### Data check'; echo '```'; cat "$RUNNER_TEMP/check.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+      - name: Open, update or close the refresh alarm
+        # One issue labelled refresh-alarm; see "Refresh alarm" in the README. It runs after a failed
+        # step too, as a fetch or a check that didn't finish is a problem. If it fails itself, checked
+        # data is still published.
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FETCH_EXIT: ${{ steps.fetch.outputs.exit }}
+        run: python3 pipeline/alarm.py --fetch-exit "$FETCH_EXIT"
 
       - name: Stop if the data check didn't finish
         if: github.event_name != 'push'

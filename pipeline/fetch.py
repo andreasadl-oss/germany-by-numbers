@@ -15,6 +15,10 @@ Usage:
     python pipeline/fetch.py                # every indicator
     python pipeline/fetch.py electricity-mix population   # selected ones
     python pipeline/fetch.py --source owid_github         # one source type
+
+Exits with 0 if every indicator was fetched, and with 3 if it finished but some
+failed; their errors are then in data/_status.json as last_error. With any other
+status it didn't finish, and data/_status.json still says what the run before did.
 """
 
 from __future__ import annotations
@@ -34,6 +38,9 @@ from indicator_data import LAENDER, load_indicators, read_status, write_csv, wri
 ROOT = Path(__file__).resolve().parent.parent
 INDICATORS = ROOT / "indicators"
 DATA = ROOT / "data"
+
+# The exit status of a run that finished with failures: not 1, which is a Python crash.
+SOME_FAILED = 3
 
 USER_AGENT = "germany-by-numbers data pipeline (open-source, non-commercial)"
 
@@ -442,7 +449,7 @@ def main(argv: list[str]) -> int:
 
     if failures:
         print(f"\n{len(failures)} indicator(s) failed: {', '.join(failures)}", file=sys.stderr)
-    return 1 if failures else 0
+    return SOME_FAILED if failures else 0
 
 
 if __name__ == "__main__":

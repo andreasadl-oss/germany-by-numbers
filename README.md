@@ -57,6 +57,7 @@ embedded in another page. Sources and licences:
 indicators/*.json   what to show: titles (DE/EN), chart type, source, how to fetch it
 pipeline/fetch.py   downloads each indicator from its official source → data/<id>.csv
 pipeline/check.py   checks the CSVs in data/ before they are published (+ _check.json)
+pipeline/alarm.py   opens, updates or closes the GitHub issue about a refresh's problems
 pipeline/reference_figures.json  official figures, with citations, the data must match
 data/               tidy CSVs: year, geo (NUTS code), series, value  (+ _status.json)
 site/build.ts       generates the static site → dist/  (no framework)
@@ -190,12 +191,46 @@ These structure checks are errors:
 | `row-count` | the CSV has more than 20 % fewer rows than the file in `--previous` |
 
 `--previous` names a folder with the CSVs as last committed; without it, the
-row-count check is skipped. To compare against the last commit:
+row-count check and the jump check are skipped. To compare against the last commit:
 
 ```bash
 mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
 python3 pipeline/check.py --previous /tmp/previous/data
 ```
+
+### Stale data
+
+An indicator whose newest year is too old gets a `warning` with the check name
+`stale`: its source may have stopped publishing, or moved. A warning doesn't
+change the exit status, and the new data isn't rejected. The limit is 2 years:
+in 2027, data that ends in 2024 is stale and data that ends in 2025 isn't. If a
+source normally takes longer, set `"max_lag_years"` in the indicator (a whole
+number, 0 or more; the build stops on anything else). Look up when the source
+publishes and set no more than that needs, since a limit that is too long hides
+a dead source. The reasons for the current ones are in
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md#publication-delays).
+
+The current year comes from the clock; `--year 2027` checks as if it were 2027.
+
+### Jumps
+
+A change of more than 50 % between two neighbouring values of a series, in one
+`geo` and relative to the earlier value, is a jump. A jump that the new data has
+and the data in `--previous` didn't gets a `warning` with the check name `jump`:
+the change may be real, the source may have changed its method, or the data may
+be wrong. That covers a new
+year, and an old year the source has revised. Jumps that were already published
+aren't reported again. Neighbouring means next to each other in the data, so
+elections four years apart are compared too. A change from 0 is skipped.
+
+Look at the source first. If it changed its method or definition, add a *break*
+note for the later year, which stops the warning. If the series simply moves
+that much, set `"max_jump_percent"` in the indicator (a positive number, e.g.
+`80`; the build stops on anything else) and give the reason in the commit.
+
+In `_check.json`, a jump finding also has `geo`, `series`, `years` (the two
+years) and `values` (their values). With the indicator, the first three say
+which jump it is; a later revision can change the values.
 
 ### Reference figures
 
@@ -261,7 +296,8 @@ Tests check only what a reader sees: page text, chart labels and element boxes.
 `npm test` also runs the data pipeline's own tests (`pipeline/test_*.py`, with
 `python3`, standard library only). They check what the pipeline writes for an
 indicator from stubbed source answers, what the data check reports for small
-fixture folders, and what the Destatis probe prints from stubbed GENESIS answers,
+fixture folders, what the refresh alarm does after a refresh (against a small
+fake GitHub on localhost), and what the Destatis probe prints from stubbed GENESIS answers,
 since no reader sees those steps directly. They need no network or credentials.
 To run only those: `python3 -m unittest discover -s pipeline -p "test_*.py"`.
 
@@ -304,6 +340,52 @@ purpose (check name `on-purpose`), and its file stays as it was. Locally:
 mkdir -p /tmp/previous && git archive HEAD data | tar -x -C /tmp/previous
 python3 pipeline/check.py --previous /tmp/previous/data --keep-last-good --fail population
 ```
+
+### Refresh alarm
+
+When a refresh, weekly or started manually, has problems, the workflow opens one
+issue, "Refresh problems", labelled `refresh-alarm` (`pipeline/alarm.py`; the
+label is created if it is missing). A push to `main` doesn't touch it. Problems are:
+
+- a fetch failure of this refresh,
+- every finding of the data check, errors and warnings,
+- a fetch or a data check that didn't finish.
+
+The issue lists each problem's indicator, source, check and message, and links
+the run. The next refresh with problems replaces the text of the open issue; the
+next clean one closes it with a comment that links the clean run. A closed alarm
+is never reopened: new problems open a new issue. The workflow only uses issues
+it opened itself, whatever their label.
+
+**Jumps wait for a person.** The data check reports a jump only in the refresh
+that brings it in, so the open alarm keeps it, in the section "Jumps from earlier
+refreshes" with a link to its run, and a clean refresh doesn't close the alarm.
+Look at the jumps (see [Jumps](#jumps)), then close the issue yourself. The
+exception is a jump in rejected data: it wasn't published, so the next refresh
+reports it again by itself, and the alarm lists it only for the run it was found
+in. The jumps are kept in the issue's text, in an HTML comment
+(`refresh-alarm-jumps`); leave that line in. If it is lost, the alarm says that
+jumps may be missing and stays open until you close it. Write your notes as
+comments on the issue: a later refresh replaces its text, but not the comments.
+
+The issue is public. Anything in a message that looks like a credential is
+replaced by `[removed]`, and messages are shown as code, so they can't mention
+people or break the table. A long list is cut to what an issue can hold.
+
+If the alarm step itself fails, it shows as failed in the run, and the data is
+still published. Read that run's summary then: a jump it brought in isn't
+reported again.
+
+To check the alarm once after a change to it, from the **Actions** tab:
+
+1. Start the workflow with **fail_indicator** set to an indicator id, for example
+   `gdp-per-capita`. It opens "Refresh problems" with an `on-purpose` row for that
+   indicator, or updates the alarm that is already open. The run's summary shows
+   the same error, and the refresh's data commit doesn't change that indicator's
+   CSV or its entry in `data/_status.json`.
+2. Start it again with **fail_indicator** empty. It closes the issue with a
+   comment linking this run. If the issue stays open instead, its text says why:
+   a real problem, or a jump that waits for you.
 
 `.github/workflows/pr.yml` guards every pull request. Its job `check` runs the
 data check against the base branch, `npm run typecheck` and `npm test`; `main`
