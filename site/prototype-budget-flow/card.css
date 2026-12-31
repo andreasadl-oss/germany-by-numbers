@@ -1,0 +1,12 @@
+/* PROTOTYPE, throwaway (issue #106) */
+.bf-link { stroke-opacity: .38; } .bf-link:hover { stroke-opacity: .65; }
+.bf-label { font: 13px var(--font); fill: var(--text-primary); paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; white-space: pre; pointer-events: none; }
+.bf-label.bold { font-weight: 650; } .bf-val { font-weight: 650; font-variant-numeric: tabular-nums; }
+.bf-label.tap { pointer-events: auto; cursor: pointer; } .bf-label.tap:hover, .bf-label.tap:focus-visible { text-decoration: underline; }
+.bf-hint { font-size: 13px; color: var(--text-secondary); margin: 4px 0 8px; }
+.bf-half { margin: 14px 0 2px; font-size: 15px; }
+#budget-flow-prototype details { font-size: 14px; margin: 8px 0; } #budget-flow-prototype summary { cursor: pointer; }
+.bf-bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 4px; background: #111; color: #fff; border: 1px solid #555; border-radius: 999px; padding: 5px 8px; box-shadow: 0 4px 18px rgba(0,0,0,.35); font-size: 13px; white-space: nowrap; }
+.bf-bar b { padding: 0 4px; font-weight: 600; } .bf-bar button { font: inherit; color: #fff; background: #333; border: 0; border-radius: 999px; min-width: 34px; height: 34px; padding: 0 10px; cursor: pointer; }
+body { padding-bottom: 70px; }
+@media (max-width: 640px) { .bf-phone { display: none; } }
