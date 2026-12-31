@@ -65,7 +65,8 @@
       diff: "Statistische Differenz: Eurostats zwei Datensätze nennen für 2024 leicht verschiedene Gesamtausgaben.",
       A: "Alles auf einmal", B: "Gruppen zum Antippen", C: "Fluss nach unten", D: "Wer bekommt was", keeps: "gibt selbst aus", est: "geschätzt",
       cols: ["Einnahmen", "Wer nimmt ein", "Wer gibt aus", "Wofür (geschätzt)"], steps: ["Wer nimmt das Geld ein?", "Wer gibt etwas weiter?", "Wofür wird es ausgegeben? (geschätzt)"],
-      dnote: "Einnahmen je Haushalt und Zahlungen zwischen den Haushalten (netto) sind veröffentlichte Werte. Welcher Haushalt wie viel für welchen Bereich ausgibt, ist geschätzt: Eurostat zählt dabei weitergereichtes Geld doppelt, hier ist es herausgerechnet.",
+      range: "Möglich", estTable: "Geschätzte Ausgaben je Haushalt, mit möglicher Spanne (Mrd. €)",
+      dnote: "Geschätzt ist nur der letzte Schritt: welcher Haushalt wie viel für welchen Bereich ausgibt. Eurostats Werte dazu enthalten auch Geld, das ein Haushalt an einen anderen weitergibt. Wie viel davon auf welchen Bereich entfällt, haben wir für Deutschland nicht veröffentlicht gefunden. Die Schätzung passt zu allen veröffentlichten Summen; die mögliche Spanne steht in der Tabelle. Alle anderen Werte sind veröffentlicht oder direkt daraus berechnet.",
       dsub: "Einnahmen und Ausgaben von Bund, Ländern, Gemeinden und Sozialversicherung in Milliarden Euro, 2024.", hint: "Tippe auf eine Gruppe mit +, um sie aufzuteilen.", phone: "Handy", wide: "Breit" },
     en: { title: "Social contributions are the state's largest source of money, social protection its largest expense", sub: "General government revenue and spending (federal government, Länder, municipalities and social security) in billions of euros, 2024. Everything flows through one shared budget: the data don't show which revenue pays for what.",
       hub: "General government", unit: "bn €", share: "Share", income: "Revenue", spend: "Spending", table: "All values as a table",
@@ -73,7 +74,8 @@
       diff: "Statistical difference: Eurostat's two datasets give slightly different total spending for 2024.",
       A: "Everything at once", B: "Groups you can tap", C: "River down the page", D: "Who gets what", keeps: "spends itself", est: "estimated",
       cols: ["Revenue", "Who collects", "Who spends", "On what (estimated)"], steps: ["Who collects the money?", "Who passes some on?", "What is it spent on? (estimated)"],
-      dnote: "Revenue per budget and payments between budgets (net) are published figures. How much each budget spends on each area is estimated: Eurostat counts money passed on twice there, and it has been taken out here.",
+      range: "Possible", estTable: "Estimated spending per budget, with the possible range (bn €)",
+      dnote: "Only the last step is estimated: how much each budget spends on each area. Eurostat's figures for it include money one budget passes on to another. We found no published figures for Germany on how much of that belongs to which area. The estimate fits every published total; the possible range is in the table. All other figures are published or worked out directly from published ones.",
       dsub: "Revenue and spending of the federal government, Länder, municipalities and social security in billions of euros, 2024.", hint: "Tap a group marked + to split it.", phone: "Phone", wide: "Wide" },
   };
 
@@ -85,6 +87,10 @@
   const nm = (d) => d.name[state.lang];
   const bn = (v) => v.toLocaleString(state.lang === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: v < 100 ? 1 : 0, maximumFractionDigits: v < 100 ? 1 : 0 });
   const pct = (v) => (v / TOTAL * 100).toLocaleString(state.lang === "de" ? "de-DE" : "en-GB", { maximumFractionDigits: 1 }) + " %";
+  const rng = ([lo, hi]) => bn(lo / 1000) === bn(hi / 1000) ? bn(lo / 1000) : `${bn(lo / 1000)}–${bn(hi / 1000)}`;
+  // Variant D's estimated table: each budget's spending per area, with the possible range.
+  const estTable = () => { const B = window.__BUDGETS__, i = state.lang === "de" ? 0 : 1, bs = ["S1314", "S1311", "S1312", "S1313"];
+    return `<details><summary>${L().estTable}</summary><div class="table-scroll" style="max-height:none"><table class="data-table"><tbody><tr><th></th>${bs.map((b) => `<th>${BUD[b][i]}</th>`).join("")}</tr>${OUT.filter((g) => g.id !== "diff").map((g) => `<tr><td>${nm(g)}</td>${bs.map((b) => { const v = B.spending[b][g.id]; return `<td class="num">${v ? `${bn(v / 1000)}<br><span class="muted">${rng(B.ranges[b][g.id])}</span>` : "–"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></details>`; };
   const color = (side, kind) => kind === "borrow" ? "var(--series-4)" : kind === "diff" ? "var(--text-muted)" : side === "in" ? "var(--series-1)" : "var(--series-2)";
 
   function tip(sel, get) {
@@ -92,7 +98,7 @@
     sel.on("pointerenter pointermove", (e, d) => {
       const x = get(d); if (!x) return;
       box.hidden = false;
-      box.innerHTML = `<strong></strong><div class="tip-row">${L().unit}<span class="tip-val">${bn(x.v)}</span></div><div class="tip-row">${L().share}<span class="tip-val">${pct(x.v)}</span></div>`;
+      box.innerHTML = `<strong></strong><div class="tip-row">${L().unit}<span class="tip-val">${bn(x.v)}</span></div><div class="tip-row">${L().share}<span class="tip-val">${pct(x.v)}</span></div>${x.range ? `<div class="tip-row">${L().range}<span class="tip-val">${rng(x.range)}</span></div>` : ""}`;
       box.firstChild.textContent = x.name;
       const r = plot.getBoundingClientRect(), w = box.offsetWidth;
       box.style.left = Math.max(0, Math.min(r.width - w, e.clientX - r.left + 14)) + "px";
@@ -117,7 +123,7 @@
       .attr("class", "bf-link").attr("d", d3.sankeyLinkHorizontal()).attr("stroke", (d) => d.color).attr("stroke-width", (d) => Math.max(1, d.width));
     const node = svg.append("g").selectAll("rect").data(graph.nodes).join("rect")
       .attr("x", (d) => d.x0).attr("y", (d) => d.y0).attr("width", (d) => d.x1 - d.x0).attr("height", (d) => Math.max(1, d.y1 - d.y0)).attr("fill", (d) => d.color);
-    tip(link, (d) => ({ name: d.label, v: d.value }));
+    tip(link, (d) => ({ name: d.label, v: d.value, range: d.range }));
     tip(node, (d) => ({ name: d.name, v: d.value }));
     return { svg, graph };
   }
@@ -265,13 +271,13 @@
     order.forEach((b) => nodes.push({ id: "a" + b, name: BUD[b][i], col: 1, color: c(b) }));
     order.forEach((b) => nodes.push({ id: "z" + b, name: BUD[b][i], col: 2, color: c(b) }));
     OUT.forEach((g) => nodes.push({ id: g.id, name: nm(g), col: 3, color: grey }));
-    const add = (source, target, v, b, label) => v > 0 && links.push({ source, target, value: v / 1000, color: c(b), label });
+    const add = (source, target, v, b, label, range) => v > 0 && links.push({ source, target, value: v / 1000, color: c(b), label, range });
     const out = Object.fromEntries(order.map((b) => [b, 0]));
     const has = Object.fromEntries(order.map((b) => [b, d3.sum(Object.values(B.revenue[b]))]));
     for (const [k, v] of Object.entries(B.transfers)) out[k.split(">")[0]] += v;
     IN.forEach((g) => order.forEach((b) => add(g.id, "a" + b, B.revenue[b][g.id], b, `${nm(g)} → ${BUD[b][i]}`)));
     order.forEach((a) => order.forEach((b) => add("a" + a, "z" + b, a === b ? has[a] - out[a] : B.transfers[`${a}>${b}`] || 0, a, a === b ? `${BUD[a][i]}: ${L().keeps}` : `${BUD[a][i]} → ${BUD[b][i]}`)));
-    order.forEach((b) => OUT.forEach((g) => add("z" + b, g.id, B.spending[b][g.id], b, `${BUD[b][i]} → ${nm(g)} (${L().est})`)));
+    order.forEach((b) => OUT.forEach((g) => add("z" + b, g.id, B.spending[b][g.id], b, `${BUD[b][i]} → ${nm(g)} (${L().est})`, B.ranges[b][g.id])));
     const plot = d3.select(root.querySelector(".plot"));
     if (!narrow) {
       const m = Math.min(280, w * 0.27);
@@ -310,6 +316,7 @@
       <div class="plot"><div class="tooltip" hidden></div></div>
       <p class="bf-hint">${state.variant === "D" ? t.dnote + "<br>" : ""}${t.diff}</p>
       <details><summary>${t.table}</summary><div class="table-scroll" style="max-height:none"><table class="data-table"><tbody>${[[IN, t.income], [OUT, t.spend]].map(([gs, n]) => `<tr><th>${n}</th><th>${t.unit}</th><th>${t.share}</th></tr>` + gs.map((g) => `<tr><td><b>${nm(g)}</b></td><td class="num"><b>${bn(g.v)}</b></td><td class="num">${pct(g.v)}</td></tr>` + (g.parts.length > 1 ? g.parts.map((p) => `<tr><td style="padding-left:24px;white-space:normal">${nm(p)}</td><td class="num">${bn(p.v)}</td><td class="num">${pct(p.v)}</td></tr>`).join("") : "")).join("")).join("")}</tbody></table></div></details>
+      ${state.variant === "D" ? estTable() : ""}
       <div class="card-foot"><p class="source">${t.source}</p></div>`;
     VARIANTS[state.variant](Math.max(270, Math.floor(root.querySelector(".plot").clientWidth)));
     bar.querySelector("b").textContent = `${state.variant} · ${t[state.variant]}`;
