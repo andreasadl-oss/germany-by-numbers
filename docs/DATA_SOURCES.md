@@ -33,7 +33,7 @@ planned, no fetcher yet.
 | Source | What it has | Access | Licence | Status |
 |---|---|---|---|---|
 | **Eurostat** | Harmonised German data on GDP, prices, labour, public finances (COFOG), population, health, poverty (EU-SILC), crime, education, emissions. National + Länder (NUTS 1/2) + Kreise (NUTS 3) for some series | Open REST API, JSON-stat, no key | Free reuse with attribution (CC BY 4.0) | ✅ 23 indicators |
-| **Our World in Data** (GitHub) | Energy mix and CO₂ series from 1950 (Ember, Energy Institute, Global Carbon Budget) | CSV on GitHub, no key | CC BY 4.0 (OWID); underlying third-party data have their own terms, credited on each chart | ✅ 6 indicators |
+| **Our World in Data** | Energy mix and CO₂ series from 1950 (Ember, Energy Institute, Global Carbon Budget) | CSV from `catalog.ourworldindata.org`, no key; the column names are in the codebook next to each file | That of the original source, credited on each chart: CC BY 4.0 for Ember and the Global Carbon Budget; the Energy Institute's data is under [its own terms](https://www.energyinst.org/terms) | ✅ 6 indicators |
 | **Destatis GENESIS-Online** | The primary source for nearly everything German: public finances, tax revenue by tax (Kassenmäßige Steuereinnahmen), causes of death, Mikrozensus, housing, wages (Verdiensterhebung), Länder and Kreis data | REST API `genesis.destatis.de/genesisWS/rest/2020`; needs a free account/API token | Datenlizenz Deutschland – Namensnennung 2.0 (dl-de/by-2-0) | 🟡 2 indicators wired; connected via `DESTATIS_TOKEN` (see `docs/DESTATIS_SETUP.md`) |
 | **Regionalstatistik.de** (Statistische Ämter des Bundes und der Länder) | Same GENESIS engine, for Kreise and Gemeinden: the source for a "look up your Kreis" feature | Same API as GENESIS; free account | dl-de/by-2-0 | 📋 for v2 |
 | **Bundeswahlleiterin** | Bundestag and European election results by Land and Wahlkreis. One table holds every Bundestag result since 1949 by Land (`btw_ab49_datenbank_ergebnisse.csv`) | CSV downloads, no key. The file URL contains an ID that changes when the table is republished (after each election): update `fetch.url` in `indicators/public-life.json` then | dl-de/by-2-0 | ✅ 3 indicators |
@@ -73,12 +73,12 @@ titles (DE/EN), chart type, source and fetch specification.
 | Society | Causes of death | Destatis `23211-0001` | DE | 🟡 |
 | Society | At-risk-of-poverty rate | Eurostat `ilc_li02` | DE | ✅ |
 | Society | House prices, nominal and adjusted for inflation | Eurostat `prc_hpi_a`, divided by HICP `prc_hicp_ainr` | DE | ✅ |
-| Energy | Electricity generation by source | OWID energy-data | DE | ✅ |
-| Energy | Renewable share of electricity | OWID energy-data | DE | ✅ |
-| Energy | Primary energy by source | OWID energy-data | DE | ✅ |
-| Energy | CO₂ emissions | OWID co2-data | DE | ✅ |
-| Energy | CO₂ by fuel | OWID co2-data | DE | ✅ |
-| Energy | CO₂ per person, territorial vs. consumption | OWID co2-data | DE | ✅ |
+| Energy | Electricity generation by source | OWID `owid_energy` | DE | ✅ |
+| Energy | Renewable share of electricity | OWID `owid_energy` | DE | ✅ |
+| Energy | Primary energy by source (total energy supply) | OWID `owid_energy` | DE | ✅ |
+| Energy | CO₂ emissions | OWID `owid_co2` | DE | ✅ |
+| Energy | CO₂ by fuel | OWID `owid_co2` | DE | ✅ |
+| Energy | CO₂ per person, territorial vs. consumption | OWID `owid_co2` | DE | ✅ |
 | Energy | GHG emissions by sector | Eurostat `env_air_gge` | DE | ✅ |
 | Public life | Bundestag second votes by party, 1990–2025 | Bundeswahlleiterin, results since 1949 | DE | ✅ |
 | Public life | Bundestag turnout, 1990–2025 | Bundeswahlleiterin, results since 1949 | DE | ✅ |
@@ -104,11 +104,6 @@ read in December 2026.
 | `homicide-rate`, `recorded-crime` | 3 | `crim_off_cat` is released about 16 months after the year; 2024 came out on 29 April 2026 |
 | `life-expectancy`, `life-expectancy-laender` | 3 | Mortality indicators come out in February or March, two years after their year; regional data within 15 months (`demo_mlexpec`, `demo_r_mlifexp`) |
 | `bundestag-second-votes`, `bundestag-turnout`, `bundestag-turnout-laender` | 4 | Bundestag elections are normally four years apart |
-
-`primary-energy-mix` also ends in 2024 but keeps the default, because its source
-has stopped: Our World in Data archived the GitHub repositories `energy-data` and
-`co2-data` on 15 December 2026 and now publishes both datasets on its own site.
-The check warns about it from 2027, until its fetch is moved to the new address.
 
 ## Next sources to add (suggested order)
 

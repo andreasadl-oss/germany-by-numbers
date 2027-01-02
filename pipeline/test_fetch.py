@@ -1,7 +1,7 @@
 """Tests for pipeline/fetch.py, run by `npm test` (test/pipeline.test.ts).
 
-The network is the only thing stubbed: http_get returns small JSON-stat
-documents shaped like Eurostat's answers.
+The network is the only thing stubbed: http_get returns small documents shaped
+like the source's answers (JSON-stat for Eurostat, CSV for Our World in Data).
 """
 
 import contextlib
@@ -157,6 +157,65 @@ class EurostatAddSeries(unittest.TestCase):
                 ind["fetch"]["add_series"][0]["as"] = name
             with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "add_series: \"as\" must name a new series"):
                 fetch.fetch_eurostat(ind)
+
+
+class OurWorldInData(unittest.TestCase):
+    """The real indicator definitions against files with Our World in Data's column names."""
+
+    ENERGY_URL = "https://catalog.ourworldindata.org/energy/owid_energy/owid_energy.csv"
+    CO2_URL = "https://catalog.ourworldindata.org/emissions/owid_co2/owid_co2.csv"
+    # The real column names with made-up values of a realistic size.
+    FILES = {
+        ENERGY_URL: {
+            "wind_electricity_twh": "141.6", "solar_electricity_twh": "74.13", "hydro_electricity_twh": "23.83",
+            "bioenergy_electricity_twh": "48", "nuclear_electricity_twh": "0", "gas_electricity_twh": "80",
+            "coal_electricity_twh": "105", "oil_electricity_twh": "18.5",
+            "other_renewables_excluding_bioenergy_electricity_twh": "0.25",
+            "renewables_electricity_share_pct": "58.642", "fossil_fuels_electricity_share_pct": "41.358",
+            "nuclear_electricity_share_pct": "0",
+            "renewables_energy_share_pct": "15.1", "nuclear_energy_share_pct": "0", "gas_energy_share_pct": "27.1",
+            "oil_energy_share_pct": "42.1", "coal_energy_share_pct": "15.7",
+        },
+        CO2_URL: {
+            "co2": "572", "coal_co2": "200", "oil_co2": "210", "gas_co2": "150", "cement_co2": "10",
+            "co2_per_capita": "6.8", "consumption_co2_per_capita": "8.4",
+        },
+    }
+
+    def rows(self, ind_id):
+        def get(url):
+            values = self.FILES[url]
+            header = ["country", "year", "iso_code", *values]
+            return "\n".join([",".join(header), ",".join(["Germany", "2024", "DEU", *values.values()]),
+                              ",".join(["France", "2024", "FRA", *values.values()])]).encode()
+
+        ind = next(i for i in fetch.load_indicators(fetch.INDICATORS) if i["id"] == ind_id)
+        with unittest.mock.patch.object(fetch, "http_get", get), unittest.mock.patch.dict(fetch._owid_cache, clear=True):
+            return [(year, geo, ind["series"][s]["en"], value)
+                    for year, geo, s, value in fetch.FETCHERS[ind["fetch"]["type"]](ind)]
+
+    def assert_2024(self, ind_id, expected):
+        self.assertEqual(self.rows(ind_id), [(2024, "DE", label, value) for label, value in expected.items()])
+
+    def test_electricity_by_source_folds_oil_and_small_renewables_into_other(self):
+        self.assert_2024("electricity-mix", {
+            "Wind": 141.6, "Solar": 74.13, "Hydropower": 23.83, "Bioenergy": 48, "Nuclear": 0,
+            "Other (oil etc.)": 18.75, "Gas": 80, "Coal": 105})
+
+    def test_electricity_shares(self):
+        self.assert_2024("renewables-share-electricity", {"Renewables": 58.642, "Fossil fuels": 41.358, "Nuclear": 0})
+
+    def test_primary_energy_is_the_share_of_total_energy_supply(self):
+        self.assert_2024("primary-energy-mix", {"Renewables": 15.1, "Nuclear": 0, "Gas": 27.1, "Oil": 42.1, "Coal": 15.7})
+
+    def test_co2_emissions(self):
+        self.assert_2024("co2-emissions", {"CO₂ emissions": 572})
+
+    def test_co2_by_fuel(self):
+        self.assert_2024("co2-by-fuel", {"Coal": 200, "Oil": 210, "Gas": 150, "Cement": 10})
+
+    def test_co2_per_person(self):
+        self.assert_2024("co2-per-capita", {"Territorial": 6.8, "Including imports (consumption-based)": 8.4})
 
 
 class FetchRun(unittest.TestCase):

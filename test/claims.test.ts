@@ -181,19 +181,40 @@ describe("unemployment: the national and the Länder chart", () => {
   });
 });
 
-// OWID's *_share_energy series use the substitution method, which counts electricity
-// from renewables and nuclear as the fossil fuel it replaces. German energy balances
-// give a lower renewables share, so the chart has to say which method it uses (#24).
-describe("primary energy by source names its accounting method", () => {
-  const METHOD = { de: /Substitutionsmethode/, en: /substitution method/ };
+// Our World in Data measures primary energy as total energy supply, and no longer with the
+// substitution method, which gave a higher renewables share (#24, #101). The chart has to
+// say how each source is counted, in words that match its data.
+describe("primary energy by source: total energy supply", () => {
+  const METHOD = { de: /gesamten Energieversorgung.*Kernkraft mit der Wärme.*Wind, Sonne und Wasserkraft nur mit dem erzeugten Strom/, en: /total energy supply.*nuclear as the heat.*wind, solar and hydropower only as the electricity they generate/ };
+  const OLD_METHOD = { de: /Substitution/i, en: /substitution/i };
   for (const lang of LANGS) {
     for (const [where, pagePath] of [["chart page", `chart/primary-energy-mix/`], ["Energy & climate topic page", `energy/`]]) {
-      test(`the subtitle on the ${where} names the substitution method (${lang})`, () =>
+      test(`the subtitle on the ${where} says how total energy supply counts each source (${lang})`, () =>
         withPage(browser, `${site.url}${lang}/${pagePath}`, WIDTHS.phone, async (page) => {
-          assert.match(await page.locator("figure#primary-energy-mix .subtitle").innerText(), METHOD[lang]);
+          const subtitle = await page.locator("figure#primary-energy-mix .subtitle").innerText();
+          assert.match(subtitle, METHOD[lang]);
+          assert.doesNotMatch(subtitle, OLD_METHOD[lang]);
         }));
     }
   }
+
+  const LABELS = { de: ["Erneuerbare", "Kernkraft", "Gas", "Öl", "Kohle"], en: ["Renewables", "Nuclear", "Gas", "Oil", "Coal"] };
+  pages(({ name, width, lang }) =>
+    test(`coal, oil and gas are most of the energy in every year, as the title says (${lang}, ${name})`, () =>
+      withPage(browser, `${site.url}${lang}/chart/primary-energy-mix/`, width, async (page) => {
+        const { columns, rows } = await table(page, lang);
+        assert.deepEqual(columns.slice(1), LABELS[lang]);
+        assert.ok("1965" in rows, "the chart starts in 1965");
+        for (const [year, [, , gas, oil, coal]] of Object.entries(rows)) {
+          assert.ok(gas + oil + coal > 50, `${year}: fossil fuels are ${(gas + oil + coal).toFixed(1)} %`);
+        }
+      })));
+
+  // Renewables in 2024: 15.1 % of total energy supply, but 24.0 % with the substitution method.
+  test("the data is total energy supply, as the subtitle says", () => {
+    const renewables = found(dataRows("primary-energy-mix").find((r) => r.year === 2024 && r.series === "renewables_energy_share_pct"), "renewables in 2024");
+    assert.ok(renewables.value < 20, `renewables are ${renewables.value} % in 2024`);
+  });
 });
 
 // Read from the definitions and data, without a browser (#89).

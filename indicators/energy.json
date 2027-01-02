@@ -25,23 +25,23 @@
       "unit": "TWh",
       "chart": "area",
       "series": {
-        "wind_electricity": {
+        "wind_electricity_twh": {
           "de": "Wind",
           "en": "Wind"
         },
-        "solar_electricity": {
+        "solar_electricity_twh": {
           "de": "Solar",
           "en": "Solar"
         },
-        "hydro_electricity": {
+        "hydro_electricity_twh": {
           "de": "Wasserkraft",
           "en": "Hydropower"
         },
-        "biofuel_electricity": {
+        "bioenergy_electricity_twh": {
           "de": "Bioenergie",
           "en": "Bioenergy"
         },
-        "nuclear_electricity": {
+        "nuclear_electricity_twh": {
           "de": "Kernkraft",
           "en": "Nuclear"
         },
@@ -49,41 +49,41 @@
           "de": "Sonstige (Öl u. a.)",
           "en": "Other (oil etc.)"
         },
-        "gas_electricity": {
+        "gas_electricity_twh": {
           "de": "Gas",
           "en": "Gas"
         },
-        "coal_electricity": {
+        "coal_electricity_twh": {
           "de": "Kohle",
           "en": "Coal"
         }
       },
       "colors": {
-        "wind_electricity": "wind",
-        "solar_electricity": "solar",
-        "hydro_electricity": "hydro",
-        "biofuel_electricity": "bio",
-        "nuclear_electricity": "nuclear",
+        "wind_electricity_twh": "wind",
+        "solar_electricity_twh": "solar",
+        "hydro_electricity_twh": "hydro",
+        "bioenergy_electricity_twh": "bio",
+        "nuclear_electricity_twh": "nuclear",
         "other": "other",
-        "gas_electricity": "gas",
-        "coal_electricity": "coal"
+        "gas_electricity_twh": "gas",
+        "coal_electricity_twh": "coal"
       },
       "source": {
         "name": {
           "de": "Ember & Energy Institute, über Our World in Data",
           "en": "Ember & Energy Institute, via Our World in Data"
         },
-        "url": "https://github.com/owid/energy-data",
-        "license": "CC BY 4.0"
+        "url": "https://ourworldindata.org/datasets/energy/owid-energy",
+        "license": "CC BY 4.0 (Ember), © Energy Institute"
       },
       "fetch": {
-        "type": "owid_github",
+        "type": "owid",
         "dataset": "energy",
         "from_year": 1990,
         "combine": {
           "other": [
-            "oil_electricity",
-            "other_renewable_exc_biofuel_electricity"
+            "oil_electricity_twh",
+            "other_renewables_excluding_bioenergy_electricity_twh"
           ]
         }
       }
@@ -101,34 +101,34 @@
       "unit": "%",
       "chart": "line",
       "series": {
-        "renewables_share_elec": {
+        "renewables_electricity_share_pct": {
           "de": "Erneuerbare",
           "en": "Renewables"
         },
-        "fossil_share_elec": {
+        "fossil_fuels_electricity_share_pct": {
           "de": "Fossile",
           "en": "Fossil fuels"
         },
-        "nuclear_share_elec": {
+        "nuclear_electricity_share_pct": {
           "de": "Kernkraft",
           "en": "Nuclear"
         }
       },
       "colors": {
-        "renewables_share_elec": "bio",
-        "fossil_share_elec": "coal",
-        "nuclear_share_elec": "nuclear"
+        "renewables_electricity_share_pct": "bio",
+        "fossil_fuels_electricity_share_pct": "coal",
+        "nuclear_electricity_share_pct": "nuclear"
       },
       "source": {
         "name": {
           "de": "Ember & Energy Institute, über Our World in Data",
           "en": "Ember & Energy Institute, via Our World in Data"
         },
-        "url": "https://github.com/owid/energy-data",
-        "license": "CC BY 4.0"
+        "url": "https://ourworldindata.org/datasets/energy/owid-energy",
+        "license": "CC BY 4.0 (Ember), © Energy Institute"
       },
       "fetch": {
-        "type": "owid_github",
+        "type": "owid",
         "dataset": "energy",
         "from_year": 1990
       }
@@ -140,50 +140,50 @@
         "en": "Fossil fuels still dominate Germany's energy use"
       },
       "subtitle": {
-        "de": "Anteil am Primärenergieverbrauch nach Quelle, in Prozent, seit 1965, nach der Substitutionsmethode: Strom aus Erneuerbaren und Kernkraft zählt wie die fossilen Brennstoffe, die er ersetzt. Strom ist nur ein Teil davon – Wärme und Verkehr gehören dazu.",
-        "en": "Share of primary energy consumption by source, in percent, since 1965, using the substitution method: electricity from renewables and nuclear counts as the fossil fuel it replaces. Electricity is only one part – heating and transport are included too."
+        "de": "Anteil an der gesamten Energieversorgung (Primärenergie) nach Quelle, in Prozent, seit 1965. Brennstoffe zählen mit ihrem vollen Energiegehalt, Kernkraft mit der Wärme aus den Reaktoren, Wind, Sonne und Wasserkraft nur mit dem erzeugten Strom. Strom ist nur ein Teil davon – Wärme und Verkehr gehören dazu.",
+        "en": "Share of total energy supply (primary energy) by source, in percent, since 1965. Fuels count with their full energy content, nuclear as the heat from its reactors, and wind, solar and hydropower only as the electricity they generate. Electricity is only one part – heating and transport are included too."
       },
       "unit": "%",
       "chart": "area",
       "series": {
-        "renewables_share_energy": {
+        "renewables_energy_share_pct": {
           "de": "Erneuerbare",
           "en": "Renewables"
         },
-        "nuclear_share_energy": {
+        "nuclear_energy_share_pct": {
           "de": "Kernkraft",
           "en": "Nuclear"
         },
-        "gas_share_energy": {
+        "gas_energy_share_pct": {
           "de": "Gas",
           "en": "Gas"
         },
-        "oil_share_energy": {
+        "oil_energy_share_pct": {
           "de": "Öl",
           "en": "Oil"
         },
-        "coal_share_energy": {
+        "coal_energy_share_pct": {
           "de": "Kohle",
           "en": "Coal"
         }
       },
       "colors": {
-        "renewables_share_energy": "bio",
-        "nuclear_share_energy": "nuclear",
-        "gas_share_energy": "gas",
-        "oil_share_energy": "other",
-        "coal_share_energy": "coal"
+        "renewables_energy_share_pct": "bio",
+        "nuclear_energy_share_pct": "nuclear",
+        "gas_energy_share_pct": "gas",
+        "oil_energy_share_pct": "other",
+        "coal_energy_share_pct": "coal"
       },
       "source": {
         "name": {
           "de": "Energy Institute Statistical Review, über Our World in Data",
           "en": "Energy Institute Statistical Review, via Our World in Data"
         },
-        "url": "https://github.com/owid/energy-data",
-        "license": "CC BY 4.0"
+        "url": "https://ourworldindata.org/datasets/energy/owid-energy",
+        "license": "© Energy Institute"
       },
       "fetch": {
-        "type": "owid_github",
+        "type": "owid",
         "dataset": "energy",
         "from_year": 1965
       }
@@ -211,11 +211,11 @@
           "de": "Global Carbon Budget, über Our World in Data",
           "en": "Global Carbon Budget, via Our World in Data"
         },
-        "url": "https://github.com/owid/co2-data",
+        "url": "https://ourworldindata.org/datasets/emissions/owid-co2",
         "license": "CC BY 4.0"
       },
       "fetch": {
-        "type": "owid_github",
+        "type": "owid",
         "dataset": "co2",
         "from_year": 1950
       }
@@ -261,11 +261,11 @@
           "de": "Global Carbon Budget, über Our World in Data",
           "en": "Global Carbon Budget, via Our World in Data"
         },
-        "url": "https://github.com/owid/co2-data",
+        "url": "https://ourworldindata.org/datasets/emissions/owid-co2",
         "license": "CC BY 4.0"
       },
       "fetch": {
-        "type": "owid_github",
+        "type": "owid",
         "dataset": "co2",
         "from_year": 1950
       }
@@ -305,11 +305,11 @@
           "de": "Global Carbon Budget, über Our World in Data",
           "en": "Global Carbon Budget, via Our World in Data"
         },
-        "url": "https://github.com/owid/co2-data",
+        "url": "https://ourworldindata.org/datasets/emissions/owid-co2",
         "license": "CC BY 4.0"
       },
       "fetch": {
-        "type": "owid_github",
+        "type": "owid",
         "dataset": "co2",
         "from_year": 1990
       }

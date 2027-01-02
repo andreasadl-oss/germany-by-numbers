@@ -14,7 +14,7 @@ Standard library only, so it runs anywhere (locally, GitHub Actions).
 Usage:
     python pipeline/fetch.py                # every indicator
     python pipeline/fetch.py electricity-mix population   # selected ones
-    python pipeline/fetch.py --source owid_github         # one source type
+    python pipeline/fetch.py --source owid                # one source type
 
 Exits with 0 if every indicator was fetched, and with 3 if it finished but some
 failed; their errors are then in data/_status.json as last_error. With any other
@@ -45,8 +45,8 @@ SOME_FAILED = 3
 USER_AGENT = "germany-by-numbers data pipeline (open-source, non-commercial)"
 
 OWID_DATASETS = {
-    "energy": "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv",
-    "co2": "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv",
+    "energy": "https://catalog.ourworldindata.org/energy/owid_energy/owid_energy.csv",
+    "co2": "https://catalog.ourworldindata.org/emissions/owid_co2/owid_co2.csv",
 }
 
 # Eurostat's "DE" means West Germany before 1991. Only unified Germany is shown.
@@ -73,7 +73,7 @@ def http_get(url: str, retries: int = 3) -> bytes:
 _owid_cache: dict[str, list[dict]] = {}
 
 
-def fetch_owid_github(ind: dict) -> list[tuple]:
+def fetch_owid(ind: dict) -> list[tuple]:
     spec = ind["fetch"]
     name = spec["dataset"]
     if name not in _owid_cache:
@@ -399,7 +399,7 @@ def fetch_destatis(ind: dict) -> list[tuple]:
 
 
 FETCHERS = {
-    "owid_github": fetch_owid_github,
+    "owid": fetch_owid,
     "eurostat": fetch_eurostat,
     "bundeswahlleiterin": fetch_bundeswahlleiterin,
     "destatis": fetch_destatis,
